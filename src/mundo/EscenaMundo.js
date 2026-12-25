@@ -117,9 +117,10 @@ export class EscenaMundo {
       || this.interactivos.some(i => Math.hypot(i.x - x, i.y - y) < 60) || enSolarPueblo(x, y, 34) || Math.abs(x / C - PARQUE.x) < PARQUE.ancho / 2 + 1 && y > 40 * C && y < 44 * C || x > 56 * C && [1.4, 2.8].some(q => enCamino(x, y - q * C, 20)) || y > 44 * C && y > (M.orilla(x / C) - 4) * C || puestos.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.4) < 48);
     const junto = (x, y) => Math.abs(x - 9 * C) < 5.7 * C && y > 11.8 * C && y < 18 * C; // sitio para que tu casa crezca
     const tapa = (x, y) => M.EDIFICIOS.some(b => b.obra && Math.abs(x - b.x * C) < 3.4 * C && y > b.y * C && y < (b.y + 7.5) * C) || (Math.abs(x - 54.6 * C) < 3 * C && y > 33 * C && y < 41 * C) || (x > 62 * C && x < 76 * C && y < 6 * C); // ni la casa abandonada; un árbol delante no dejaría ver la fachada
+    const COPA = { roble: 1.5, pino: 1.6, abeto: 1.2, arbusto: 0.75 }, roza = (tipo, x, y) => M.EDIFICIOS.some(b => Math.abs(x / C - b.x) < b.ancho / 2 + 0.35 + COPA[tipo] && y / C < b.y + 0.36 + COPA[tipo] && y / C > b.y - b.fondo - 0.36 - COPA[tipo]); // la copa no se mete en el tejado
     for (const b of M.BOSQUES) for (let i = 0; i < b.ancho * b.alto * b.densidad * 3; i++) {
       const x = (b.x + azar() * b.ancho) * C, y = (b.y + azar() * b.alto) * C, tipo = elegir(b.tipos, azar); azar();
-      if (!estorba(x, y)) { puestos.push([x, y]); if (!junto(x, y) && (tipo === 'arbusto' || !tapa(x, y))) this.colocar(tipo, x, y); }
+      if (!estorba(x, y)) { puestos.push([x, y]); if (!junto(x, y) && !roza(tipo, x, y) && (tipo === 'arbusto' || !tapa(x, y))) this.colocar(tipo, x, y); }
     }
   }
 

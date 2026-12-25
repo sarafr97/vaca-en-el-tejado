@@ -40,7 +40,7 @@ export const BOSQUES_ZONA = [
 /** Árboles puestos a mano, casi todos en hilera. */
 export const ARBOLES_ZONA = [
   ...[0, 1, 2, 3].flatMap(f => [0, 1, 2, 3].map(c => ['olivo', -11.2 + c * 2.9 + (f % 2) * 0.4, 24.6 + f * 3.3])), ...[0, 1].flatMap(f => [0, 1, 2].map(c => ['olivo', -9.6 + c * 3, 9 + f * 3.4])),
-  ['cipres', -22.6, 17], ['cipres', -14.2, 17], ['cipres', -22, 27], ['cipres', -13.4, 27.2],
+  ['cipres', -22.6, 17], ['cipres', -14.2, 17], ['cipres', -22.9, 26.6], ['cipres', -12.3, 26.6],
   ['sauce', 52.4, -8.6], ['sauce', 74.4, -10], ['sauce', 53, -20.4],
   ['palmera', 9.6, 79], ['palmera', 10.6, 80.6], ['palmera', 21.6, 77.8], ['palmera', 23.2, 80.4], ['palmera', 12, 86.4], ['palmera', 19.8, 87.2], ['arbusto', 8.4, 83], ['arbusto', 22.8, 84.8], ['arbusto', 16.4, 88],
 ];
