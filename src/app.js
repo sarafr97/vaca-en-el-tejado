@@ -11,7 +11,7 @@ const instalada = () => navigator.standalone === true || matchMedia('(display-mo
 
 // ---------- Segunda copia dentro del aparato ----------
 // Las partidas van a localStorage. Aquí se repiten en IndexedDB: si un día falta lo primero, se recupera al abrir.
-let base;
+let base, version;
 const abrir = () => (base ??= new Promise(bien => { try { const q = indexedDB.open('vaca', 1); q.onupgradeneeded = () => q.result.createObjectStore('copias'); q.onsuccess = () => bien(q.result); q.onerror = q.onblocked = () => bien(null); } catch { bien(null); } }));
 const claves = () => Object.keys(localStorage).filter(k => k.startsWith('brisalta.') && !k.startsWith('brisalta.foto.'));
 async function repetir() {
@@ -69,19 +69,27 @@ function pintar() {
       : iOS && el('p', { class: 'instalar' }, el('strong', {}, 'Antes de jugar, instálalo'), ' En Safari, toca Compartir y «Añadir a pantalla de inicio». Juega siempre desde el icono: lo que empieces aquí no pasa al icono.')),
     (hay || instalada() || !iOS) && el('div', { class: 'copias' }, // en Safari sin instalar y sin partida, traerla aquí no serviría para el icono
       el('p', {}, 'Tu partida se guarda solo en este aparato.', hay && (!ultima || dias >= 7) && (ultima ? ` Tu última copia es de hace ${dias} días.` : ' Aún no tienes ninguna copia aparte.')),
-      el('div', { class: 'enlaces' }, hay && el('button', { class: 'enlace', onclick: ventanaCopia }, 'Guardar una copia'), el('button', { class: 'enlace', onclick: ventanaTraer }, 'Traer una partida'))),
+      el('div', { class: 'enlaces' }, hay && el('button', { class: 'enlace', onclick: ventanaCopia }, 'Guardar una copia'), el('button', { class: 'enlace', onclick: ventanaTraer }, 'Traer una partida')), version && el('p', { class: 'version' }, `Versión ${version}`)),
   ].filter(Boolean));
 }
 al('nube', pintar);
 
 // ---------- Sin conexión y actualizaciones ----------
+/** Jugando no se ve la portada, y el iPhone reanuda la app sin pasar por ella: la novedad se ofrece ahí mismo, una vez, cuando no haya otra ventana. */
+let ofrecida = null;
+async function ofrecer() {
+  const b = window.brisalta; if (!nueva || ofrecida === nueva || document.hidden || !b?.sesion.jugando || b.sesion.ventanas || $('decorar')?.offsetParent) return; const w = ofrecida = nueva, { abrirVentana } = await import('./ui/ventana.js');
+  const cerrar = abrirVentana({ titulo: 'Hay novedades', clase: 'pregunta', contenido: el('div', { class: 'cuerpo' }, el('p', {}, 'El juego tiene una versión nueva. Tu partida se guarda y sigues donde estabas.'), el('div', { class: 'fila' }, el('button', { class: 'boton principal', onclick: async () => { (await import('./nucleo/guardado.js')).guardar(); w.postMessage('ya'); } }, 'Actualizar ahora'), el('button', { class: 'boton', onclick: () => cerrar() }, 'Luego'))) });
+}
 async function servicio() {
-  if (!('serviceWorker' in navigator)) return; const habia = !!navigator.serviceWorker.controller; let recarga = false, mirado = Date.now();
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recarga) { recarga = true; location.reload(); } }); // al irse, el juego guarda
-  const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), lista = w => { if (w && navigator.serviceWorker.controller) { nueva = w; pintar(); } },
+  if (!('serviceWorker' in navigator)) return; let habia = !!navigator.serviceWorker.controller, recarga = false, mirado = Date.now();
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recarga) { recarga = true; location.reload(); } habia = true; }); // al irse, el juego guarda
+  const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), lista = w => { if (w && navigator.serviceWorker.controller) { nueva = w; pintar(); ofrecer(); } },
     sigue = () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') lista(w); }); };
+  navigator.serviceWorker.ready.then(() => caches.keys()).then(l => { version = l.filter(k => k.startsWith('vaca-')).map(k => k.slice(5, 9))[0]; pintar(); }).catch(() => {});
   lista(r.waiting); sigue(); r.addEventListener('updatefound', sigue); r.update().catch(() => {}); // sin conexión, se queda la versión que hay
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - mirado > 36e5) { mirado = Date.now(); r.update().catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - mirado > 6e4) { mirado = Date.now(); r.update().catch(() => {}); } });
+  setInterval(ofrecer, 5000);
 }
 
 await Promise.race([recuperar().catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
