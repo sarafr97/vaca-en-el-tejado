@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vaca en el Tejado</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/movil.css">
+<link rel="stylesheet" href="css/app.css">
+<meta name="description" content="Un pueblo pequeño, por llenar de vida. Se juega en el móvil o en el ordenador.">
+<meta name="theme-color" content="#ffe9d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icono-192.png">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vaca en el Tejado">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/arte/alfombra.js">
+<link rel="modulepreload" href="src/arte/alimentos.js">
+<link rel="modulepreload" href="src/arte/cocinaCerca.js">
+<link rel="modulepreload" href="src/arte/lienzo.js">
+<link rel="modulepreload" href="src/arte/muebles.js">
+<link rel="modulepreload" href="src/arte/negocio.js">
+<link rel="modulepreload" href="src/arte/personaje.js">
+<link rel="modulepreload" href="src/arte/petanca.js">
+<link rel="modulepreload" href="src/arte/senales.js">
+<link rel="modulepreload" href="src/arte/tonos.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/datos/album.js">
+<link rel="modulepreload" href="src/datos/animales.js">
+<link rel="modulepreload" href="src/datos/apariencia.js">
+<link rel="modulepreload" href="src/datos/construir.js">
+<link rel="modulepreload" href="src/datos/correo.js">
+<link rel="modulepreload" href="src/datos/cueva.js">
+<link rel="modulepreload" href="src/datos/cultivos.js">
+<link rel="modulepreload" href="src/datos/equipo.js">
+<link rel="modulepreload" href="src/datos/especiales.js">
+<link rel="modulepreload" href="src/datos/estaciones.js">
+<link rel="modulepreload" href="src/datos/fiestas.js">
+<link rel="modulepreload" href="src/datos/mapa.js">
+<link rel="modulepreload" href="src/datos/misiones.js">
+<link rel="modulepreload" href="src/datos/muebles.js">
+<link rel="modulepreload" href="src/datos/negocio.js">
+<link rel="modulepreload" href="src/datos/objetos.js">
+<link rel="modulepreload" href="src/datos/pueblo.js">
+<link rel="modulepreload" href="src/datos/recetas.js">
+<link rel="modulepreload" href="src/datos/ruinas.js">
+<link rel="modulepreload" href="src/datos/silvestre.js">
+<link rel="modulepreload" href="src/datos/sucesos.js">
+<link rel="modulepreload" href="src/datos/textos.js">
+<link rel="modulepreload" href="src/datos/vecinos.js">
+<link rel="modulepreload" href="src/datos/zonas.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/mundo/Ambiente.js">
+<link rel="modulepreload" href="src/mundo/Animales.js">
+<link rel="modulepreload" href="src/mundo/Barca.js">
+<link rel="modulepreload" href="src/mundo/Camara.js">
+<link rel="modulepreload" href="src/mundo/Campo.js">
+<link rel="modulepreload" href="src/mundo/Clientes.js">
+<link rel="modulepreload" href="src/mundo/Cueva.js">
+<link rel="modulepreload" href="src/mundo/Equipo.js">
+<link rel="modulepreload" href="src/mundo/EscenaMundo.js">
+<link rel="modulepreload" href="src/mundo/Fauna.js">
+<link rel="modulepreload" href="src/mundo/Fiestas.js">
+<link rel="modulepreload" href="src/mundo/Fotos.js">
+<link rel="modulepreload" href="src/mundo/Gatos.js">
+<link rel="modulepreload" href="src/mundo/Huerta.js">
+<link rel="modulepreload" href="src/mundo/Interior.js">
+<link rel="modulepreload" href="src/mundo/Lugares.js">
+<link rel="modulepreload" href="src/mundo/Luz.js">
+<link rel="modulepreload" href="src/mundo/Motor.js">
+<link rel="modulepreload" href="src/mundo/Obras.js">
+<link rel="modulepreload" href="src/mundo/Pueblo.js">
+<link rel="modulepreload" href="src/mundo/Recursos.js">
+<link rel="modulepreload" href="src/mundo/Sucesos.js">
+<link rel="modulepreload" href="src/mundo/Tiempo.js">
+<link rel="modulepreload" href="src/mundo/Vecinos.js">
+<link rel="modulepreload" href="src/mundo/rutas.js">
+<link rel="modulepreload" href="src/mundo/zonas.js">
+<link rel="modulepreload" href="src/nucleo/album.js">
+<link rel="modulepreload" href="src/nucleo/amistad.js">
+<link rel="modulepreload" href="src/nucleo/animales.js">
+<link rel="modulepreload" href="src/nucleo/casa.js">
+<link rel="modulepreload" href="src/nucleo/clima.js">
+<link rel="modulepreload" href="src/nucleo/correo.js">
+<link rel="modulepreload" href="src/nucleo/equipo.js">
+<link rel="modulepreload" href="src/nucleo/especiales.js">
+<link rel="modulepreload" href="src/nucleo/estado.js">
+<link rel="modulepreload" href="src/nucleo/eventos.js">
+<link rel="modulepreload" href="src/nucleo/fiestas.js">
+<link rel="modulepreload" href="src/nucleo/guardado.js">
+<link rel="modulepreload" href="src/nucleo/huerta.js">
+<link rel="modulepreload" href="src/nucleo/inventario.js">
+<link rel="modulepreload" href="src/nucleo/negocio.js">
+<link rel="modulepreload" href="src/nucleo/noticias.js">
+<link rel="modulepreload" href="src/nucleo/nube.js">
+<link rel="modulepreload" href="src/nucleo/obras.js">
+<link rel="modulepreload" href="src/nucleo/pantalla.js">
+<link rel="modulepreload" href="src/nucleo/pueblo.js">
+<link rel="modulepreload" href="src/nucleo/reloj.js">
+<link rel="modulepreload" href="src/nucleo/ropa.js">
+<link rel="modulepreload" href="src/nucleo/sonido.js">
+<link rel="modulepreload" href="src/nucleo/sucesos.js">
+<link rel="modulepreload" href="src/nucleo/util.js">
+<link rel="modulepreload" href="src/nucleo/vecinosTexto.js">
+<link rel="modulepreload" href="src/tres/aire.js">
+<link rel="modulepreload" href="src/tres/animales.js">
+<link rel="modulepreload" href="src/tres/casas.js">
+<link rel="modulepreload" href="src/tres/construccion.js">
+<link rel="modulepreload" href="src/tres/cosas.js">
+<link rel="modulepreload" href="src/tres/cueva.js">
+<link rel="modulepreload" href="src/tres/estudio.js">
+<link rel="modulepreload" href="src/tres/fiestas.js">
+<link rel="modulepreload" href="src/tres/fuegos.js">
+<link rel="modulepreload" href="src/tres/gente.js">
+<link rel="modulepreload" href="src/tres/granja.js">
+<link rel="modulepreload" href="src/tres/letras.js">
+<link rel="modulepreload" href="src/tres/muebles.js">
+<link rel="modulepreload" href="src/tres/naturaleza.js">
+<link rel="modulepreload" href="src/tres/obra.js">
+<link rel="modulepreload" href="src/tres/piezasFiesta.js">
+<link rel="modulepreload" href="src/tres/plantas.js">
+<link rel="modulepreload" href="src/tres/pueblo.js">
+<link rel="modulepreload" href="src/tres/sucesos.js">
+<link rel="modulepreload" href="src/tres/terreno.js">
+<link rel="modulepreload" href="src/tres/zonas.js">
+<link rel="modulepreload" href="src/ui/actividades.js">
+<link rel="modulepreload" href="src/ui/album.js">
+<link rel="modulepreload" href="src/ui/animales.js">
+<link rel="modulepreload" href="src/ui/camara.js">
+<link rel="modulepreload" href="src/ui/charla.js">
+<link rel="modulepreload" href="src/ui/cocina.js">
+<link rel="modulepreload" href="src/ui/construir.js">
+<link rel="modulepreload" href="src/ui/correo.js">
+<link rel="modulepreload" href="src/ui/creador.js">
+<link rel="modulepreload" href="src/ui/decorar.js">
+<link rel="modulepreload" href="src/ui/diario.js">
+<link rel="modulepreload" href="src/ui/equipo.js">
+<link rel="modulepreload" href="src/ui/especiales.js">
+<link rel="modulepreload" href="src/ui/fachada.js">
+<link rel="modulepreload" href="src/ui/fiestas.js">
+<link rel="modulepreload" href="src/ui/hud.js">
+<link rel="modulepreload" href="src/ui/iconos.js">
+<link rel="modulepreload" href="src/ui/menus.js">
+<link rel="modulepreload" href="src/ui/negocio.js">
+<link rel="modulepreload" href="src/ui/pasosCocina.js">
+<link rel="modulepreload" href="src/ui/pasosNegocio.js">
+<link rel="modulepreload" href="src/ui/pesca.js">
+<link rel="modulepreload" href="src/ui/petanca.js">
+<link rel="modulepreload" href="src/ui/pueblo.js">
+<link rel="modulepreload" href="src/ui/sucesos.js">
+<link rel="modulepreload" href="src/ui/tablon.js">
+<link rel="modulepreload" href="src/ui/tactil.js">
+<link rel="modulepreload" href="src/ui/taller.js">
+<link rel="modulepreload" href="src/ui/telar.js">
+<link rel="modulepreload" href="src/ui/tienda.js">
+<link rel="modulepreload" href="src/ui/tutorial.js">
+<link rel="modulepreload" href="src/ui/ventana.js">
+<link rel="modulepreload" href="src/ui/zonas.js">
+</head>
+<body>
+<div id="juego"></div>
+<div id="hud" hidden></div>
+<div id="fundido"></div>
+<svg id="flecha" hidden viewBox="0 0 28 24" width="44" height="38" aria-hidden="true"><path fill="#fffaf0" d="M4 3h20q3 1 1 4l-9 14q-2 2-4 0L3 7Q1 4 4 3z"/><path fill="#f08f7c" d="M7 6h14l-7 11.500z"/></svg>
+<button id="pista" hidden></button>
+<div id="guia" hidden></div>
+<main id="inicio" hidden>
+  <h1><img src="img/titulo.webp" width="1000" height="434" alt="Vaca en el Tejado"></h1>
+  <p>Un pueblo pequeño, por llenar de vida.</p>
+  <div id="botones-inicio"></div>
+  <p id="nube-inicio" class="nota" role="status"></p>
+  <div id="app-inicio"></div>
+</main>
+<div id="ventanas"></div>
+<div id="aviso" role="status"></div>
+<button id="suceso" type="button" hidden></button>
+<div id="telon"></div>
+<div id="rescate" role="status" hidden></div>
+<div id="cargando">Abriendo las ventanas del pueblo…</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

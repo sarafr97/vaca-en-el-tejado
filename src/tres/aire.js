@@ -1,0 +1,28 @@
+// Cielo, nubes, estrellas, pétalos, mariposas y luciérnagas.
+import * as T from '../../lib/three.module.min.js';
+import { G, Obra, azarCon, limitar } from './obra.js';
+
+export function crearAire(escena, quieto) {
+  const r = azarCon(3), t3 = new T.Object3D(), alto = { value: new T.Color() }, bajo = { value: new T.Color() };
+  const cielo = new T.Mesh(new T.SphereGeometry(180, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { alto, bajo }, vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 p; uniform vec3 alto, bajo; void main(){ gl_FragColor = vec4(mix(bajo, alto, smoothstep(0.0, 0.5, p.y)), 1.0);\n#include <colorspace_fragment>\n}' })); cielo.frustumCulled = false; cielo.renderOrder = -2; escena.add(cielo);
+  const pe = []; for (let i = 0; i < 260; i++) { const a = r() * 6.28, y = 0.08 + r() * 0.9, q = Math.sqrt(1 - y * y); pe.push(Math.cos(a) * q * 170, y * 170, Math.sin(a) * q * 170); }
+  const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pe, 3)); const me = new T.PointsMaterial({ color: '#fff6d8', size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }), estrellas = new T.Points(ge, me); escena.add(estrellas);
+  const mn = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, fog: false }), nubes = Array.from({ length: 9 }, () => { const o = new Obra(), n = 5 + Math.floor(r() * 3); for (let i = 0; i < n; i++) o.pon(G.bola(14), '#ffffff', { x: (i - n / 2) * 3.6 + r(), y: Math.sin(i / (n - 1) * 3.14) * 1.6, z: r() * 3, sx: 3.4 + r() * 1.6, sy: 2 + r() * 1.4 + Math.sin(i / (n - 1) * 3.14) * 1.4, sz: 3 }); const m = o.malla(mn, { da: false, recibe: false }), a = r() * 6.28; m.position.set(Math.cos(a) * 105, 30 + r() * 22, Math.sin(a) * 105); m.lookAt(0, 20, 0); escena.add(m); return { m, a, v: 0.0016 + r() * 0.002 }; });
+  // Cosas que flotan alrededor de quien juega
+  const N = quieto ? 0 : 110, mp = new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 }), pet = new T.InstancedMesh(new T.CircleGeometry(0.055, 7).scale(1, 0.62, 1), mp, Math.max(1, N)); pet.count = N; pet.frustumCulled = false; escena.add(pet);
+  const P = Array.from({ length: N }, () => ({ x: r() * 26 - 13, y: r() * 7, z: r() * 26 - 13, f: r() * 9, v: 0.7 + r() * 0.6 }));
+  const ala = new T.CircleGeometry(0.075, 8).scale(1, 1.25, 1).translate(0.07, 0, 0).rotateX(-Math.PI / 2), mm = new T.MeshLambertMaterial({ side: T.DoubleSide }), mar = new T.InstancedMesh(ala, mm, 32); mar.frustumCulled = false; escena.add(mar);
+  const B = Array.from({ length: 16 }, (_, i) => ({ x: r() * 40 - 22, z: r() * 34 - 15, f: r() * 9, v: 0.7 + r() * 0.6 })); B.forEach((b, i) => { const k = new T.Color(['#fff6ea', '#f7b9c8', '#ffe08a', '#b9dcf2'][i % 4]); mar.setColorAt(i * 2, k); mar.setColorAt(i * 2 + 1, k); });
+  const ml = new T.MeshBasicMaterial({ color: '#f6ff9a', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }), luc = new T.InstancedMesh(new T.IcosahedronGeometry(0.035, 1), ml, 90); luc.frustumCulled = false; escena.add(luc); const L = Array.from({ length: 90 }, () => ({ x: r() * 58 - 23, y: 0.4 + r() * 1.6, z: r() * 42 - 20, f: r() * 9 }));
+  return {
+    grupo: [cielo, estrellas, pet, mar, luc, ...nubes.map(n => n.m)], mostrar(v) { this.grupo.forEach(o => { o.visible = v; }); },
+    alto: alto.value, bajo: bajo.value, estacion(e) { mp.color.set({ petalo: '#f7b9c8', polen: '#fff3b8', hoja: '#ec9a55', copo: '#ffffff' }[e.aire]); this.cae = e.id === 'verano' ? -0.12 : e.nieve ? 0.9 : 0.6; this.nieve = !!e.nieve; },
+    tic(t, dt, luces, yo, cam) {
+      cielo.position.copy(cam); estrellas.position.copy(cam); me.opacity = Math.max(0, luces * 2 - 1); mn.color.copy(this.bajo).lerp(new T.Color('#ffffff'), 0.6 * (1 - luces * 0.75)); mn.emissive.copy(mn.color); for (const n of nubes) { if (!quieto) n.a += n.v * dt; n.m.position.x = Math.cos(n.a) * 105; n.m.position.z = Math.sin(n.a) * 105; n.m.lookAt(0, n.m.position.y - 8, 0); }
+      const vuelta = (v, c) => { const d = ((v - c + 13) % 26 + 26) % 26; return c - 13 + d; };
+      P.forEach((p, i) => { p.x += (0.5 * p.v + Math.sin(t * 1.2 + p.f) * 0.4) * dt; p.z += Math.cos(t * 0.8 + p.f) * 0.25 * dt; p.y -= this.cae * p.v * dt; if (p.y < 0.03) p.y = 7; if (p.y > 7) p.y = 0.1; t3.position.set(vuelta(p.x, yo.x), p.y, vuelta(p.z, yo.z)); t3.rotation.set(t * p.v * 1.4 + p.f, t * p.v, p.f); t3.scale.setScalar(1); t3.updateMatrix(); pet.setMatrixAt(i, t3.matrix); }); pet.instanceMatrix.needsUpdate = true;
+      const dia = this.nieve ? 0 : limitar(1 - luces * 1.7, 0, 1); mar.visible = dia > 0; if (mar.visible) { B.forEach((b, i) => { const q = quieto ? 0 : t * b.v, x = b.x + Math.sin(q * 0.35 + b.f) * 2.4, z = b.z + Math.cos(q * 0.27 + b.f * 2) * 2.4, y = 0.75 + Math.sin(q * 1.3 + b.f) * 0.3, a = quieto ? 0.4 : Math.sin(t * 13 * b.v + b.f) * 1.1; for (const l of [0, 1]) { t3.position.set(x, y, z); t3.rotation.set(0, q * 0.4 + b.f + l * Math.PI, a, 'YXZ'); t3.scale.setScalar(dia); t3.updateMatrix(); mar.setMatrixAt(i * 2 + l, t3.matrix); } }); mar.instanceMatrix.needsUpdate = true; }
+      luc.visible = !this.nieve && luces > 0.7; ml.opacity = 0.9; if (luc.visible) { L.forEach((l, i) => { t3.position.set(l.x + Math.sin(t * 0.4 + l.f) * 0.9, l.y + Math.sin(t * 0.7 + l.f * 3) * 0.3, l.z + Math.cos(t * 0.33 + l.f) * 0.9); t3.scale.setScalar(Math.max(0.01, Math.sin(t * 1.6 + l.f * 5))); t3.updateMatrix(); luc.setMatrixAt(i, t3.matrix); }); luc.instanceMatrix.needsUpdate = true; }
+    },
+  };
+}

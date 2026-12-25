@@ -1,0 +1,7 @@
+/* Solo en la app: el pie de la portada */
+html { background: #ffe9d6; }
+#app-inicio { display: grid; justify-items: center; gap: 8px; max-width: 420px; }
+#app-inicio .enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; } #app-inicio .enlace { min-height: 44px; } #app-inicio .copias { padding-bottom: 2px !important; }
+#inicio #app-inicio p { font-size: 15.5px; line-height: 1.35; } #nube-inicio { display: none; } #app-inicio { margin-top: 14px; } #app-inicio :is(.instalar, .copias) { background: var(--papel); border-radius: 16px; box-shadow: var(--sombra); padding: 10px 14px; } .instalar strong { display: block; }
+.pregunta textarea { width: 100%; font-size: 16px; } .pregunta .nota:empty { display: none; }
+@media (max-height: 420px) { #inicio { overflow-y: auto; gap: 2px; } #inicio h1 img { width: min(300px, 60vh); margin-bottom: 0; } #inicio > p { font-size: 15px; margin: 0; } #botones-inicio { margin-top: 6px; } #app-inicio { gap: 6px; margin-top: 6px; max-width: 640px; } }
