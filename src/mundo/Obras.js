@@ -7,6 +7,8 @@ import { juego } from '../nucleo/estado.js';
 import { al, avisar } from '../nucleo/eventos.js';
 import * as O from '../nucleo/obras.js';
 import * as S from '../nucleo/solares.js';
+import { placa, tituloCasa } from '../nucleo/hogar.js';
+import { crearPlaca } from '../tres/placa.js';
 import { segar } from '../tres/terreno.js';
 import { sube, tramo } from '../nucleo/casa.js';
 import { X3, Z3, Obra, soltar } from '../tres/obra.js';
@@ -24,15 +26,15 @@ export class Obras {
     this.e = escena; this.hechas = {}; this.usables = []; this.luces = []; this.aqui = undefined; this.arriba = null; // parcela en cuya planta alta está quien juega
     const o = new Obra(); for (const id of FIJAS) { const P = PARCELAS[id];
       const [cx, cy] = P.cartel, x = cx * C, y = cy * C; cartelObra(o, X3(x), Z3(y) - 0.1); bloquear(x - 14, y - 8, 28, 8, 1, PUEBLO); this.grupos(id);
-      escena.interactivos.push({ id: `obra_${id}`, parcela3: id, accion: 'obra', nombre: '', get verbo() { return O.vacia(O.obra(id)) ? 'Construir aquí' : 'Seguir construyendo'; }, x, y, zona: [x - 15, y - 10, 30, 10], alto3: 1.3 });
+      escena.interactivos.push({ id: `obra_${id}`, parcela3: id, accion: 'obra', get nombre() { return tituloCasa(id) || ''; }, get verbo() { return O.vacia(O.obra(id)) ? 'Construir aquí' : 'Seguir construyendo'; }, x, y, zona: [x - 15, y - 10, 30, 10], alto3: 1.3 });
     }
-    const m = o.malla(MAT_VETA); escena.fuera.add(m); for (const q of ['dia', 'mochila']) al(q, () => { this.sucio = true; });
+    const m = o.malla(MAT_VETA); escena.fuera.add(m); for (const q of ['dia', 'mochila']) al(q, () => { this.sucio = true; }); for (const q of ['equipo', 'apariencia', 'inquilina', 'placa']) al(q, () => { if (juego.partida) for (const id of ids()) this.rotular(id); });
   }
   origen(id) { const P = PARCELAS[id]; return [P.x * C, P.y * C]; }
   grupos(id) { for (const k of [id, `${id}+`]) if (!this.hechas[k]) { const g = new T.Group(); this.e.fuera.add(g); this.hechas[k] = { g, puertas: [], piezas: [], humo: [] }; } }
   pintarTodo() { for (const k of Object.keys(this.hechas)) if (!PARCELAS[O.baja(k)]) this.olvidar(k); this.sinSuelo = true; for (const id of ids()) this.pintar(id); this.sinSuelo = false; this.chocarSueltas(); this.segar(); }
   /** Quita del mundo una planta de una obra que ya no existe. */
-  olvidar(k) { const h = this.hechas[k]; if (!h) return; for (const q of ['modelo', 'cuerda']) if (h[q]) soltar(q === 'modelo' ? h.modelo.g : h[q]); h.g.removeFromParent(); delete this.hechas[k]; }
+  olvidar(k) { const h = this.hechas[k]; if (!h) return; this.quitarPlaca(h); for (const q of ['modelo', 'cuerda']) if (h[q]) soltar(q === 'modelo' ? h.modelo.g : h[q]); h.g.removeFromParent(); delete this.hechas[k]; }
   segar() { if (juego.partida) segar(this.e.terreno, (x, z) => S.hayObra(x + 24, z + 21)); else segar(this.e.terreno, () => false); }
 
   // ---------- Obras sueltas: en cualquier claro ----------
@@ -67,7 +69,26 @@ export class Obras {
       const h = this.hechas[k], alta = O.esAlta(k), e = alta && o && O.escalera(id); if (h.modelo) soltar(h.modelo.g); h.modelo = null; h.puertas = []; h.humo = []; this.amueblar(k); if (!o) continue;
       h.modelo = modelar(O.obra(k), this.e.estacion, this.e.luz.propias, alta ? { alta, escalera: e ? { tramo: tramo(e), sube: sube(e), c: e.c } : null } : { encima: o.alta }); h.g.add(h.modelo.g); h.puertas = h.modelo.puertas; h.humo = h.modelo.humo.map(([x, y, z]) => [x + P.x - 24, y + h.g.position.y, z + P.y - 21]);
     }
-    if (choques) this.chocar(id); this.verTecho(id); if (P.libre && !this.sinSuelo) this.e.recursos.tapar(id);
+    h.vez = (h.vez || 0) + 1; this.rotular(id); if (choques) this.chocar(id); this.verTecho(id); if (P.libre && !this.sinSuelo) this.e.recursos.tapar(id);
+  }
+
+  // ---------- La placa con el nombre de quien vive ----------
+  quitarPlaca(h) { if (h.placa) { h.placa.g.userData.tirar(); soltar(h.placa.g); } h.placa = null; }
+  /** Pone, cambia o quita la placa de una casa, junto a su puerta. */
+  rotular(id) {
+    const h = this.hechas[id]; if (!h) return; const t = tituloCasa(id), q = placa(id), s = t && this.sitioPlaca(id), k = s && [t, q.color, q.dibujo, s].join(); if (h.placa?.k === k || !h.placa && !k) return; this.quitarPlaca(h); this.sucio = true; if (!k) return;
+    const g = crearPlaca(t, q); g.position.set(s[0], 0, s[1]); h.g.add(g); h.placa = { g, k, x: s[0], y: s[1] };
+  }
+  /** Puerta principal: la que da a la calle, mejor si mira hacia abajo. { d, x, y, s } con s, el lado de fuera. */
+  puertaCalle(id) {
+    const o = juego.partida.obras[id], l = Object.entries(o.muro).filter(([, v]) => v.h && HUECOS[v.h].paso && !MUROS[v.t].baja).map(([k]) => { const [d, x, y] = O.partes(k), s = haciaFuera(o, k); return { d, x, y, s, fuera: d === 'h' ? `${x},${s > 0 ? y : y - 1}` : `${s > 0 ? x : x - 1},${y}` }; }).filter(p => !o.suelo[p.fuera]);
+    const nota = p => (p.d === 'v' ? 1 : p.s > 0 ? 2 : 0) * 100 + p.y; return l.reduce((a, b) => (!a || nota(b) > nota(a) ? b : a), null);
+  }
+  /** Dónde va la placa, en casillas de la parcela: al lado de la puerta, sin tapar ventanas si se puede. */
+  sitioPlaca(id) {
+    const o = juego.partida.obras[id], P = PARCELAS[id], p = this.puertaCalle(id), libreAhi = (x, y) => !o.suelo[`${x},${y}`] && !o.muebles.some(m => { const [w, f] = O.medidas(m); return x >= m.x && x < m.x + w && y >= m.y && y < m.y + f; });
+    if (p?.d === 'v') return [p.x + p.s * 0.75, p.y + 1.15]; if (p && p.s > 0) { const l = [1, -1].map(s => { const v = o.muro[`h,${p.x + s},${p.y}`]; return { x: p.x + s, n: (v && !MUROS[v.t].baja ? 2 : 0) + (v && !v.h ? 2 : 0) + (v && !v.a ? 1 : 0) + (v?.h && HUECOS[v.h].paso ? -4 : 0) + (libreAhi(p.x + s, p.y) ? 3 : 0) }; }); return [l[l[1].n > l[0].n ? 1 : 0].x + 0.5, p.y + 0.36]; }
+    const l = Object.entries(o.muro).filter(([k, v]) => k[0] === 'h' && !MUROS[v.t].baja && haciaFuera(o, k) > 0).map(([k, v]) => [...O.partes(k), v]).filter(q => !o.suelo[`${q[1]},${q[2]}`]).sort((a, b) => b[2] - a[2] || !!a[3].h - !!b[3].h || a[1] - b[1])[0]; return l ? [l[1] + 0.5, l[2] + 0.36] : [P.cartel[0] - P.x - 1.3, P.cartel[1] - P.y];
   }
   // ---------- Muebles ----------
   amueblar(id) {
@@ -99,6 +120,7 @@ export class Obras {
   }
   repasar() {
     this.sucio = false; const mio = this; this.usables = []; this.luces = []; if (!juego.partida) return;
+    for (const id of ids()) { const q = this.hechas[id]?.placa; if (!q) continue; const [X, Y] = this.origen(id), x = X + q.x * C, y = Y + q.y * C; this.usables.push({ accion: 'hogar', verbo: 'Mirar', get nombre() { return tituloCasa(id) || ''; }, obra: id, x, y, zona: [x - 19, y - 6, 38, 10], alto3: 1.15, alcance: 46, get oculto() { return !!mio.arriba || mio.aqui === id; } }); }
     for (const id of plantas()) {
       const [X, Y] = this.origen(O.baja(id)), o = O.obra(id), alto = O.esAlta(id) ? ALTO_MURO : 0, e = alto && O.escalera(id);
       if (e) { const l = tramo(e).slice(0, 2), x = X + Math.min(l[0][0], l[1][0]) * C, y = Y + Math.min(l[0][1], l[1][1]) * C, w = e.g % 2 ? 1 : 2; this.usables.push({ accion: 'escalera', verbo: 'Bajar', nombre: '', obra: O.baja(id), x: x + w * C / 2, y: y + (3 - w) * C / 2, zona: [x, y, w * C, (3 - w) * C], alto3: 1.05, get oculto() { return mio.aqui !== id; } }); }

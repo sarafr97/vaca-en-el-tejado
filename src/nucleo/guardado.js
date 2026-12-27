@@ -26,6 +26,7 @@ import { obraNueva } from './obras.js';
 import { ficha as fichaSolar, MAX_SOLARES, TOPE } from './solares.js';
 import { claveColeccion, ficha } from './inventario.js';
 import { revisarEspeciales, revisarGigantes, revisarParcela } from './especiales.js';
+import { AFICIONES, COLORES_PLACA, DIBUJOS_PLACA, MAX_NOMBRE_CASA, RUTINAS } from '../datos/hogar.js';
 import { CUENTAS, MAX_PERSONAS, POR_CASA, TAREAS } from '../datos/equipo.js';
 
 /** Revisa una partida que viene de fuera y completa lo que falte. */
@@ -146,7 +147,9 @@ export function revisar(d) {
   }
   // Desde la versión 11: dónde vive cada persona y su tarea. Como mucho dos por casa
   const jornada = q => (q && typeof q === 'object' ? { dia: dia(q.dia), gasto: num(q.gasto, 0, 0, 2), c: Object.fromEntries(Object.keys(CUENTAS).filter(k => q.c?.[k] > 0).map(k => [k, ent(q.c[k], 1, 1e5)])) } : null), casas = ['casa', ...Object.keys(SOLARES)], viven = {};
-  n.personajes.forEach((p, i) => { const q = d.personajes[i] || {}, quiere = casas.includes(q.casa) && q.casa !== n.crece.inquilina?.parcela ? q.casa : 'casa', casa = [quiere, ...casas].find(c => (viven[c] || 0) < POR_CASA); viven[casa] = (viven[casa] || 0) + 1; Object.assign(p, { casa, tarea: tiene(TAREAS, q.tarea) ? q.tarea : 'libre', hoy: jornada(q.hoy), ayer: jornada(q.ayer) }); }); n.notaGente = !!d.notaGente;
+  n.personajes.forEach((p, i) => { const q = d.personajes[i] || {}, quiere = casas.includes(q.casa) && q.casa !== n.crece.inquilina?.parcela ? q.casa : 'casa', casa = [quiere, ...casas].find(c => (viven[c] || 0) < POR_CASA); viven[casa] = (viven[casa] || 0) + 1; Object.assign(p, { casa, tarea: tiene(TAREAS, q.tarea) ? q.tarea : 'libre', rutina: tiene(RUTINAS, q.rutina) ? q.rutina : 'mixta', aficion: tiene(AFICIONES, q.aficion) ? q.aficion : null, hoy: jornada(q.hoy), ayer: jornada(q.ayer) }); }); n.notaGente = !!d.notaGente;
+  // Desde la versión 17: la placa de cada casa
+  for (const id of Object.keys(SOLARES)) { const q = d.casas && typeof d.casas === 'object' ? d.casas[id] : null; if (q && typeof q === 'object') n.casas[id] = { nombre: texto(q.nombre, '', MAX_NOMBRE_CASA), color: ent(q.color, 0, COLORES_PLACA.length - 1), dibujo: tiene(DIBUJOS_PLACA, q.dibujo) ? q.dibujo : 'corazon' }; }
   // Desde la versión 13: las zonas de fuera del pueblo
   const zo = d.zonas; if (zo && typeof zo === 'object') {
     const v = n.zonas, l = (q, max) => (Array.isArray(q) ? q : []).filter(i => Number.isInteger(i) && i >= 0 && i < max); if (l(zo.estatuas, 4).length === 4) v.estatuas = l(zo.estatuas, 4); v.cofre = !!zo.cofre; v.mosaico = ent(zo.mosaico, 0, MOSAICO.teselas); v.cometa = Number.isInteger(zo.cometa) && zo.cometa >= 0 && zo.cometa < 4 ? zo.cometa : null;

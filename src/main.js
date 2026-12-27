@@ -37,6 +37,7 @@ import { abrirCamara, cerrarCamara } from './ui/camara.js';
 import { abrirAlbum } from './ui/album.js';
 import { abrirCruces, montarEspeciales } from './ui/especiales.js';
 import { abrirEquipo, hablarCon, montarEquipo, proponer } from './ui/equipo.js';
+import { abrirHogar } from './ui/hogar.js';
 import { accionesZonas } from './ui/zonas.js';
 import { DURA_AGUA } from './datos/zonas.js';
 import { SILVESTRE } from './datos/silvestre.js';
@@ -45,6 +46,7 @@ import { ficha } from './nucleo/inventario.js';
 import { suena } from './nucleo/sonido.js';
 import { cartaCasas, cartaComarca, cartaCruces, cartaMapa, regaloCamara } from './nucleo/correo.js';
 import { registrar } from './nucleo/solares.js';
+import { unirNombres, viven } from './nucleo/hogar.js';
 import { carino } from './nucleo/animales.js';
 import { apartar, buscar, nube, ocupar, partidas, subir } from './nucleo/nube.js';
 
@@ -143,7 +145,7 @@ const ACCIONES = {
   adoptar: i => abrirAdopcion(i.tipo, i.V.id), mascota: i => abrirMascota(i.m, mundo), edificio: i => abrirEdificio(i.edificio, mundo), ganado: i => abrirGanado(i.a, mundo), comedero: () => abrirPienso(mundo), tejer: abrirTelar,
   negocio: () => abrirNegocio(mundo), cliente: i => atender(i, mundo),
   puesto: abrirPuesto, cocinar: abrirRecetario, espejo: cambiarAspecto, salir: () => mundo.salir(),
-  obra: i => construir(mundo, i.parcela3),
+  obra: i => construir(mundo, i.parcela3), hogar: i => abrirHogar(mundo, i.obra),
   escalera: i => mundo.usarEscalera(i),
   piano: () => { suena('piano'); aviso(elegir(['Suena de maravilla, sobre todo la parte fácil', 'Una nota se ha escapado, pero nadie lo ha notado', 'En la calle alguien tararea'])); },
   banar: () => hablar({ nombre: 'Bañera', paginas: ['Agua calentita, espuma y un pato que no opina. ¿Un baño de media hora?'], opciones: [{ texto: 'Al agua', principal: true, accion: banar }, { texto: 'Ahora no' }] }),
@@ -152,7 +154,7 @@ const ACCIONES = {
 function puerta(i) { // todos los edificios admiten cambios de fachada; en algunos se puede entrar
   const h = juego.partida.minuto / 60, tarde = !juego.partida.interiores[i.interior] && (h >= 23 || h < 6); if (tarde) i = { ...i, interior: null, texto: ['Es tarde y está todo apagado. Mejor volver por la mañana.'] };
   const pintar = { texto: 'Cambiar la fachada', accion: () => abrirFachada(EDIFICIOS.find(b => b.id === i.id), mundo) };
-  hablar(i.interior ? { nombre: i.nombre, paginas: [i.id === 'local' ? juego.partida.negocio.tipo ? 'Tu negocio. Ve al mostrador para abrirlo y atender.' : 'Este local es tuyo. Entra y ve al mostrador para montar una cafetería, una floristería o una tienda.' : i.texto || 'Hogar, dulce hogar.'], opciones: [{ texto: 'Entrar', principal: true, accion: () => mundo.entrar(i.interior) }, pintar] }
+  hablar(i.interior ? { nombre: i.nombre, paginas: [i.id === 'local' ? juego.partida.negocio.tipo ? 'Tu negocio. Ve al mostrador para abrirlo y atender.' : 'Este local es tuyo. Entra y ve al mostrador para montar una cafetería, una floristería o una tienda.' : i.texto || (i.id === 'casa' && viven('casa').length ? `Hogar, dulce hogar. Aquí ${viven('casa').length > 1 ? 'viven' : 'vive'} ${unirNombres(viven('casa').map(p => p.nombre))}.` : 'Hogar, dulce hogar.')], opciones: [{ texto: 'Entrar', principal: true, accion: () => mundo.entrar(i.interior) }, pintar] }
     : { nombre: i.nombre, paginas: i.texto, opciones: [{ texto: 'Vale', principal: true }, pintar] });
 }
 al('usar', i => (i.estilo ? puerta(i) : i.accion ? ACCIONES[i.accion](i) : hablar({ nombre: i.nombre, paginas: i.texto })));

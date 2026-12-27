@@ -9,18 +9,20 @@ import { cuantos } from './inventario.js';
 import { deTemporada, madura } from './huerta.js';
 import { esEspecial } from './especiales.js';
 import { casasHabitables } from './pueblo.js';
+import { placa } from './hogar.js';
 import { contar } from './amistad.js';
 import { avisar } from './eventos.js';
 
 export const gente = () => juego.partida.personajes;
 export const habitantes = casa => gente().filter(p => p.casa === casa);
-export const nombreCasa = id => (id === 'casa' ? 'tu casa' : `la casa de ${{ rio: 'la parcela del río', entrada: 'la parcela de la entrada', prado: 'el prado alto' }[id] || PARCELAS[id].nombre.toLowerCase()}`).replace('la casa de solar', 'la casa del solar');
+/** Cómo se nombra una casa en una frase: con el nombre que se le haya puesto o por dónde está. */
+export const nombreCasa = id => (id === 'casa' ? 'tu casa' : placa(id).nombre ? `«${placa(id).nombre}»` : `la casa de ${{ rio: 'la parcela del río', entrada: 'la parcela de la entrada', prado: 'el prado alto' }[id] || PARCELAS[id].nombre.toLowerCase()}`).replace('la casa de solar', 'la casa del solar');
 /** Casas donde cabe alguien más, sin contar a quien se quiera mudar. */
 export const conSitio = menos => ['casa', ...casasHabitables()].filter(id => habitantes(id).filter(p => p !== menos).length < POR_CASA && !(menos && menos.casa === id));
 export const cabeAlguien = () => gente().length < MAX_PERSONAS && conSitio().length > 0;
 export function sumarPersona({ nombre, talento, apariencia }) {
   if (!cabeAlguien()) return null; const casa = conSitio()[0], b = EDIFICIOS.find(q => q.id === 'casa'), P = PARCELAS[casa], [x, y] = P ? [P.cartel[0], P.cartel[1] + 0.6] : [b.x, b.y + 0.5];
-  const p = { nombre, talento, apariencia, casa, tarea: 'libre', x: x * C, y: y * C, dir: 'abajo', hoy: jornada(), ayer: null }; gente().push(p); contar('gente'); avisar('equipo'); return p;
+  const p = { nombre, talento, apariencia, casa, tarea: 'libre', rutina: 'mixta', aficion: null, x: x * C, y: y * C, dir: 'abajo', hoy: jornada(), ayer: null }; gente().push(p); contar('gente'); avisar('equipo'); return p;
 }
 export function mudar(p, casa) { if (!conSitio(p).includes(casa)) return false; p.casa = casa; avisar('equipo'); return true; }
 export function asignar(p, tarea) { if (p.tarea === tarea) return; p.tarea = tarea; if (!['libre', 'conmigo'].includes(tarea)) contar('tarea'); avisar('tarea', p); }

@@ -48,7 +48,7 @@ export function ampliar(id, cx, cy) { const v = ventana(PARCELAS[id], cx, cy), r
 const habitada = id => juego.partida.crece.inquilina?.parcela === id || juego.partida.personajes.some(q => q.casa === id);
 /** Al acabar: se queda con lo justo, o desaparece si no hay nada. Devuelve si sigue existiendo. */
 export function cerrar(id) {
-  const p = juego.partida, o = p.obras[id], r = ocupado(id); if (vacia(o) && !o.plano) { if (habitada(id)) return true; delete p.obras[id]; delete p.solares[id]; delete PARCELAS[id]; return false; }
+  const p = juego.partida, o = p.obras[id], r = ocupado(id); if (vacia(o) && !o.plano) { if (habitada(id)) return true; delete p.obras[id]; delete p.solares[id]; delete p.casas[id]; delete PARCELAS[id]; return false; }
   if (r) encuadrar(id, [r[0], r[1], Math.max(r[2], r[0] + 1), Math.max(r[3], r[1] + 1)]); return true;
 }
 /** Dónde cabe un plano entero, lo más cerca posible de un punto de la obra. Devuelve [x, y] o null. */

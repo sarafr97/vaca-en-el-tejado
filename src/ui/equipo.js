@@ -10,9 +10,11 @@ import { aceptar, estadoDe } from '../nucleo/amistad.js';
 import { suena, voz } from '../nucleo/sonido.js';
 import { el, elegir } from '../nucleo/util.js';
 import { icono } from '../arte/alimentos.js';
+import { actividad } from '../nucleo/hogar.js';
 import { retrato } from '../tres/estudio.js';
 import { cara as caraVecina, luego } from './charla.js';
 import { abrirCreador } from './creador.js';
+import { abrirHogar } from './hogar.js';
 import { ICONOS } from './iconos.js';
 import { abrirVentana, aviso, hablar } from './ventana.js';
 
@@ -39,7 +41,7 @@ export function abrirEquipo(mundo, quien) {
     const tareas = () => el('div', { class: 'tareas', role: 'group', 'aria-label': `Tarea de ${p.nombre}` }, Object.entries(TAREAS).map(([t, T]) => el('button', { 'aria-pressed': String(p.tarea === t), class: T.talentos.includes(p.talento) ? 'bien' : '', title: T.talentos.includes(p.talento) ? `${T.nombre}: se le da bien` : T.nombre, onclick: () => { Q.asignar(p, t); suena('listo'); guardar(); pintar(); hoja.querySelector(`[data-i="${i}"] .tareas`)?.children[Object.keys(TAREAS).indexOf(t)]?.focus({ preventScroll: true }); } }, dibujo(t, 38), el('span', {}, T.nombre))));
     return el('article', { class: 'persona' + (yo ? ' yo' : ''), 'data-i': i }, el('div', { class: 'quien' }, cara(p, 76), el('div', {}, el('h3', {}, p.nombre), el('p', {}, `${talento(p)}. Vive en ${Q.nombreCasa(p.casa)}.`), !yo && el('p', { class: 'estado' }, mundo.equipo.estado(p)), !yo && (hoy || ayer) && el('p', { class: 'nota' }, hoy ? `Hoy: ${hoy}.` : `Ayer: ${ayer}.`)),
       yo ? el('em', {}, 'Eres tú') : el('button', { class: 'boton principal', onclick: () => ir(() => llevar(i, mundo)) }, `Ser ${p.nombre}`)),
-      !yo && tareas(), el('div', { class: 'fila' }, el('button', { class: 'boton', 'aria-expanded': String(ver), onclick: () => { abierta = ver ? null : p; pintar(); } }, 'Más')),
+      !yo && tareas(), el('div', { class: 'fila' }, el('button', { class: 'boton', onclick: () => ir(() => abrirHogar(mundo, p.casa)) }, 'Su casa y costumbres'), el('button', { class: 'boton', 'aria-expanded': String(ver), onclick: () => { abierta = ver ? null : p; pintar(); } }, 'Más')),
       ver && el('div', { class: 'fila mas' }, el('button', { class: 'boton', onclick: () => ir(() => abrirCreador({ inicial: p, nuevo: false, listo: d => { Object.assign(p, { nombre: d.nombre, talento: d.talento, apariencia: d.apariencia }); avisar('apariencia'); guardar(); abrirEquipo(mundo); } })) }, 'Cambiar nombre, talento o aspecto'), otras.map(c => el('button', { class: 'boton', onclick: () => { Q.mudar(p, c); aviso(`${p.nombre} se muda a ${Q.nombreCasa(c)}`); guardar(); pintar(); } }, `Mudarse a ${Q.nombreCasa(c)}`))));
   };
   const pie = () => { const n = Q.gente().length; if (n >= MAX_PERSONAS) return null;
@@ -51,7 +53,8 @@ export function abrirEquipo(mundo, quien) {
 /** Al acercarse a alguien de la partida y pulsar E. */
 export function hablarCon(o, mundo) {
   const p = o.p, i = Q.gente().indexOf(p); voz(300 + (p.nombre.charCodeAt(0) * 37) % 260, 5);
-  hablar({ nombre: p.nombre, retrato: cara(p, 112), paginas: [elegir(FRASES[p.tarea])], opciones: [{ texto: `Ser ${p.nombre}`, principal: true, accion: () => llevar(i, mundo) }, { texto: 'Darle una tarea', accion: () => abrirEquipo(mundo, null) }, { texto: 'Hasta luego' }] });
+  const casa = mundo.equipo.enSuCasa(p); // en su casa habla de lo que está haciendo
+  hablar({ nombre: p.nombre, retrato: cara(p, 112), paginas: [elegir(casa ? actividad(casa.que).frases : FRASES[p.tarea])], opciones: [{ texto: `Ser ${p.nombre}`, principal: true, accion: () => llevar(i, mundo) }, { texto: 'Darle una tarea', accion: () => abrirEquipo(mundo, null) }, ...(casa ? [{ texto: 'Sus costumbres', accion: () => abrirHogar(mundo, p.casa) }] : []), { texto: casa?.que === 'dormir' ? 'Dejar que duerma' : 'Hasta luego' }] });
 }
 /** Caras de las demás personas encima del retrato, y un «más» si cabe alguien. */
 export function montarEquipo(mundo) {

@@ -264,7 +264,7 @@ export class EscenaMundo {
   /** ¿Se ve transparente este punto por estar entre la cámara y quien juega? (misma cuenta que el material calado) */
   calado(p) { const c = this.motor.camara.position, j = U.jugador.value.clone().sub(c), l = j.length(), d = p.clone().sub(c), t = d.dot(j.divideScalar(l)); return p.y > U.jugador.value.y - 0.72 && t < l - 0.7 + 0.2 * limitar(U.radio.value - 1, 0, 2) && d.addScaledVector(j, -t).length() < 1.15 * U.radio.value; }
   /** Todo lo que se puede usar ahora, contando vecinos y cosas del campo. */
-  usables() { return this.barca.on ? this.barca.usables : this.lugar ? [...this.interactivos, ...this.clientes.esperando, ...this.animales.usables, ...this.equipo.lista, ...this.sucesos.usables, ...(this.lugar === 'cueva' ? this.recursos.usables : [])] : this.obras.arriba ? [...this.obras.usables, ...this.animales.mascotas.filter(o => o.m.sigue && !o.oculto), ...this.equipo.lista.filter(o => o.p.tarea === 'conmigo' && !o.dentro)] : [...this.interactivos, ...this.vecinos.lista, ...this.equipo.lista, ...this.campo.cosas, ...this.animales.usables, ...this.gatos.lista, ...this.sucesos.usables, ...this.fauna.usables, ...this.obras.usables, ...this.recursos.usables, ...this.zonas.usables]; }
+  usables() { return this.barca.on ? this.barca.usables : this.lugar ? [...this.interactivos, ...this.clientes.esperando, ...this.animales.usables, ...this.equipo.lista, ...this.sucesos.usables, ...(this.lugar === 'cueva' ? this.recursos.usables : [])] : this.obras.arriba ? [...this.obras.usables, ...this.animales.mascotas.filter(o => o.m.sigue && !o.oculto), ...this.equipo.lista.filter(o => (o.p.tarea === 'conmigo' && !o.dentro) || o.planta === this.obras.arriba)] : [...this.interactivos, ...this.vecinos.lista, ...this.equipo.lista, ...this.campo.cosas, ...this.animales.usables, ...this.gatos.lista, ...this.sucesos.usables, ...this.fauna.usables, ...this.obras.usables, ...this.recursos.usables, ...this.zonas.usables]; }
   irA(x, y, alLlegar = null, objetivo = null) {
     if (objetivo && this.distancia(objetivo) < (objetivo.dentro ? 1 : K.ALCANCE * 0.6)) { this.parar(); alLlegar(); return; }
     this.montado = null; this.ruta = conRejilla(this.barca.on ? AGUA : this.lugar ? this.interior.rejilla : this.obras.arriba ? ALTA : PUEBLO, () => buscarRuta(this.jug.x, this.jug.y, x, y)); this.alLlegar = alLlegar; this.objetivo = objetivo; this.atasco = 0;
@@ -281,7 +281,7 @@ export class EscenaMundo {
     if (i.accion === 'campo') { this.campo.usar(i); return; }
     if (i.animal && this.animales.usar(i)) return;
     this.teclas.clear(); this.hablaCon = i.persona ? i : null;
-    if (i.persona && !i.cliente) { i.ang = Math.atan2(-dx, -dy); i.andando = false; }
+    if (i.persona && !i.cliente && !i.sentado && !i.tumbado) { i.ang = Math.atan2(-dx, -dy); i.andando = false; }
     avisar('usar', i);
   }
 

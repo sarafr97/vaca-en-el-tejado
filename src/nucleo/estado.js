@@ -19,8 +19,8 @@ export const enPausa = () => !sesion.jugando || sesion.ventanas > 0;
 export function crearPartida({ nombre, talento, apariencia, pueblo }) {
   return {
     version: VERSION_PARTIDA, pueblo, dia: 1, minuto: 8 * 60, monedas: 100,
-    // Hasta cuatro (datos/equipo.js). casa: 'casa' o una parcela; tarea: lo que hace cuando se lleva a otra persona; hoy y ayer: lo que ha hecho
-    personajes: [{ nombre, talento, apariencia, casa: 'casa', tarea: 'libre', hoy: null, ayer: null, x: LLEGADA.x * CASILLA, y: LLEGADA.y * CASILLA, dir: 'arriba' }],
+    // Hasta cuatro (datos/equipo.js). casa: 'casa' o una parcela; tarea: lo que hace cuando se lleva a otra persona; rutina y aficion: su vida en casa (datos/hogar.js; sin aficion, la de su talento); hoy y ayer: lo que ha hecho
+    personajes: [{ nombre, talento, apariencia, casa: 'casa', tarea: 'libre', rutina: 'mixta', aficion: null, hoy: null, ayer: null, x: LLEGADA.x * CASILLA, y: LLEGADA.y * CASILLA, dir: 'arriba' }],
     activo: 0,
     inventario: { ...REGALO }, semilla: 'rabano',
     huerta: Array.from({ length: COLUMNAS * FILAS }, () => ({ a: false, c: null, d: 0, r: false })),
@@ -35,6 +35,7 @@ export function crearPartida({ nombre, talento, apariencia, pueblo }) {
     mascotas: [], prendas: [], // animales adoptados y ropa hecha en el telar
     granja: { gallinero: 0, establo: 0, colmenar: 0, animales: [], prado: 0, cria: null, telar: false, sig: 1 }, // nivel de cada edificio y animales
     obras: Object.fromEntries(FIJAS.map(k => [k, { suelo: {}, muro: {}, techo: {}, muebles: [], alta: { suelo: {}, muro: {}, techo: {}, muebles: [], hecha: false }, plano: null, hecha: false }])), // casas construidas pieza a pieza
+    casas: {}, // placa de cada casa habitada: nombre, color y dibujo (nucleo/hogar.js)
     solares: {}, // obras sueltas, fuera de las parcelas de cuerda (nucleo/solares.js)
     recursos: {}, herramientas: 1, pintura: 20, notaBruna: false, notaGente: false, // día en que se recogió cada árbol o roca, nivel de hacha y pico, pinceladas
     crece: { hechas: {}, dado: {}, inquilina: null, nota: false, botella: 0 }, // obras del pueblo (día en que se terminaron), materiales aportados y quién vive en tu parcela

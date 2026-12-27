@@ -33,7 +33,7 @@ const PELOS = {
 const piezas = new Map(), PIEL = material();
 export class Persona {
   constructor(ap, escala = 1) {
-    this.g = new T.Group(); this.g.scale.setScalar(escala); this.fase = 0; this.anda = 0; this.pestaneo = 1 + Math.random() * 3; this.azar = Math.random() * 9; this.x = this.z = 0; this.giro = 0; this.gesto = 0; this.saca = 0; this.agacha = 0; this.sentado = false;
+    this.g = new T.Group(); this.g.scale.setScalar(escala); this.fase = 0; this.anda = 0; this.pestaneo = 1 + Math.random() * 3; this.azar = Math.random() * 9; this.x = this.z = 0; this.giro = 0; this.gesto = 0; this.saca = 0; this.agacha = 0; this.sentado = this.tumbado = false; this.g.rotation.order = 'YXZ';
     this.ap = ap; const clave = JSON.stringify(ap), hechas = piezas.get(clave) || []; piezas.delete(clave); piezas.set(clave, hechas); if (piezas.size > 60) { const [k, l] = piezas.entries().next().value; piezas.delete(k); l.forEach(g => g.dispose()); } let nP = 0; const m = PIEL, piel = ap.piel, ropa = ap.colorRopa, acc = ap.colorAccesorio, det = ap.detalle, som = ap.sombrero, pant = ap.ropa === 'vestido' ? piel : ap.ropa === 'peto' ? ropa : mezclar('#6d6f96', ropa, 0.18), zap = '#7a5560';
     const pieza = (f, padre, x = 0, y = 0, z = 0) => { if (!hechas[nP]) { const o = new Obra(); f(o); hechas[nP] = o.geometria(); } const me = new T.Mesh(hechas[nP++], m); me.castShadow = me.receiveShadow = true; sombraLigera(me); me.position.set(x, y, z); padre.add(me); return me; };
     this.cuerpo = new T.Group(); this.g.add(this.cuerpo);
@@ -87,8 +87,8 @@ export class Persona {
     if (this.util) { const q = this.golpe ?? 0, a = q < 0.55 ? -1.25 - 1.55 * suave(0, 0.5, q) : -2.8 + 1.95 * suave(0.55, 0.78, q) - 0.4 * suave(0.85, 1, q); this.brazos[1].rotation.x = a; this.brazos[0].rotation.x = a * 0.8; this.agacha = Math.max(this.agacha, 0.35 * suave(0.55, 0.78, q)); }
     this.cuerpo.position.y = Math.abs(Math.cos(this.fase)) * 0.035 * Math.min(1, v) + Math.sin(t * 1.8 + this.azar) * 0.005; this.cuerpo.rotation.z = Math.sin(this.fase) * 0.035 * Math.min(1, v); this.cuerpo.rotation.x = Math.min(1, v) * 0.05 + this.agacha * 0.55;
     this.cabeza.rotation.x = Math.sin(t * 1.8 + this.azar) * 0.012 + this.gesto * Math.sin(t * 7) * 0.05; this.cabeza.rotation.y = v > 0.1 ? 0 : Math.sin(t * 0.5 + this.azar) * 0.22 * (1 - this.gesto);
-    this.pestaneo -= dt; if (this.pestaneo < 0) this.pestaneo = 2 + Math.random() * 3.5; this.ojos.scale.y = this.pestaneo < 0.12 ? 0.12 : 1; this.agacha = Math.max(0, this.agacha - dt * 3);
-    let d = this.giro - this.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.g.rotation.y += d * Math.min(1, dt * 11); this.g.position.set(this.x, (this.alto || 0) + sen * 0.1, this.z);
+    this.pestaneo -= dt; if (this.pestaneo < 0) this.pestaneo = 2 + Math.random() * 3.5; this.ojos.scale.y = this.tumbado || this.pestaneo < 0.12 ? 0.12 : 1; this.agacha = Math.max(0, this.agacha - dt * 3);
+    let d = this.giro - this.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.g.rotation.y += d * Math.min(1, dt * 11); this.g.rotation.x = this.tumbado ? -1.42 : 0; /* boca arriba en la cama, con la cabeza en la almohada */ this.g.position.set(this.x, (this.alto || 0) + sen * 0.1 + (this.tumbado ? 0.64 : 0), this.z);
   }
   /** Hacha o pico en la mano; con null, la guarda. */
   empuna(tipo, nivel = 1) { const k = tipo && tipo + nivel; if (k === this.util) return; this.util = k; this.utiles ??= {}; if (k && !this.utiles[k]) { const m = this.utiles[k] = herramienta(tipo, nivel).malla(PIEL); m.position.y = -0.29; m.rotation.x = 0.8; m.scale.setScalar(1.3); this.brazos[1].add(m); } for (const [q, m] of Object.entries(this.utiles)) m.visible = q === k; }
