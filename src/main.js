@@ -28,7 +28,7 @@ import { abrirTablon } from './ui/tablon.js';
 import { abrirPesca } from './ui/pesca.js';
 import { abrirAdopcion, abrirMascota, abrirEdificio, abrirGanado, abrirPienso, contarNovedad } from './ui/animales.js';
 import { abrirTelar } from './ui/telar.js';
-import { construir } from './ui/construir.js';
+import { abrirTaller, construir } from './ui/construir.js';
 import { abrirPlano, abrirObra, montarPueblo } from './ui/pueblo.js';
 import { BOTELLAS } from './datos/pueblo.js';
 import { abrirFuente, alCambiarFijos, montarSucesos, usarSuceso } from './ui/sucesos.js';
@@ -43,7 +43,7 @@ import { SILVESTRE } from './datos/silvestre.js';
 import { contar } from './nucleo/amistad.js';
 import { ficha } from './nucleo/inventario.js';
 import { suena } from './nucleo/sonido.js';
-import { cartaCasas, cartaCruces, cartaMapa, regaloCamara } from './nucleo/correo.js';
+import { cartaCasas, cartaComarca, cartaCruces, cartaMapa, regaloCamara } from './nucleo/correo.js';
 import { carino } from './nucleo/animales.js';
 import { apartar, buscar, nube, ocupar, partidas, subir } from './nucleo/nube.js';
 
@@ -114,7 +114,7 @@ function traida(p) { if (!apartar()) { aviso('No queda sitio para otra partida. 
 function jugar(p) {
   juego.partida = p; $('inicio').hidden = true; volver(p);
   mundo.empezar(); mundo.verJugador(true); sesion.jugando = true;
-  regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
+  regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
 }
 /** Del baúl a casa: entra si hace falta y abre Decorar. */
 function colocarMuebles() {
@@ -130,7 +130,7 @@ function cambiarAspecto() {
 const ACCIONES = {
   ...accionesZonas(() => mundo, noche),
   cruces: () => abrirCruces(mundo), calendario: () => abrirCalendario(mundo), mercadillo: abrirMercadillo, fiesta: () => actividad(mundo), monton: i => hacerMuneco(i, mundo), gato: i => mundo.gatos.acariciar(i),
-  plano: () => abrirPlano(mundo), obraPueblo: i => abrirObra(i.obraPueblo, mundo), cueva: () => mundo.entrar('cueva'), tiendaVecina: i => abrirTiendaVecina(i.tienda),
+  plano: () => abrirPlano(mundo), taller: abrirTaller, obraPueblo: i => abrirObra(i.obraPueblo, mundo), cueva: () => mundo.entrar('cueva'), tiendaVecina: i => abrirTiendaVecina(i.tienda),
   faro: () => hablar({ nombre: 'Faro', paginas: [levantada('faro') ? 'La lente gira despacio y hace un ruido como de reloj contento. De noche, su luz pasa por encima de todo el pueblo.' : 'La puerta está atascada y la lente, rota. Aun así, sigue mirando al mar, por si acaso.'] }),
   botella: () => { const p = juego.partida; p.crece.botella = p.dia; p.monedas += 25; mundo.pueblo.sucio = true; suena('recoger'); hablar({ nombre: 'Botella con mensaje', paginas: [elegir(BOTELLAS), 'En el fondo hay unas monedas antiguas. Te las cambian por 25 de las de ahora.'] }); },
   fuente: () => abrirFuente(mundo), suceso: i => usarSuceso(i, mundo), fauna: i => mundo.fauna.saludar(i), buzon: () => abrirBuzon(mundo), radio: usarRadio,

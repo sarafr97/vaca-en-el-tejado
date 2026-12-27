@@ -25,6 +25,7 @@ export const DECORADO = {
   setas: { w: 26, h: 22, choque: [0, 0], sombra: [11, 4] },
   cruces: { w: 64, h: 40, choque: [54, 20], sombra: [28, 6] },
   plano: { w: 64, h: 56, choque: [44, 8], sombra: [28, 6] },
+  taller: { w: 64, h: 40, choque: [54, 20], sombra: [28, 6] },
   sombrilla: { w: 60, h: 60, choque: [8, 8], sombra: [28, 8] },
   barcaArena: { w: 84, h: 44, choque: [70, 26], sombra: [40, 10] },
   castillo: { w: 40, h: 30, choque: [30, 18], sombra: [18, 6] },
@@ -35,5 +36,6 @@ export const DECORADO = {
   olivo: { w: 80, h: 80, choque: [20, 12], sombra: [30, 10], variantes: 2, viento: true },
   sauce: { w: 90, h: 100, choque: [18, 12], sombra: [36, 11], variantes: 1, viento: true },
   palmera: { w: 60, h: 120, choque: [12, 10], sombra: [22, 8], variantes: 2, viento: true },
+  alcornoque: { w: 96, h: 90, choque: [24, 14], sombra: [38, 12], variantes: 2, viento: true },
   barca: { w: 84, h: 44, choque: [0, 0], sombra: [0, 0] },
 };

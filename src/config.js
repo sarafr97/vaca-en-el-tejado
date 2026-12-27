@@ -1,6 +1,6 @@
 // Constantes generales del juego. Cambia aquí ritmo, tamaños y velocidades.
 export const CASILLA = 32;            // lado de una casilla, en unidades del mundo
-export const ANCHO_MAPA = 82;         // casillas. El pueblo ocupa 60 x 44; el resto son la playa y el bosque hondo
+export const ANCHO_MAPA = 120;        // casillas. El pueblo ocupa 60 x 44; al este quedan el bosque hondo, la sierra y la dehesa
 export const ALTO_MAPA = 94;          // hasta la isla
 export const MUNDO_W = ANCHO_MAPA * CASILLA; // borde derecho y borde de abajo
 export const MUNDO_H = ALTO_MAPA * CASILLA;
@@ -15,7 +15,7 @@ export const ALCANCE = 40;            // distancia para interactuar
 export const HORA_DESPERTAR = 7 * 60; // minutos desde medianoche
 export const DIAS_ESTACION = 7;
 export const SEGUNDOS_AUTOGUARDADO = 20;
-export const VERSION_PARTIDA = 14;
+export const VERSION_PARTIDA = 15;
 export const CLAVE_PARTIDA = 'brisalta.partida';
 // Minutos reales que dura un día completo, según el ajuste elegido
 export const DURACION_DIA = { corto: 9, normal: 14, largo: 22 };

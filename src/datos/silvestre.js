@@ -33,6 +33,13 @@ export const SILVESTRE = {
   chumbo: { nombre: 'Higo chumbo', venta: 14, estaciones: ['verano', 'otono'], zonas: [[7, 75, 18, 14]], n: 4, obra: 'embarcadero' },
   coral: { nombre: 'Coral', venta: 28, estaciones: TODO, zonas: [[7, 75, 18, 14]], n: 3, obra: 'embarcadero' },
   perla: { nombre: 'Perla', venta: 70, estaciones: TODO, zonas: [[7, 75, 18, 14]], n: 1, obra: 'embarcadero', sin: true },
+  // De la comarca
+  moscatel: { nombre: 'Uva moscatel', venta: 15, estaciones: ['primavera', 'verano', 'otono'], zonas: [[-26, 41, 24, 10]], n: 6, obra: 'vinedo' },
+  bellota: { nombre: 'Bellotas', venta: 10, estaciones: TODO, zonas: [[84, -26, 31, 23]], n: 9, obra: 'dehesa' },
+  flornieve: { nombre: 'Flor de nieve', venta: 30, estaciones: TODO, zonas: [[86, 4, 28, 36]], n: 4, obra: 'sierra' },
+  tomillo: { nombre: 'Tomillo', venta: 9, estaciones: TODO, zonas: [[86, 10, 28, 30]], n: 5, obra: 'sierra' },
+  flordesal: { nombre: 'Flor de sal', venta: 18, estaciones: TODO, zonas: [[78, 45.4, 18, 7]], n: 6, obra: 'salinas' },
+  pluma: { nombre: 'Pluma rosa', venta: 24, estaciones: TODO, zonas: [[78, 45.4, 18, 7]], n: 2, obra: 'salinas', sin: true },
 };
 // Peces: horas 'dia', 'noche' o 'siempre'; brio: cuánto se mueve (0 a 1); largo/alto y colores del dibujo.
 // lugar: 'mar' (la playa), 'cueva' (el lago escondido), 'lago' o 'isla'; sin nada, el río.

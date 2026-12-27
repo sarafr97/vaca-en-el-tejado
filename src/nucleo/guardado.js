@@ -14,7 +14,7 @@ import { VECINOS, CASAS_VECINOS } from '../datos/vecinos.js';
 import { TIPOS, PRODUCTOS, MEJORAS } from '../datos/negocio.js';
 import { MISIONES } from '../datos/misiones.js';
 import { MASCOTAS, GANADO, ACCESORIOS, COLORES_ACCESORIO, CARACTERES, MAX_MASCOTAS, EDIFICIOS_GRANJA, TEJIDOS } from '../datos/animales.js';
-import { PARCELAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PINTURAS, PLANOS } from '../datos/construir.js';
+import { PARCELAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PINTURAS, PLANOS, esVentana } from '../datos/construir.js';
 import { OBRAS_PUEBLO } from '../datos/pueblo.js';
 import { ADORNOS_ARBOL, crearFiestas, FIESTAS, LUCES_ARBOL, MAX_ADORNOS, MONTONES, PETALOS, ROPA_FIESTA } from '../datos/fiestas.js';
 import { SUCESOS, TESOROS, HITOS } from '../datos/sucesos.js';
@@ -96,7 +96,7 @@ export function revisar(d) {
   }
   n.granja.sig = num0 + 1; n.prendas = [...Object.values(TEJIDOS).map(t => t.prenda?.[1]), ...Object.values(ROPA_FIESTA).flat().map(r => r[1])].filter(k => k && Array.isArray(d.prendas) && d.prendas.includes(k)); n.novedad = !!d.novedad;
   // Desde la versión 6: casas construidas, materiales recogidos y herramientas
-  const limpia = (v, tipos, clave, adornos) => { if (!clave || !tiene(tipos, v?.t)) return null; const r = { t: v.t }, donde = v.h === 'ventana' ? ['ventana', 'muro'] : adornos; if (PINTURAS.includes(v.c)) r.c = v.c; if (tipos === MUROS && !MUROS[v.t].baja && tiene(HUECOS, v.h)) { r.h = v.h; if (PINTURAS.includes(v.p)) r.p = v.p; } if (tiene(ADORNOS, v.a) && donde.includes(ADORNOS[v.a].en) && !MUROS[v.t]?.baja) r.a = v.a; return r; };
+  const limpia = (v, tipos, clave, adornos) => { if (!clave || !tiene(tipos, v?.t)) return null; const r = { t: v.t }, donde = esVentana(v.h) ? ['ventana', 'muro'] : adornos; if (PINTURAS.includes(v.c)) r.c = v.c; if (tipos === MUROS && !MUROS[v.t].baja && tiene(HUECOS, v.h)) { r.h = v.h; if (PINTURAS.includes(v.p)) r.p = v.p; } if (tiene(ADORNOS, v.a) && donde.includes(ADORNOS[v.a].en) && !MUROS[v.t]?.baja) r.a = v.a; return r; };
   for (const [id, P] of Object.entries(PARCELAS)) {
     const q = d.obras?.[id], o = n.obras[id]; if (!q) continue; const casilla = k => { const m = /^(\d+),(\d+)$/.exec(k); return m && +m[1] < P.ancho && +m[2] < P.fondo; }, borde = k => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); return m && +m[2] <= P.ancho - (m[1] === 'h') && +m[3] <= P.fondo - (m[1] === 'v'); };
     const planta = (q, o, escalera) => {

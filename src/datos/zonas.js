@@ -1,5 +1,6 @@
-// Las zonas que hay más allá del pueblo: el prado del molino, el lago, las ruinas y la isla. Todo en casillas.
+// Las zonas que hay más allá del pueblo: el prado del molino, el lago, las ruinas, la isla, el viñedo, la sierra, las salinas y la dehesa. Todo en casillas.
 // Cada zona lleva el nombre de la obra que la abre (datos/pueblo.js).
+import { orilla } from './mapa.js';
 const onda = (dx, dy, rx, ry, a, b) => { const g = Math.atan2(dy / ry, dx / rx); return Math.hypot(dx / rx, dy / ry) / (1 + a * Math.sin(3 * g + 1) + b * Math.sin(5 * g)); };
 export const LAGO = { x: 63, y: -15, rx: 11, ry: 7.4 }, ISLOTE = { x: 58.2, y: -16.4, r: 1.5 }, ISLA = { x: 16, y: 82, rx: 10.5, ry: 8 };
 /** 0 en el centro del lago (o de la isla), 1 en la orilla. */
@@ -11,12 +12,18 @@ export const ZONAS = {
   puente: { nombre: 'El lago', desde: [48, -11.6], caja: [43, -28, 37, 27], ir: [61, -4.8] },
   olivar: { nombre: 'Olivar y ruinas', desde: [-4, 18.5], caja: [-28.4, 5, 27.4, 34], ir: [-12, 20] },
   embarcadero: { nombre: 'La isla', desde: [14, 78], caja: [4, 73, 24, 18], ir: [14.4, 77.4], barca: true },
+  vinedo: { nombre: 'El viñedo', desde: [-4, 48], caja: [-28.4, 39.6, 28, 13], ir: [-6, 48.2] },
+  sierra: { nombre: 'La sierra', desde: [86, 25], caja: [82, 1, 36, 43], ir: [87, 25.2] },
+  salinas: { nombre: 'Las salinas', desde: [74.8, 46.6], caja: [46.6, 44, 51.6, 11], ir: [74.4, 47.6] },
+  dehesa: { nombre: 'La dehesa', desde: [86, -9], caja: [82, -28, 36, 27], ir: [86.4, -8.8] },
 };
 /** ¿Es suelo por el que se puede andar? Solo para lo que queda fuera del pueblo de siempre. */
 export function sueloZona(x, y) {
   if (y > 60) return medidaIsla(x, y) < 0.92; const w = Math.sin(x * 0.55) * 0.7, v = Math.sin(y * 0.6) * 0.8;
+  if (x > 82 && y < 44) return x > 83.6 + v && x < 117 + v && (y < 0 ? y < -1 && y > -27.4 + w : y > 1.8 && y < 42.6 + w);
+  if (x > 46 && y > 44) return x > 47.8 + v && x < 97 + v && y > 45 + w * 0.4 && y < orilla(x) - 0.4;
   if (y < -1) return x > 2.6 + v && x < 79 + v && y > -27.4 + w && medidaLago(x, y) > 1.05;
-  return x < -1 && x > -27.6 + v && y > 5.6 + w && y < 38.4 + w;
+  return x < -1 && x > -27.6 + v && (y > 5.6 + w && y < 38.4 + w || y > 40.4 + w * 0.6 && y < 51.4 + w * 0.6);
 }
 /** Suelos de tablas y puentes: x, y es el centro. */
 export const PUENTE_LAGO = { x: 42.3, y: -12, ancho: 6.8, alto: 2.2 };
@@ -28,6 +35,12 @@ export const AMARRES = { lago: { x: 64.6, y: -11.4, agua: 'lago', pie: [63, -11.
 export const LAVANDA = { x: 3.6, y: -22.4, ancho: 7.6, alto: 9 }, TRIGAL = { x: 18, y: -25.4, ancho: 9.4, alto: 7 };
 export const MOSAICO = { x: -17.6, y: 30, ancho: 5.6, alto: 4.2, teselas: 12 }, TEATRO = { x: -18.5, y: 10.6, r: 5.2 }, ACUEDUCTO = { x: -25.6, y0: 7, y1: 36 }, PETANCA = { x: 34.4, y: -4.6, ancho: 6, alto: 2.4 };
 export const CASCADA = { x: 63.6, y: -23.6 };
+// Las cuatro de la comarca: hileras de vides, la cantera, los peñascos de la sierra, las balsas de sal y los alcornoques
+export const VINAS = { x: -12.4, ancho: 10.6, hileras: [41.9, 43.3, 44.7, 46.1] }, CANTERA = { x: 93, y: 4, ancho: 11, fondo: 5.2 };
+export const PENAS = [[87.4, 13.4, 1.2], [102.6, 9, 1.5], [108.4, 25.4, 1.35], [103.8, 37.2, 1.25], [113, 19.4, 1.6], [86.8, 36.6, 1], [99.6, 13.4, 0.9], [113.4, 33.2, 1.3]];
+export const BALSAS = [79.4, 84.8, 90.2].flatMap(x => [[45.7, 0], [49, 1]].map(([y, k]) => ({ x, y, ancho: 4.8, alto: 2.7, rosa: (x > 84 && x < 85) !== !!k })));
+export const FLAMENCOS = [[80.8, 46.6, 0.6], [82.6, 47.4, 2.4], [86.6, 50.4, 1.2], [88.2, 49.8, -0.8], [91.6, 46.8, 0.2], [93.2, 47.3, 3.6], [92.2, 50.6, 1.9]];
+export const ALCORNOQUES = [[86, -23.8], [90.6, -25], [95.6, -23.4], [100.6, -24.8], [106, -23], [111.6, -24.4], [114.4, -18.6], [112.2, -14.4], [114.4, -8.2], [84.8, -13.6], [92.6, -18.4], [85, -4], [92.8, -12.2], [110.4, -3.2], [94.4, -3]];
 
 // Bosque de cada zona: se siembra solo, con su propio azar para no mover los árboles de siempre
 export const BOSQUES_ZONA = [
@@ -36,6 +49,12 @@ export const BOSQUES_ZONA = [
   { x: 44.6, y: -28, ancho: 34, alto: 3, densidad: 0.4, tipos: ['abeto', 'pino', 'abeto'] }, { x: 45, y: -26, ancho: 6, alto: 11, densidad: 0.2, tipos: ['abeto', 'roble', 'pino', 'arbusto'] }, { x: 75, y: -26, ancho: 4.4, alto: 24, densidad: 0.3, tipos: ['abeto', 'abeto', 'pino', 'arbusto'] },
   { x: 45, y: -4, ancho: 33, alto: 2.8, densidad: 0.26, tipos: ['pino', 'abeto', 'roble', 'arbusto'] }, { x: 52, y: -26, ancho: 4, alto: 5, densidad: 0.2, tipos: ['sauce', 'abeto'] }, { x: 71, y: -26, ancho: 5, alto: 6, densidad: 0.2, tipos: ['abeto', 'pino'] },
   { x: -28, y: 5.6, ancho: 2, alto: 32, densidad: 0.3, tipos: ['cipres', 'pino', 'arbusto'] }, { x: -27, y: 5.4, ancho: 25, alto: 1.6, densidad: 0.35, tipos: ['cipres', 'pino'] }, { x: -27, y: 36.4, ancho: 25, alto: 2, densidad: 0.3, tipos: ['cipres', 'pino', 'arbusto'] },
+  // La sierra, la dehesa, las salinas y el viñedo. Al sur de las parcelas, nada alto
+  { x: 84, y: 1.6, ancho: 34, alto: 2.2, densidad: 0.32, tipos: ['abeto', 'pino', 'abeto'] }, { x: 114.6, y: 4, ancho: 3, alto: 37, densidad: 0.3, tipos: ['abeto', 'abeto', 'pino'] }, { x: 84, y: 39.6, ancho: 5, alto: 2.8, densidad: 0.3, tipos: ['abeto', 'pino'] }, { x: 99, y: 39.6, ancho: 16, alto: 2.8, densidad: 0.3, tipos: ['abeto', 'pino', 'arbusto'] },
+  { x: 83.6, y: 4, ancho: 3, alto: 18, densidad: 0.2, tipos: ['abeto', 'pino', 'arbusto'] }, { x: 101, y: 25, ancho: 13, alto: 13, densidad: 0.07, tipos: ['abeto', 'pino', 'abeto'] }, { x: 101, y: 4, ancho: 9, alto: 9, densidad: 0.08, tipos: ['abeto', 'abeto', 'arbusto'] }, { x: 86, y: 14, ancho: 12, alto: 7, densidad: 0.06, tipos: ['abeto', 'arbusto'] },
+  { x: 84, y: -28, ancho: 33, alto: 1.8, densidad: 0.34, tipos: ['roble', 'pino', 'roble'] }, { x: 115.4, y: -26, ancho: 2, alto: 24, densidad: 0.3, tipos: ['roble', 'pino', 'arbusto'] }, { x: 84, y: -2.4, ancho: 32, alto: 1.2, densidad: 0.3, tipos: ['arbusto'] },
+  { x: 47.6, y: 45, ancho: 12, alto: 1.4, densidad: 0.2, tipos: ['arbusto', 'pino'] }, { x: 95.2, y: 45, ancho: 2.4, alto: 6, densidad: 0.3, tipos: ['palmera', 'arbusto'] },
+  { x: -28, y: 40, ancho: 1.8, alto: 11, densidad: 0.35, tipos: ['cipres', 'pino', 'arbusto'] }, { x: -26, y: 40, ancho: 25, alto: 0.6, densidad: 0.5, tipos: ['cipres'] },
 ];
 /** Árboles puestos a mano, casi todos en hilera. */
 export const ARBOLES_ZONA = [
@@ -43,6 +62,7 @@ export const ARBOLES_ZONA = [
   ['cipres', -22.6, 17], ['cipres', -14.2, 17], ['cipres', -22.9, 26.6], ['cipres', -12.3, 26.6],
   ['sauce', 52.4, -8.6], ['sauce', 74.4, -10], ['sauce', 53, -20.4],
   ['palmera', 9.6, 79], ['palmera', 10.6, 80.6], ['palmera', 21.6, 77.8], ['palmera', 23.2, 80.4], ['palmera', 12, 86.4], ['palmera', 19.8, 87.2], ['arbusto', 8.4, 83], ['arbusto', 22.8, 84.8], ['arbusto', 16.4, 88],
+  ...ALCORNOQUES.map(([x, y]) => ['alcornoque', x, y]), ['palmera', 49.4, 47.6], ['palmera', 57.6, 46.4], ['palmera', 73, 45.6], ['palmera', 50.6, 51.4],
 ];
 
 // ---------- Cosas que se miran y se usan. choque: ancho y fondo en unidades del mapa (32 por casilla) ----------
@@ -76,9 +96,32 @@ export const COSAS_ZONA = [
   { zona: 'embarcadero', tipo: 'pecio', x: 21, y: 84, nombre: 'Barco varado', verbo: 'Mirar', texto: ['Media barca asoma de la arena. En la proa aún se lee el nombre: «Por si acaso».', 'Dentro han anidado dos cangrejos. Pagan el alquiler en conchas.'], choque: [84, 36], alto3: 1.6 },
   { zona: 'embarcadero', tipo: 'aguaPesca', agua: 'isla', x: 19, y: 74.6, nombre: '', verbo: 'Pescar en la isla', accion: 'pescar' }, { zona: 'embarcadero', tipo: 'aguaPesca', agua: 'isla', x: 14, y: 90.2, nombre: '', verbo: 'Pescar en la isla', accion: 'pescar' },
   { zona: 'embarcadero', tipo: 'roca', x: 8.2, y: 85.6 }, { zona: 'embarcadero', tipo: 'roca', x: 25, y: 82.2 }, { zona: 'embarcadero', tipo: 'roca', x: 12.6, y: 76.6 },
+  // El viñedo
+  { zona: 'vinedo', tipo: 'cartel', x: -2.6, y: 46.9, nombre: 'Cartel', texto: ['El viñedo viejo. Cada cepa tiene más años que el cartel.', 'Las cañas de abajo son para quien las corte. Las uvas, para quien las encuentre.'] },
+  { zona: 'vinedo', tipo: 'lagar', x: -5.4, y: 50.4, nombre: 'Lagar', verbo: 'Mirar', texto: ['Una tina enorme y dos pares de huellas moradas. Aquí se ha pisado mucha uva y se ha reído bastante.', 'En la madera alguien ha tallado un número por cada vendimia. Hay muchos números.'], choque: [64, 34], alto3: 1 },
+  { zona: 'vinedo', tipo: 'toneles', x: -13.4, y: 50.2, nombre: 'Toneles', verbo: 'Mirar', texto: ['Das un golpecito. Suena lleno. Das otro. Suena a que ya está bien.'], choque: [70, 26], alto3: 1.1 },
+  { zona: 'vinedo', tipo: 'banco', x: -19.6, y: 50, nombre: 'Banco del viñedo', texto: ['A un lado, las cepas en fila. Al otro, el mar. Las cepas son más ordenadas.'] },
+  // La sierra
+  { zona: 'sierra', tipo: 'cartel', x: 88, y: 23.6, nombre: 'Cartel', texto: ['La sierra. Arriba, la cantera de mármol. Más arriba, el aire.', 'La pizarra sale a tiras. El mármol, a disgustos.'] },
+  { zona: 'sierra', tipo: 'grua', x: 99.6, y: 8.6, nombre: 'Grúa de la cantera', verbo: 'Mirar', texto: ['Con esto subían los bloques. La cuerda aguanta. La paciencia de quien tiraba, no consta.'], choque: [30, 20], alto3: 2 },
+  { zona: 'sierra', tipo: 'telescopio', x: 111.6, y: 9.6, nombre: 'Catalejo', verbo: 'Mirar', texto: ['Se ve el pueblo entero, del tamaño de una bandeja de pasteles. Tu tejado es el de la izquierda. Más o menos.', 'Si giras un poco, el mar. Si giras mucho, tu propia oreja.'], choque: [18, 12], alto3: 1.5 },
+  { zona: 'sierra', tipo: 'banco', x: 108.6, y: 11, nombre: 'Banco del mirador', texto: ['Desde aquí arriba no se oye nada. Bueno, un cencerro. Siempre hay un cencerro.'] },
+  { zona: 'sierra', tipo: 'hito', x: 105, y: 19.6, nombre: 'Montón de piedras', verbo: 'Mirar', texto: ['Quien pasa deja una piedra. Dejas la tuya arriba del todo, con mucho cuidado. Aguanta.'], choque: [20, 12], alto3: 0.9 }, { zona: 'sierra', tipo: 'hito', x: 105.6, y: 33.6, choque: [20, 12] },
+  // Las salinas
+  { zona: 'salinas', tipo: 'cartel', x: 76.6, y: 46.6, nombre: 'Cartel', texto: ['Las salinas. El sol hace casi todo el trabajo y no cobra.', 'Los flamencos no son de adorno. Se ruega no comentar lo de la pata.'] },
+  { zona: 'salinas', tipo: 'salero', x: 77.4, y: 49.6, nombre: 'Montones de sal', verbo: 'Mirar', texto: ['Parece nieve, pero te lames un dedo y no. Definitivamente no.'], choque: [56, 30], alto3: 1 },
+  { zona: 'salinas', tipo: 'caseta', x: 95.6, y: 48.4, nombre: 'Caseta de la sal', verbo: 'Mirar', texto: ['Dentro hay palas, un sombrero de paja y una nota: «Hoy no hay viento. Vuelvo cuando lo haya».'], choque: [64, 50], alto3: 1.8 },
+  { zona: 'salinas', tipo: 'banco', x: 57, y: 50.6, nombre: 'Banco de la costa', texto: ['Te descalzas un momento. La arena está templada. El rato se alarga.'] },
+  { zona: 'salinas', tipo: 'aguaPesca', agua: 'mar', x: 56, y: orilla(56) + 0.75, nombre: '', verbo: 'Pescar en el mar', accion: 'pescar' }, { zona: 'salinas', tipo: 'aguaPesca', agua: 'mar', x: 74, y: orilla(74) + 0.75, nombre: '', verbo: 'Pescar en el mar', accion: 'pescar' },
+  // La dehesa
+  { zona: 'dehesa', tipo: 'cartel', x: 87.6, y: -7.2, nombre: 'Cartel', texto: ['La dehesa. El corcho se saca con cuidado: el árbol se queda, y en unos días tiene otro.', 'Los cerdos son simpáticos. Las bellotas son suyas, pero comparten si pides bien.'] },
+  { zona: 'dehesa', tipo: 'chozo', x: 104.6, y: -3.2, nombre: 'Chozo de pastor', verbo: 'Mirar', texto: ['Piedra por fuera y paja por arriba. Dentro cabe una persona, un perro y una siesta.'], choque: [76, 66], alto3: 2 },
+  { zona: 'dehesa', tipo: 'abrevadero', x: 89, y: -20, nombre: 'Abrevadero', verbo: 'Mirar', texto: ['El agua está fresca. Un cerdo te mira como si hubiera cola.'], choque: [64, 18], alto3: 0.7 },
+  { zona: 'dehesa', tipo: 'corchos', x: 90.6, y: -5.4, nombre: 'Pila de corcho', verbo: 'Mirar', texto: ['Planchas apiladas, secándose al sol. Pesan menos que su sombra.'], choque: [60, 24], alto3: 0.9 },
+  { zona: 'dehesa', tipo: 'banco', x: 111, y: -9.6, nombre: 'Banco de la dehesa', texto: ['Una encina, una sombra y nadie que te pida nada. Así se hacen los siglos.'] },
 ];
 // Colores para el suelo y luces fijas de cada zona: [x, y, altura, fuerza]
-export const LUCES_ZONA = { molino: [[15.2, -14.2, 1.8, 0.7]], puente: [[68, -3.8, 0.8, 1.2], [63, -11.4, 1.6, 0.6]], olivar: [], embarcadero: [[7.5, 59.6, 1.6, 0.6], [14, 70.8, 1.6, 0.6]] };
+export const LUCES_ZONA = { molino: [[15.2, -14.2, 1.8, 0.7]], puente: [[68, -3.8, 0.8, 1.2], [63, -11.4, 1.6, 0.6]], olivar: [], embarcadero: [[7.5, 59.6, 1.6, 0.6], [14, 70.8, 1.6, 0.6]], vinedo: [[1.4, 46.6, 1.8, 0.7]], sierra: [[82.6, 23.6, 1.8, 0.7]], salinas: [[73.4, 43.9, 1.8, 0.7]], dehesa: [[80.6, -10.9, 1.8, 0.7]] };
 
 // ---------- Mejoras del pueblo ----------
 export const PARQUE = { x: 33, y: 41.8, ancho: 6.4, alto: 2.6 }, COLUMPIO = { x: 31.25, y: 41.45 };

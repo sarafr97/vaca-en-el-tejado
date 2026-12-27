@@ -80,3 +80,5 @@
 .movil #decorar .segmentos button { flex: 1 0 auto; white-space: nowrap; } .movil.tumbado canvas.alfombra { max-width: calc(100vh - 84px); margin: auto; } .movil.tumbado .taller-fiesta .cuerpo { gap: 10px 16px; padding-bottom: 12px; } .movil.tumbado canvas.lagar { max-height: calc(100vh - 116px); }
 /* Tableta: la interfaz grande de siempre, con la palanca y el botón por encima de las barras */
 .tactil:not(.movil) .palanca { bottom: 150px; } .tactil:not(.movil) .accion { bottom: 190px; } .tactil:not(.movil) .equipo { bottom: 92px; }
+/* Con trece materiales, la tira va en una sola línea que se desliza: deja sitio para ver la casa */
+.movil:not(.tumbado) .materiales { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .movil:not(.tumbado) .materiales::-webkit-scrollbar { display: none; } .movil:not(.tumbado) .material { flex: none; }

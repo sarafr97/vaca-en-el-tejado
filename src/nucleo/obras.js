@@ -2,7 +2,7 @@
 // Una obra guarda suelo y techo por casilla ("x,y") y paredes por borde: "h,x,y" va encima de la casilla y "v,x,y" a su izquierda.
 // Encima puede ir otra planta: obra.alta tiene lo mismo, y se nombra con un + detrás del nombre de la parcela ("rio+").
 //   suelo: { t, c }   techo: { t, c, a }   muro: { t, c, h (hueco), a (adorno), p (color de puerta y marcos) }
-import { PARCELAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PLANOS, PINCELADAS } from '../datos/construir.js';
+import { PARCELAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PLANOS, PINCELADAS, TALLER, esVentana } from '../datos/construir.js';
 import { ESCALERA_OBRA, MUEBLES } from '../datos/muebles.js';
 import { juego } from './estado.js';
 import { total, gastar, dar } from './inventario.js';
@@ -38,19 +38,27 @@ export function cambiar(o, capa, k, v) {
   if (v) o[capa][k] = v; else delete o[capa][k]; return null;
 }
 
+// ---------- Banco de trabajo ----------
+/** Cuántas veces se puede hacer un material elaborado con lo que hay en la mochila. */
+export const puedeElaborar = k => Math.min(...Object.entries(TALLER[k].usa).map(([m, n]) => Math.floor(total(m) / n)));
+/** Hace n tandas (o las que se pueda). Devuelve cuántas unidades han salido. */
+export function elaborar(k, n = 1) { n = Math.min(n, puedeElaborar(k)); if (n < 1) return 0; for (const [m, q] of Object.entries(TALLER[k].usa)) gastar(m, q * n); dar(k, TALLER[k].da * n); contar('elaborar', n); return TALLER[k].da * n; }
+
 // ---------- Qué se puede poner ----------
 /** Pieza que quedaría al usar una herramienta en un sitio, o null si ahí no tiene sentido. */
 export function resultado(id, h, k) {
   const o = obra(id), v = o[h.capa === 'hueco' ? 'muro' : h.capa]?.[k];
   if (h.capa === 'suelo' || h.capa === 'techo') return !existe(id, h.capa, k) || v?.t === h.id ? null : !hayApoyo(id, k, h.capa) ? null : { t: h.id, ...(v?.a && { a: v.a }) };
-  if (h.capa === 'muro') { if (!existe(id, 'muro', k) || v?.t === h.id && !v.h || (esAlta(id) && !juntoASuelo(o, k))) return null; return v && !MUROS[h.id].baja && !MUROS[v.t].baja && v.t !== h.id ? { ...v, t: h.id, c: undefined } : { t: h.id }; }
-  if (h.capa === 'hueco') return !v || MUROS[v.t].baja || v.h === h.id ? null : { ...v, h: h.id, p: undefined, a: v.a === 'jardinera' ? undefined : v.a };
+  if (h.capa === 'muro') { if (!existe(id, 'muro', k) || v?.t === h.id && !v.h || (esAlta(id) && !juntoASuelo(o, k))) return null; if (!v || MUROS[h.id].baja || MUROS[v.t].baja || v.t === h.id) return { t: h.id }; const q = { ...v, t: h.id, c: undefined }; if (MUROS[h.id].vidriada && q.h && !HUECOS[q.h].paso) { delete q.h; delete q.p; delete q.a; } return q; }
+  if (h.capa === 'hueco') return !v || MUROS[v.t].baja || v.h === h.id || (MUROS[v.t].vidriada && !HUECOS[h.id].paso) ? null : { ...v, h: h.id, p: undefined, a: v.a && valeAdorno(v.a, h.id) ? v.a : undefined };
   return null;
 }
 export function conAdorno(id, a, k) {
   const o = obra(id), en = ADORNOS[a].en, v = o[en === 'techo' ? 'techo' : 'muro'][k]; if (!v || v.a === a) return null; if (en === 'techo') return { ...v, a };
-  if (MUROS[v.t].baja) return null; const sirve = en === 'ventana' ? v.h === 'ventana' : a === 'toldo' || !v.h; return sirve ? { ...v, a } : null;
+  return MUROS[v.t].baja || !valeAdorno(a, v.h) ? null : { ...v, a };
 }
+/** ¿Pega este adorno en una pared con ese hueco? El toldo va en cualquiera, y los demás de pared, donde no hay hueco. */
+export const valeAdorno = (a, h) => (ADORNOS[a].en === 'ventana' ? esVentana(h) : a === 'toldo' || !h);
 /** Un tejado necesita una pared entera a tres casillas como mucho. */
 const apoyo = (o, k) => { const [x, y] = partes(k); return Object.entries(o.muro).some(([q, v]) => { if (MUROS[v.t].baja) return false; const [, a, b] = partes(q); return Math.abs(a - x) <= 3 && Math.abs(b - y) <= 3; }); };
 /** Lados de una casilla: [borde, casilla de al lado]. */
@@ -111,7 +119,7 @@ export function asentar(id) {
 export function igualArriba(id) {
   const o = obra(baja(id)), a = o.alta, l = [], teja = Object.values(o.techo)[0] || Object.values(a.techo)[0] || { t: 'teja' }, dentro = Object.keys(o.suelo).filter(k => sostiene(o, k));
   for (const k of dentro) if (!a.suelo[k]) l.push(['suelo', k, { ...o.suelo[k] }, '+']);
-  for (const [k, v] of Object.entries(o.muro)) if (!MUROS[v.t].baja && !a.muro[k] && aLosLados(k).filter(q => o.suelo[q]).length === 1) l.push(['muro', k, { t: v.t, ...(v.c && { c: v.c }), ...(v.h && { h: 'ventana' }), ...(v.p && { p: v.p }), ...(v.a && ADORNOS[v.a].en === 'ventana' && { a: v.a }) }, '+']);
+  for (const [k, v] of Object.entries(o.muro)) if (!MUROS[v.t].baja && !a.muro[k] && aLosLados(k).filter(q => o.suelo[q]).length === 1) l.push(['muro', k, { t: v.t, ...(v.c && { c: v.c }), ...(v.h && !(MUROS[v.t].vidriada) && { h: esVentana(v.h) ? v.h : v.h === 'acristalada' ? 'ventanal' : 'ventana' }), ...(v.p && esVentana(v.h) && { p: v.p }), ...(v.a && esVentana(v.h) && ADORNOS[v.a].en === 'ventana' && { a: v.a }) }, '+']);
   for (const k of dentro) if (!a.techo[k]) l.push(['techo', k, { ...(o.techo[k] || { t: teja.t, ...(teja.c && { c: teja.c }) }) }, '+']); return l;
 }
 /** Tras quitar o poner paredes, lo que ya no cabe vuelve al baúl. Devuelve cuántos. */

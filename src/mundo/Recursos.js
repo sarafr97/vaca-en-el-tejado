@@ -12,7 +12,7 @@ import { senal } from '../arte/senales.js';
 import { X3, Z3 } from '../tres/obra.js';
 import { altura } from '../tres/terreno.js';
 import { MAT_VETA, tocon, veta } from '../tres/construccion.js';
-import { LAVANDA, TRIGAL, ZONAS } from '../datos/zonas.js';
+import { ALCORNOQUES, LAVANDA, TRIGAL, ZONAS } from '../datos/zonas.js';
 import { VETAS_CUEVA } from '../datos/cueva.js';
 import { IX, IY } from './Interior.js';
 import { cromo, saltar } from './Huerta.js';
@@ -24,7 +24,7 @@ export class Recursos {
   constructor(escena) {
     this.e = escena; this.cosas = []; this.tocones = new T.Group(); this.vetas = new T.Group(); escena.fuera.add(this.tocones, this.vetas); this.faena = null;
     for (const c of escena.cosas) if (TALABLE.includes(c.tipo)) { const x = (c.x + 24) * C, y = (c.z + 21) * C; c.clave = clave(x, y); this.cosas.push({ clave: c.clave, tipo: 'arbol', accion: 'faena', verbo: 'Talar', nombre: c.tipo, x, y, zona: [x - 9, y - 12, 18, 12], alto3: 1.5, caja: [x - 14, y - 20, 28, 24, 2.1], alcance: 26, pesa: 9 }); }
-    this.sembrarVetas(); this.sembrarZonas(); al('dia', () => { this.pendiente = true; });
+    this.sembrarVetas(); this.sembrarZonas(); this.sembrarComarca(); al('dia', () => { this.pendiente = true; });
   }
   /** Sitios fijos para las rocas: siempre los mismos, lejos de caminos y edificios. */
   sembrarVetas() {
@@ -46,7 +46,16 @@ export class Recursos {
     }
     for (const [tipo, a, b] of VETAS_CUEVA) this.roca(tipo, IX + a * C, IY + b * C, 3.14 + a, 'cueva');
   }
-  roca(tipo, x, y, giro, lugar = null) { const o = { clave: clave(x, y), n: this.cosas.length, giro, tipo, lugar, accion: 'faena', verbo: tipo === 'arcilla' ? 'Sacar arcilla' : 'Picar', nombre: tipo === 'arcilla' ? '' : VETAS[tipo].nombre.toLowerCase(), x, y, zona: [x - 16, y - 10, 32, 14], alto3: 0.85, caja: [x - 18, y - 14, 36, 26, 0.75], alcance: 28, pesa: 7 }; this.cosas.push(o); this.choque(o, 1); }
+  /** Lo de la sierra, la dehesa, las salinas y el viñedo, con azar propio: así no se mueve ni una de las rocas de siempre. */
+  sembrarComarca() {
+    const azar = azarCon(5209), va = {}, puestos = this.cosas.filter(o => o.tipo !== 'arbol' && !o.lugar).map(o => [o.x, o.y]);
+    for (const [tipo, n, id, z] of [['marmol', 11, 'sierra'], ['pizarra', 11, 'sierra'], ['piedra', 5, 'sierra'], ['hierro', 5, 'sierra'], ['cuarzo', 4, 'sierra'], ['arena', 12, 'salinas'], ['arcilla', 3, 'salinas'], ['cana', 9, 'vinedo', [-26, 48.8, 24, 2.6]], ['cana', 3, 'vinedo'], ['arcilla', 3, 'vinedo'], ['piedra', 5, 'dehesa'], ['arcilla', 3, 'dehesa'], ['hierro', 2, 'dehesa'], ['arena', 4, 'playa', [3, 47, 38, 6]]]) {
+      const q = z || ZONAS[id].caja, d = id === 'playa' ? [20, 48] : ZONAS[id].desde; va[id] ??= alcanzables(d[0] * C, d[1] * C);
+      for (let k = 0; k < n; k++) for (let v = 0; v < 90; v++) { const a = q[0] + azar() * q[2], b = q[1] + azar() * q[3], x = a * C, y = b * C; if (!va[id](x, y) || enCamino(x, y, tipo === 'cana' ? 8 : 22) || parcelaEn(x, y, 40) || this.e.zonas.ocupa(a, b, 0.7) || this.e.interactivos.some(o => Math.hypot(o.x - x, o.y - y) < (tipo === 'cana' ? 58 : 70)) || puestos.some(([c, d]) => Math.hypot(c - x, d - y) < (tipo === 'cana' ? 58 : 76))) continue; puestos.push([x, y]); this.roca(tipo, x, y, azar() * 6.28); break; }
+    }
+    for (const [x, y] of ALCORNOQUES) this.roca('corcho', x * C, y * C, 3.14 + azar() * 6);
+  }
+  roca(tipo, x, y, giro, lugar = null) { const o = { clave: clave(x, y), n: this.cosas.length, giro, tipo, lugar, accion: 'faena', verbo: VETAS[tipo].verbo || (tipo === 'arcilla' ? 'Sacar arcilla' : 'Picar'), nombre: tipo === 'arcilla' || VETAS[tipo].verbo ? '' : VETAS[tipo].nombre.toLowerCase(), x, y, zona: [x - 16, y - 10, 32, 14], alto3: 0.85, caja: [x - 18, y - 14, 36, 26, 0.75], alcance: 28, pesa: 7 }; this.cosas.push(o); this.choque(o, 1); }
   choque(o, v) { bloquear(o.x - 16, o.y - 10, 32, 14, v, o.lugar ? this.e.cueva.rejilla : PUEBLO); }
   get usables() { const l = this.e.lugar || null; if (!this.vivas || this.vivasDe !== l) { this.vivasDe = l; this.vivas = this.cosas.filter(o => !o.oculto && (o.lugar || null) === l); } return this.vivas; }
   dias(o) { const d = juego.partida?.recursos[o.clave]; return d == null ? null : juego.partida.dia - d; }
@@ -56,7 +65,7 @@ export class Recursos {
     for (const o of this.cosas) {
       const d = this.dias(o), vuelve = o.tipo === 'arbol' ? DIAS_ARBOL.entero : VETAS[o.tipo].dias; if (d != null && d >= vuelve) delete p.recursos[o.clave]; const falta = d != null && d < vuelve; o.oculto = falta;
       if (o.tipo === 'arbol') { this.situar(o, !falta ? 1 : d >= DIAS_ARBOL.brote ? 0.38 : 0); if (falta && d < DIAS_ARBOL.brote) this.ponerTocon(o); }
-      else { this.choque(o, falta ? 0 : 1); if (!falta) { const k = o.tipo + o.n % 3, m = new T.Mesh(this.geoV[k] ??= veta(o.tipo, o.n % 3, e).geometria(), MAT_VETA); m.position.set(X3(o.x), o.lugar ? 0 : altura(X3(o.x), Z3(o.y)) - 0.02, Z3(o.y) - 0.1); m.rotation.y = (o.giro - 3.14) * 0.25; m.scale.setScalar(1.1); m.castShadow = m.receiveShadow = true; (o.lugar ? this.e.cueva.vetas : this.vetas).add(m); o.m = m; } }
+      else { this.choque(o, falta && !VETAS[o.tipo].fijo ? 0 : 1); if (!falta) { const k = o.tipo + o.n % 3, m = new T.Mesh(this.geoV[k] ??= veta(o.tipo, o.n % 3, e).geometria(), MAT_VETA); m.position.set(X3(o.x), o.lugar ? 0 : altura(X3(o.x), Z3(o.y)) - 0.02, Z3(o.y) - (o.tipo === 'corcho' ? 0 : 0.1)); m.rotation.y = (o.giro - 3.14) * 0.25; m.scale.setScalar(1.1); m.castShadow = m.receiveShadow = true; (o.lugar ? this.e.cueva.vetas : this.vetas).add(m); o.m = m; } }
     }
   }
   ponerTocon(o) { const m = new T.Mesh(this.geoT, MAT_VETA); m.position.set(X3(o.x), 0, Z3(o.y)); m.castShadow = m.receiveShadow = true; this.tocones.add(m); }
@@ -68,7 +77,7 @@ export class Recursos {
   // ---------- La faena: con una pulsación se da un golpe tras otro hasta acabar ----------
   empezar(o) {
     if (this.faena?.o === o || o.oculto) return; const n = juego.partida.herramientas, arbol = o.tipo === 'arbol', V = arbol ? TALA : VETAS[o.tipo], j = this.e.jug;
-    this.faena = { o, V, arbol, t: 0, quedan: o.quedan ?? Math.max(2, V.golpes - (n > 1 ? 2 : 0)), x: j.x, y: j.y }; this.e.yo.empuna(arbol ? 'hacha' : 'pico', n);
+    this.faena = { o, V, arbol, t: 0, quedan: o.quedan ?? Math.max(2, V.golpes - (n > 1 ? 2 : 0)), x: j.x, y: j.y }; this.e.yo.empuna(arbol ? 'hacha' : V.como || 'pico', n);
   }
   dejar() { if (!this.faena) return; this.faena = null; this.e.yo?.empuna(null); if (this.e.yo) this.e.yo.golpe = 0; }
   actualizar(dt, parado) {
@@ -77,8 +86,8 @@ export class Recursos {
   }
   /** Un golpe de quien está en f.x, f.y. Con el último devuelve lo que ha salido. */
   golpe(f) {
-    const o = f.o, e = this.e, x = X3(o.x), z = Z3(o.y) - 0.1, ax = -(o.y - f.y), az = o.x - f.x, L = Math.hypot(ax, az) || 1; o.quedan = --f.quedan; suena(f.arbol ? 'talar' : o.tipo === 'arcilla' ? 'masa' : 'picar');
-    this.motas(x - az / L * 0.2, f.arbol ? 0.75 : 0.45, z + ax / L * 0.2, f.arbol ? 'astilla' : o.tipo === 'arcilla' ? 'tierra' : 'esquirla', 7);
+    const o = f.o, V = f.V, e = this.e, x = X3(o.x), z = Z3(o.y) - 0.1, ax = -(o.y - f.y), az = o.x - f.x, L = Math.hypot(ax, az) || 1; o.quedan = --f.quedan; suena(f.arbol ? 'talar' : V.suena || (o.tipo === 'arcilla' ? 'masa' : 'picar'));
+    this.motas(x - az / L * 0.2, f.arbol ? 0.75 : 0.45, z + ax / L * 0.2, f.arbol ? 'astilla' : V.salta || (o.tipo === 'arcilla' ? 'tierra' : 'esquirla'), 7);
     if (f.quedan > 0) { if (f.arbol) e.efecto(0.3, q => this.situar(o, 1, Math.sin(q * 9) * (1 - q) * 0.05, -ax / L, -az / L)); else { const m = o.m; e.efecto(0.22, q => { const s = 1.1 * (1 - Math.sin(q * Math.PI) * 0.09); m.scale.set(2.2 - s, s, 2.2 - s); }); } return null; }
     // Se acabó: cae el árbol o se deshace la roca
     delete o.quedan; o.oculto = true; this.vivas = null; juego.partida.recursos[o.clave] = juego.partida.dia; const da = f.arbol ? 'madera' : o.tipo, n = f.V.da + (f.V.justo ? 0 : (juego.partida.herramientas > 1 ? 1 : 0) + (talento('artesania') ? 1 : 0));
@@ -87,7 +96,7 @@ export class Recursos {
     if (f.arbol) { // cae hacia el lado contrario a quien tala
       const ux = o.x - f.x, uy = o.y - f.y, l = Math.hypot(ux, uy) || 1, gx = uy / l, gz = -ux / l; suena('cruje');
       e.efecto(0.85, q => this.situar(o, 1, 1.5 * q ** 2.4, gx, gz), () => { suena('cae'); for (let i = 0; i < 4; i++) this.motas(x + ux / l * (0.8 + i * 0.7), 0.4, z + uy / l * (0.8 + i * 0.7), 'hojita', 6); premio(x + ux / l * 1.4, z + uy / l * 1.4, 0); this.ponerTocon(o); e.efecto(0.3, q => this.situar(o, 1 - q, 1.5, gx, gz), () => this.situar(o, 0)); });
-    } else { suena('rompe'); const m = o.m; this.motas(x, 0.3, z, o.tipo === 'arcilla' ? 'tierra' : 'esquirla', 16); this.choque(o, 0); e.efecto(0.2, q => m.scale.setScalar(1.1 * (1 - q)), () => m.removeFromParent()); premio(x, z, 0.05); }
+    } else { suena(V.como ? 'cae' : 'rompe'); const m = o.m; this.motas(x, 0.3, z, V.salta || (o.tipo === 'arcilla' ? 'tierra' : 'esquirla'), 16); if (!V.fijo) this.choque(o, 0); e.efecto(0.2, q => m.scale.setScalar(1.1 * (1 - q)), () => m.removeFromParent()); premio(x, z, 0.05); }
     return { id: da, n };
   }
   /** Lo recoge sin dibujarlo: lo que se da por hecho al dormir. */

@@ -70,7 +70,7 @@ function mosaico(mundo) {
 // ---------- La isla y el agua ----------
 const hamaca = mundo => hablar({ nombre: 'Hamaca', paginas: ['Se mece sola. Dice «ven» bastante claro.'], opciones: [{ texto: 'Echar una siesta', principal: true, accion: () => telon('Zzz...', () => { juego.partida.minuto = Math.min(1425, juego.partida.minuto + 60); mundo.encuadrar(); }, () => aviso('Has dormido una hora. O eso dice el sol')) }, { texto: 'Ahora no' }] });
 function campana(mundo) { mundo.zonas.tocarCampana(); suena('campana'); aviso(elegir(['Tolón. Las cabras ni se inmutan', 'Tolón. En el pueblo alguien ha levantado la cabeza', 'Tolón. Una gaviota contesta'])); }
-function cabra(c, mundo) { c.mimo = 2.2; suena('bala'); mundo.animales.corazones(c, 3); contar('mimar'); aviso(elegir([`${c.nombre} te ha dejado acariciarla`, `${c.nombre} se ha comido un botón de tu ropa`, `${c.nombre} te mira como si le debieras algo`])); }
+function cabra(c, mundo) { c.mimo = 2.2; suena(c.cerdo ? 'ronca' : 'bala'); mundo.animales.corazones(c, 3); contar('mimar'); aviso(elegir(c.cerdo ? [`${c.nombre} gruñe bajito, de contento`, `${c.nombre} te ha revisado los bolsillos por si había bellotas`, `${c.nombre} se tumba panza arriba`] : [`${c.nombre} te ha dejado acariciarla`, `${c.nombre} se ha comido un botón de tu ropa`, `${c.nombre} te mira como si le debieras algo`])); }
 function barca(i, mundo) {
   mundo.fundir(); mundo.barca.subir(i.amarre); const c = juego.partida.coleccion; if (!sesion.remado) { sesion.remado = true; luego(() => aviso(i.amarre === 'lago' ? 'Rema como si andaras. Los nenúfares se cogen al pasar' : c.coral ? 'Rema como si andaras' : 'Rema como si andaras. La isla está al sur')); }
 }

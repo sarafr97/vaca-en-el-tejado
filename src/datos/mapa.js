@@ -8,7 +8,7 @@ export const PUEBLO_W = 60, PUEBLO_H = 44;
 export const orilla = x => 54 + 1.1 * Math.sin(x * 0.25) + 0.5 * Math.sin(x * 0.11 + 1) + 4.2 * Math.exp(-(((x - 38) / 3.2) ** 2));
 export const DESEMBOCADURA = [[45.4, 47], [45.2, 52], [45, 58]];
 // Pasos: hueco que queda abierto en el límite del pueblo cuando se termina la obra [x, y, ancho, alto]
-export const PASOS = { playa: [22.75, 43.5, 2.75, 0.5], bosque: [59.5, 21.75, 0.5, 2.75], molino: [28, -1, 2.5, 2.25], puente: [39, -13.25, 6.75, 2.5], olivar: [-1, 17, 1.25, 3], embarcadero: [6.75, 54, 1.5, 6] };
+export const PASOS = { playa: [22.75, 43.5, 2.75, 0.5], bosque: [59.5, 21.75, 0.5, 2.75], molino: [28, -1, 2.5, 2.25], puente: [39, -13.25, 6.75, 2.5], olivar: [-1, 17, 1.25, 3], embarcadero: [6.75, 54, 1.5, 6], vinedo: [-2.5, 47, 4, 2.5], sierra: [81.5, 24, 4, 2.5], salinas: [73.5, 42.75, 2.5, 3], dehesa: [77.5, -10.5, 7.5, 2.5] };
 export const PUENTE = { x: 43.6, y: 20, ancho: 7, alto: 2.6 };
 export const MUELLE = { x: 38.2, y: 32, ancho: 3.8, alto: 1.6 };
 export const PLAZA = { x: 24, y: 21, rx: 6.8, ry: 4.7 };
@@ -28,8 +28,15 @@ export const CAMINOS = [
   // Hacia las zonas de fuera (datos/zonas.js)
   { ancho: 1.5, monte: true, puntos: [[29.4, 19], [29.2, 15], [28.6, 10], [29.2, 5], [29.2, 0], [27, -6], [24, -11], [19, -14], [14.4, -15.2]] },
   { ancho: 1.5, monte: true, puntos: [[27, -6], [31.6, -9.6], [37, -12], [42.3, -12], [47, -11.6], [51, -8], [56, -4.8], [63, -4.6], [69, -5.6], [74, -9]] },
-  { ancho: 1.4, monte: true, puntos: [[10, 19.2], [5, 18.6], [0, 18.5], [-5, 18.5], [-11, 19.2], [-15.4, 21.4], [-17.4, 25]] },
-  { ancho: 1.2, monte: true, puntos: [[-11, 19.2], [-16, 17.6], [-18.5, 13]] },
+  { ancho: 1.4, monte: true, seco: true, puntos: [[10, 19.2], [5, 18.6], [0, 18.5], [-5, 18.5], [-11, 19.2], [-15.4, 21.4], [-17.4, 25]] },
+  { ancho: 1.2, monte: true, seco: true, puntos: [[-11, 19.2], [-16, 17.6], [-18.5, 13]] },
+  // A la sierra, las salinas, la dehesa y el viñedo
+  { ancho: 1.4, monte: true, puntos: [[69, 26], [74.6, 26], [80, 25.2], [86, 25.2], [92, 22.4], [99, 21], [105, 16.4], [110, 11.4]] },
+  { ancho: 1.2, monte: true, puntos: [[99, 21], [102, 26.6], [103, 33], [101, 37.4]] },
+  { ancho: 1.3, monte: true, puntos: [[74.6, 26], [77, 32.6], [76.4, 39.4], [74.8, 44.4], [74.6, 47.6]] },
+  { ancho: 1.4, monte: true, puntos: [[74, -9], [80, -9.3], [86, -9.2], [92, -7.2], [99, -5.6], [107, -6.2], [113, -10.4]] },
+  { ancho: 1.2, monte: true, puntos: [[86, -9.2], [88.4, -14.4], [91, -21.6]] },
+  { ancho: 1.4, monte: true, seco: true, puntos: [[3.4, 48.4], [-4, 47.9], [-10, 48.4], [-17, 48.2], [-23.6, 47.4], [-25.2, 44]] },
 ];
 export const HUERTA = { x: 5, y: 21.4, ancho: 9, alto: 6 };   // esquina superior izquierda
 
@@ -92,6 +99,7 @@ export const DECORACION = [
   ...[[51.4, 27.4], [55.8, 31.4], [49.6, 24]].map(([x, y]) => ({ tipo: 'setas', x, y })),
   { tipo: 'cruces', id: 'cruces', x: 15.3, y: 24.6, nombre: 'Mesa de cruces', verbo: 'Cruzar plantas', accion: 'cruces' },
   { tipo: 'plano', id: 'plano', x: 25.9, y: 17, nombre: 'Plano del pueblo', verbo: 'Mirar', accion: 'plano' },
+  { tipo: 'taller', id: 'banco_trabajo', x: 28.9, y: 17.7, nombre: 'Banco de trabajo', verbo: 'Trabajar', accion: 'taller' },
   // La playa
   ...[[10.6, 49.6], [18.4, 51], [29.6, 50.4]].map(([x, y], i) => ({ tipo: 'sombrilla', i, x, y })),
   { tipo: 'barcaArena', x: 13.6, y: 51.6, nombre: 'Barca varada', verbo: 'Mirar', texto: ['Se llama «Mañana». Alguien dice que saldrá a navegar con ella mañana. Lleva años diciéndolo.'] },
@@ -129,4 +137,5 @@ export const ROTULOS = [
   ['Casa azul', 33, 25.4], ['Refugio', 12.6, 26.6], ['Granja', 9.4, 38.4], ['Muelle', 37.6, 34.6], ['Bosque', 53.6, 15], ['Entrada', 24.4, 42.4], ['Parcela del río', 33.2, 37.2], ['Parcela', 19.2, 36.6], ['Prado alto', 16.2, 10],
   ['Geranios', 19.6, 29.8, 'geranios'], ['Panadería', 39.4, 12, 'panaderia'], ['Vivero', 51, 11.8, 'vivero'], ['Playa', 16, 48, 'playa'], ['Faro', 38, 51.4, 'faro'], ['Bosque hondo', 70, 24.6, 'bosque'], ['Roble abuelo', 70, 38, 'bosque'], ['Cueva', 72, 2.2, 'cueva'],
   ['Molino', 14, -21.6, 'molino'], ['Lavanda', 7.4, -11.6, 'molino'], ['Trigal', 23, -26.6, 'molino'], ['Petanca', 34.4, -6.6, 'petanca'], ['Lago', 63, -14.6, 'puente'], ['Cascada', 63.6, -24.4, 'puente'], ['Acampada', 70, -2.6, 'puente'], ['Olivar', -6, 29, 'olivar'], ['Teatro romano', -18.5, 8, 'olivar'], ['Mosaico', -17.6, 31, 'olivar'], ['Isla', 16, 82, 'embarcadero'], ['Embarcadero', 7.5, 61.4, 'embarcadero'], ['Parque', 33, 40.4, 'parque'],
+  ['Viñedo', -7, 44, 'vinedo'], ['Sierra', 103, 28.6, 'sierra'], ['Cantera', 93, 2.6, 'sierra'], ['Salinas', 87, 48.4, 'salinas'], ['Dehesa', 100, -21.4, 'dehesa'],
 ];

@@ -17,7 +17,7 @@ export function regaloCamara() { const c = C(); if (juego.partida.dia < 2 || c.e
 export function repartirCorreo() {
   regaloCamara(); const p = juego.partida, c = C(); if (!c.enviadas.radio && p.dia >= 2) { c.enviadas.radio = 1; enviar('radio'); }
   else if (Math.random() < 0.4) { const l = Object.entries(CARTAS).filter(([k, q]) => q.corazones && !c.enviadas[k] && llegado(q.de) && p.vecinos[q.de].visto && corazones(q.de) >= q.corazones); if (l.length) { const [k] = elegir(l); c.enviadas[k] = 1; enviar(k); } }
-  cartaCruces(); cartaMapa(); cartaCasas(); if (porAbrir().length) avisar('correo');
+  cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); if (porAbrir().length) avisar('correo');
 }
 /** La mesa de cruces se presenta por carta, una vez, desde el segundo día. */
 export function cartaCruces() { const c = C(); if (juego.partida.dia < 2 || c.enviadas.cruces) return; c.enviadas.cruces = 1; enviar('cruces'); }
@@ -25,6 +25,8 @@ export function cartaCruces() { const c = C(); if (juego.partida.dia < 2 || c.en
 export function cartaMapa() { const c = C(); if (juego.partida.dia < 2 || c.enviadas.mapa) return; c.enviadas.mapa = 1; enviar('mapa'); }
 /** Las habitaciones y las dos plantas se anuncian cuando ya se ha leído la carta del plano. */
 export function cartaCasas() { const c = C(); if (juego.partida.dia < 2 || c.enviadas.casas || !c.enviadas.mapa || c.cola.some(q => q.k === 'mapa')) return; c.enviadas.casas = 1; enviar('casas'); }
+/** Lo mismo con las zonas y los materiales nuevos. */
+export function cartaComarca() { const c = C(); if (juego.partida.dia < 2 || c.enviadas.comarca || !c.enviadas.casas || c.cola.some(q => q.k === 'casas')) return; c.enviadas.comarca = 1; enviar('comarca'); }
 /** Abre la primera carta y entrega lo que traiga. */
 export function abrirCarta() {
   const q = porAbrir()[0]; if (!q) return null; const c = C(), K = CARTAS[q.k], p = juego.partida; c.cola.splice(c.cola.indexOf(q), 1); for (const [id, n] of Object.entries(K.da || {})) dar(id, n); if (K.mueble) p.baul[K.mueble] = (p.baul[K.mueble] || 0) + 1; p.monedas += K.monedas || 0; avisar('correo'); return K;

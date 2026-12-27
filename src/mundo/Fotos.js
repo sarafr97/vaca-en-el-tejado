@@ -5,7 +5,7 @@ import { EDIFICIOS, HUERTA, MUELLE, PLAZA, PUENTE, orilla } from '../datos/mapa.
 import { PARCELAS } from '../datos/construir.js';
 import { GRANJA } from '../datos/animales.js';
 import { FARO } from '../datos/pueblo.js';
-import { CASCADA, ISLA, LAVANDA, MOSAICO, TEATRO } from '../datos/zonas.js';
+import { ALCORNOQUES, CANTERA, VINAS, CASCADA, ISLA, LAVANDA, MOSAICO, TEATRO } from '../datos/zonas.js';
 import { FIESTAS } from '../datos/fiestas.js';
 import { LUGARES } from '../datos/sucesos.js';
 import { RECUERDOS } from '../datos/album.js';
@@ -75,6 +75,9 @@ export class Fotos {
     if (levantada('puente')) { for (const [x, y] of [[59, -14], [63, -15], [68, -13]]) lugar('l:lago', 'El lago', x, y, 2.4, 0, 0.1); lugar('l:cascada', 'La cascada', CASCADA.x, CASCADA.y, 2.2, 2.4, 0.12); }
     if (levantada('olivar')) { lugar('l:teatro', 'El teatro romano', TEATRO.x, TEATRO.y - 2, 3.4, 1, 0.16); lugar('l:mosaico', 'El mosaico', MOSAICO.x, MOSAICO.y, 2, 0.1, 0.16); }
     if (levantada('embarcadero')) { if (e.jug.y > 44 * C) lugar('l:isla', 'La isla', ISLA.x, ISLA.y, 4, 1.2, 0.12); for (const o of e.zonas.cabras) bicho('a:cabra', o.nombre, o, 0.5); }
+    if (levantada('vinedo')) lugar('l:vinedo', 'El viñedo', VINAS.x + VINAS.ancho / 2, 44, 3, 0.4, 0.14); if (levantada('sierra')) lugar('l:cantera', 'La cantera', CANTERA.x, CANTERA.y + 2, 3.4, 1.4, 0.14);
+    if (levantada('salinas')) { for (const x of [82, 87, 92]) lugar('l:salinas', 'Las salinas', x, 48.4, 2.6, 0.1, 0.1); for (const m of e.zonas.flamencos) pon('a:flamenco', 'Un flamenco', m.position.x, 0.7, m.position.z, 0.5, 3, 0.035); }
+    if (levantada('dehesa')) { for (const [x, y] of ALCORNOQUES) lugar('l:dehesa', 'La dehesa', x, y, 1.8, 1.8, 0.16); for (const o of e.zonas.cerdos) bicho('a:cerdo', o.nombre, o, 0.4); }
     juego.partida.huerta.forEach((q, i) => { if (madura(q)) { const s = e.huerta.parcelas[i]; pon('m:cosecha', 'La cosecha', X3(s.x), 0.3, Z3(s.y), 0.35, 1.5, 0.06); } });
     for (const s of e.huerta.parcelas) if (s.raro && s.raro !== 'raro') { const g = s.verde.position, big = s.raro === 'giga'; pon(big ? 'm:gigante' : 'm:mutacion', nombrePieza(juego.partida.huerta[s.parcela]), g.x, big ? 0.9 : 0.45, g.z, big ? 0.9 : 0.4, 5, 0.06); }
     const f = fiestaHoy(); if (f) { const [x, y] = sitios(f).sitio; lugar(`m:${f}`, FIESTAS[f].nombre, x, y, 1.8, 1.5, 0.16, { peso: 2 }); } return l;
@@ -96,7 +99,7 @@ export class Fotos {
   }
   zona() {
     const e = this.e, { x, y } = e.jug, l = e.lugar; if (l) return l === 'cueva' ? 'en la cueva' : l === 'casa' ? 'en casa' : l === 'local' ? `en ${nombreLocal()}` : DENTRO[l] || 'en el pueblo';
-    if (enPlaza(x, y, 100)) return 'en la plaza'; if (enHuerta(x, y, 40)) return 'en la huerta'; if (enGranja(x, y, 20)) return 'en la granja'; if (e.barca.on) return y < 0 ? 'en la barca, por el lago' : 'en la barca, por el mar'; if (y > 60 * C) return 'en la isla'; if (y < -C) return x < 42 * C ? 'en el prado del molino' : 'junto al lago'; if (x < -C) return x < -12.5 * C || y < 20 * C ? 'en las ruinas' : 'en el olivar'; if (y > 44 * C) return 'en la playa'; if (x > 59 * C) return 'en el bosque hondo'; if (x > 46 * C) return 'en el bosque'; return Math.hypot(x - MUELLE.x * C, y - MUELLE.y * C) < 160 ? 'junto al río' : 'en el pueblo';
+    if (enPlaza(x, y, 100)) return 'en la plaza'; if (enHuerta(x, y, 40)) return 'en la huerta'; if (enGranja(x, y, 20)) return 'en la granja'; if (e.barca.on) return y < 0 ? 'en la barca, por el lago' : 'en la barca, por el mar'; if (y > 60 * C) return 'en la isla'; if (x > 82 * C && y < 44 * C) return y < 0 ? 'en la dehesa' : 'en la sierra'; if (x > 46 * C && y > 44 * C) return 'en las salinas'; if (x < -C && y > 39.5 * C) return 'en el viñedo'; if (y < -C) return x < 42 * C ? 'en el prado del molino' : 'junto al lago'; if (x < -C) return x < -12.5 * C || y < 20 * C ? 'en las ruinas' : 'en el olivar'; if (y > 44 * C) return 'en la playa'; if (x > 59 * C) return 'en el bosque hondo'; if (x > 46 * C) return 'en el bosque'; return Math.hypot(x - MUELLE.x * C, y - MUELLE.y * C) < 160 ? 'junto al río' : 'en el pueblo';
   }
   titulo(l) {
     const z = this.zona(), s = l.filter(q => !q.momento), v2 = s.filter(q => q.k.startsWith('v:') || q.k.startsWith('a:')).map(q => q.nombre), May = t => t.charAt(0).toUpperCase() + t.slice(1), une = n => n.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' y $1');

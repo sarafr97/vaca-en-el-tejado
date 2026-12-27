@@ -50,7 +50,13 @@ function mesaCruces(o, x, z) {
     o.pon(G.caja(0.4, 0.2, 0.3, 0.03), '#b98a69', { x: -0.4, y: 0.36 }); o.pon(G.torno([[0, 0], [0.13, 0], [0.16, 0.24], [0, 0.24]], 16), '#8fb6c4', { x: 0.35, y: 0.27 }, 0.2);
   });
 }
-export const PONER = { cruces: mesaCruces, plano: planoPueblo, sombrilla, barcaArena, castillo, menhir, cartel, buzon, estaca, tronco, barca, setas: (o, x, z) => setas(o, x, z), farola: null, banco: (o, x, z) => banco(o, x, z - 0.15, 0), puesto: (o, x, z, e) => puesto(o, x, z - 0.4, e), tablon: (o, x, z) => tablon(o, x, z - 0.1), roca: (o, x, z, e, r) => roca(o, x, z - 0.2, 0.42, e, r), maceta: (o, x, z, e, r) => maceta(o, x, z - 0.15, e, r) };
+/** Banco de trabajo: tablero, tornillo, tablones, ladrillos y un horno pequeño para el cristal. */
+function bancoTrabajo(o, x, z) {
+  o.en({ x, z: z - 0.32 }, () => { for (const a of [-0.72, 0.4]) for (const b of [-0.22, 0.22]) o.pon(G.caja(0.1, 0.62, 0.1, 0.02), VIGA, { x: a, y: 0.31, z: b }); o.pon(G.caja(1.32, 0.1, 0.62, 0.03), MADERA, { x: -0.16, y: 0.67 }); o.pon(G.caja(1.2, 0.05, 0.44, 0.01), VIGA, { x: -0.16, y: 0.2 }); for (let i = 0; i < 3; i++) o.pon(G.caja(1, 0.05, 0.13, 0.01), ['#e3bd93', '#d8ad84', '#ecd0a6'][i], { x: -0.2, y: 0.26 + i * 0.055, z: (i - 1) * 0.05 });
+    o.pon(G.caja(0.16, 0.12, 0.16, 0.02), '#8f86a0', { x: -0.68, y: 0.78, z: 0.2 }); o.pon(G.tubo(0.014, 0.014, 0.24, 6), '#c9c0cc', { x: -0.68, y: 0.79, z: 0.36, rz: 1.57 }); o.pon(G.caja(0.52, 0.045, 0.14, 0.01), '#ecd0a6', { x: -0.22, y: 0.745, z: 0.08, ry: 0.18 }); o.pon(G.caja(0.3, 0.13, 0.012, 0), '#d5d0d4', { x: 0.14, y: 0.79, z: -0.12, ry: 0.2 }, 0); o.pon(G.caja(0.1, 0.12, 0.04, 0.02), '#c98a5a', { x: -0.05, y: 0.8, z: -0.16, ry: 0.2 }); for (let i = 0; i < 3; i++) o.pon(G.caja(0.18, 0.07, 0.1, 0.012), i % 2 ? '#c9775a' : '#d98a68', { x: 0.36, y: 0.755 + i * 0.07, z: 0.16, ry: i * 0.3 });
+    o.pon(G.torno([[0.3, 0], [0.31, 0.42], [0.24, 0.62], [0.1, 0.72], [0.09, 1.02], [0, 1.02]], 16), '#c98a70', { x: 0.82, z: 0.02 }, 0.4); o.pon(G.caja(0.24, 0.2, 0.06, 0.05), '#4d3f4a', { x: 0.82, y: 0.26, z: 0.29 }); o.pon(G.caja(0.16, 0.11, 0.02, 0.02), '#ffb45c', { x: 0.82, y: 0.24, z: 0.325 }, 0); o.pon(G.caja(0.34, 0.05, 0.1, 0.02), '#a9705a', { x: 0.82, y: 0.38, z: 0.29 }); });
+}
+export const PONER = { cruces: mesaCruces, taller: bancoTrabajo, plano: planoPueblo, sombrilla, barcaArena, castillo, menhir, cartel, buzon, estaca, tronco, barca, setas: (o, x, z) => setas(o, x, z), farola: null, banco: (o, x, z) => banco(o, x, z - 0.15, 0), puesto: (o, x, z, e) => puesto(o, x, z - 0.4, e), tablon: (o, x, z) => tablon(o, x, z - 0.1), roca: (o, x, z, e, r) => roca(o, x, z - 0.2, 0.42, e, r), maceta: (o, x, z, e, r) => maceta(o, x, z - 0.15, e, r) };
 
 /** Objetos sueltos. lista: [{ tipo, x, z }]. Devuelve el grupo y su animación. */
 export function crearCosas(e, lista, mLuz) {

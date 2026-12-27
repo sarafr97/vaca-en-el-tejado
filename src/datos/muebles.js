@@ -91,7 +91,7 @@ export const COLORES_PARED = ['#fdebd3', '#f8d3c5', '#d5e8d8', '#cfe3ee', '#e2d8
 // Tamaños de cada interior: ancho, fondo y precio de la ampliación
 export const NIVELES = [{ ancho: 8, fondo: 6 }, { ancho: 10, fondo: 7, precio: 250 }, { ancho: 13, fondo: 8, precio: 600 }];
 // Las habitaciones de los lados son más pequeñas. Las de arriba miden siempre lo mismo que las de debajo
-export const ESCALERA_OBRA = { madera: 10 }; // lo que cuesta la escalera de una casa construida
+export const ESCALERA_OBRA = { madera: 16 }; // lo que cuesta la escalera de una casa construida
 export const NIVELES_ALA = [{ ancho: 5, fondo: 5 }, { ancho: 7, fondo: 6, precio: 180 }, { ancho: 9, fondo: 7, precio: 380 }];
 /** Lo que se le puede añadir a tu casa. lado: -1 izquierda, 1 derecha, 0 en el centro. antes: lo que hace falta tener ya. */
 export const SALAS = {

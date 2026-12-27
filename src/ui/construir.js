@@ -1,6 +1,6 @@
 // Modo construir: elegir una pieza y ponerla en la parcela con un toque o arrastrando. Todo se puede deshacer y quitar sin perder nada.
 import * as T from '../../lib/three.module.min.js';
-import { ADORNOS, ALTO_MURO, HUECOS, MATERIALES, MUROS, PINTURAS, PISOS, PLANOS, TEJADOS } from '../datos/construir.js';
+import { ADORNOS, ALTO_MURO, HUECOS, MATERIALES, MUROS, PINTURAS, PISOS, PLANOS, TALLER, TEJADOS } from '../datos/construir.js';
 import { ESCALERA_OBRA, MUEBLES } from '../datos/muebles.js';
 import { ESTACIONES } from '../datos/estaciones.js';
 import { juego, sesion } from '../nucleo/estado.js';
@@ -18,7 +18,7 @@ import { FANTASMA, modelar, modelarCasa } from '../tres/construccion.js';
 import { soltar } from '../tres/obra.js';
 import { cercaLibre } from '../mundo/rutas.js';
 import { conPestanas } from './tienda.js';
-import { aviso } from './ventana.js';
+import { abrirVentana, aviso } from './ventana.js';
 import { ICONOS } from './iconos.js';
 import { conDedo } from '../nucleo/pantalla.js';
 
@@ -30,6 +30,15 @@ function dibujo(clave, ob, lado, desde) {
 }
 const nombreMat = m => (MATERIALES[m] || ficha(m)).nombre, enteros = usa => Object.entries(usa).map(([m, n]) => el('span', { class: 'cuesta' + (total(m) < n ? ' falta' : ''), title: nombreMat(m) }, icono(m, 22), String(n)));
 const NADA = () => ({ suelo: {}, muro: {}, techo: {} });
+
+const falta = m => aviso(`Te falta ${nombreMat(m).toLowerCase()}. ${MATERIALES[m]?.donde || { lana: 'La dan tus ovejas', rama: 'Hay en el bosque y junto a los caminos' }[m] || ''}`), faltaDe = usa => falta(Object.keys(usa).find(m => total(m) < usa[m]) || Object.keys(usa)[0]);
+/** Lo que se puede elaborar, con lo que gasta y botones para hacer uno, diez o todo lo que dé. */
+const fichasTaller = hacer => Object.entries(TALLER).map(([k, t]) => { const max = O.puedeElaborar(k), b = (n, texto) => el('button', { class: 'boton', disabled: max < n, onclick: () => hacer(k, n) }, texto); return el('div', { class: 'celda elaborar' }, icono(k, 54), el('div', {}, el('strong', {}, MATERIALES[k].nombre), el('span', { class: 'costes' }, enteros(t.usa)), el('span', { class: 'nota' }, `Tienes ${total(k)}`), el('div', { class: 'fila' }, b(1, '1'), b(10, '10'), max > 1 && max !== 10 && b(max, `Todo (${max})`)))); });
+/** El banco de trabajo del pueblo: tablones, ladrillos y cristal, sin tener que ir a una parcela. */
+export function abrirTaller() {
+  const cuerpo = el('div', { class: 'catalogo taller' }), pintar = () => cuerpo.replaceChildren(...fichasTaller((k, n) => { const q = O.elaborar(k, n); if (!q) { faltaDe(TALLER[k].usa); return; } suena('encaja'); aviso(`Has hecho ${q} de ${MATERIALES[k].nombre.toLowerCase()}`); guardar(); pintar(); }));
+  pintar(); abrirVentana({ titulo: 'Banco de trabajo', clase: 'puesto banco', contenido: el('div', { class: 'cuerpo-tienda' }, el('p', { class: 'nota' }, 'Aquí conviertes la madera, la arcilla y la arena en materiales más finos. También lo tienes a mano al construir.'), cuerpo) });
+}
 
 export function construir(escena, id) {
   if (escena.obras.modo) return; if (escena.obras.arriba) id = `${escena.obras.arriba}+`; const obras = escena.obras, P = O.parcela(id), cam = escena.cam, giro0 = cam.giro, OX = P.x - 24, OZ = P.y - 21, pasos = [];
@@ -49,7 +58,7 @@ export function construir(escena, id) {
 
   // ---------- Qué cambiaría con lo que se está señalando: [[capa, clave, pieza]] ----------
   const capaDe = que => ({ suelo: 'suelo', techo: 'techo' }[que] || 'muro');
-  const pintada = (que, k) => { const v = O_()[capaDe(que)][k]; if (!v) return null; if (que === 'puerta') return v.h && v.h !== 'arco' || v.a === 'toldo' ? (v.p === pinta.c ? null : { ...v, p: pinta.c }) : null; return v.c === pinta.c ? null : { ...v, c: pinta.c }; };
+  const pintada = (que, k) => { const v = O_()[capaDe(que)][k]; if (!v) return null; if (que === 'puerta') return v.h && !['arco', 'ventanal'].includes(v.h) || v.a === 'toldo' ? (v.p === pinta.c ? null : { ...v, p: pinta.c }) : null; return v.c === pinta.c ? null : { ...v, c: pinta.c }; };
   function cambios(p0, p1, tocadas) {
     if (!h) return []; const o = O_(), salen = (capa, ks, f) => [...new Set(ks)].map(k => [capa, k, f(k)]).filter(q => q[2] !== null);
     if (h.capa === 'suelo' || h.capa === 'techo') { const a = celda(p0, trazo), b = celda(p1, trazo); return a && b ? salen(h.capa, rect(a, b).map(String), k => O.resultado(id, h, k)) : []; }
@@ -80,7 +89,6 @@ export function construir(escena, id) {
   // ---------- Aplicar ----------
   const recordar = () => { pasos.push(O.foto(id)); if (pasos.length > 40) pasos.shift(); };
   function rehacer() { obras.pintar(id, false); verPlano(); refrescar(); }
-  const falta = m => aviso(`Te falta ${nombreMat(m).toLowerCase()}. ${MATERIALES[m]?.donde || { lana: 'La dan tus ovejas', rama: 'Hay en el bosque y junto a los caminos' }[m] || ''}`);
   const centro = (capa, k, B = base()) => { const q = O.partes(k); return capa === 'muro' ? [q[1] + (q[0] === 'h' ? 0.5 : 0), B + 0.2, q[2] + (q[0] === 'h' ? 0 : 0.5)] : [q[0] + 0.5, B + (capa === 'techo' ? 2.4 : 0.1), q[1] + 0.5]; };
   function aplicar(l) {
     if (!l.length) return; recordar(); let n = 0, sin = null; const quitando = h?.capa === 'quitar', pintando = h?.capa === 'pintar';
@@ -140,12 +148,13 @@ export function construir(escena, id) {
     if (h.capa === 'mueble') { if (enLienzo(e)) dejarMueble(e, p); return; } if (!trazo) return; const t = tocada(e, p); if (t && !trazo.tocadas.includes(t)) trazo.tocadas.push(t); const l = cambios(trazo.p0, p, trazo.tocadas), t0 = trazo; trazo = null; if (l.length) aplicar(l); else { sinSombra(); pista(t0, p); }
   }
   /** Por qué no ha pasado nada. */
-  function pista(t, p) { const c = h.capa, dentro = celda(p); if (!dentro) return; if (['suelo', 'techo'].includes(c) && !O.hayApoyo(id, String(dentro), c)) aviso(O.esAlta(id) ? (c === 'suelo' ? 'El suelo de arriba se apoya en las paredes de abajo, y puede volar una casilla' : 'Aquí arriba, el tejado va sobre el suelo y cerca de una pared') : O.obra(id).alta.suelo[String(dentro)] ? 'Ahí ya está la planta alta' : 'El tejado necesita paredes cerca'); else if (c === 'muro' && O.esAlta(id)) aviso('Las paredes de arriba van junto al suelo de arriba'); else if (c === 'hueco') aviso('Toca una pared ya puesta'); else if (c === 'adorno') aviso({ ventana: 'La jardinera va en una ventana', techo: 'La chimenea va encima del tejado', muro: 'Toca una pared lisa' }[ADORNOS[h.id].en]); }
+  function pista(t, p) { const c = h.capa, dentro = celda(p); if (!dentro) return; if (['suelo', 'techo'].includes(c) && !O.hayApoyo(id, String(dentro), c)) aviso(O.esAlta(id) ? (c === 'suelo' ? 'El suelo de arriba se apoya en las paredes de abajo, y puede volar una casilla' : 'Aquí arriba, el tejado va sobre el suelo y cerca de una pared') : O.obra(id).alta.suelo[String(dentro)] ? 'Ahí ya está la planta alta' : 'El tejado necesita paredes cerca'); else if (c === 'muro' && O.esAlta(id)) aviso('Las paredes de arriba van junto al suelo de arriba'); else if (c === 'hueco') aviso('Toca una pared ya puesta. En las de cristal solo van puertas'); else if (c === 'adorno') aviso({ ventana: `${ADORNOS[h.id].nombre}: va en una ventana`, techo: `${ADORNOS[h.id].nombre}: va encima del tejado`, muro: 'Toca una pared lisa' }[ADORNOS[h.id].en]); }
   const rueda = e => { if (!enLienzo(e)) return; e.preventDefault(); e.stopPropagation(); zoom(Math.exp(-limitar(e.deltaY, -120, 120) * 0.0012)); };
 
   // ---------- Panel ----------
   const tira = el('div', { class: 'materiales', role: 'status', 'aria-label': 'Tus materiales' }), linea = el('div', { class: 'pieza' }), atras = el('button', { class: 'boton deshacer', 'aria-label': 'Deshacer', onclick: deshacer }, el('i', { svg: ICONOS.deshacer }), el('span', {}, 'Deshacer'));
-  const cuenta = usa => tira.replaceChildren(...[...Object.keys(MATERIALES).filter(m => MATERIALES[m].precio), ...Object.keys(usa || {}).filter(m => !MATERIALES[m] && usa[m])].map(m => { const n = usa?.[m] || 0; return el('span', { class: 'material' + (n > total(m) ? ' falta' : ''), title: nombreMat(m) }, icono(m, 30), el('b', {}, String(total(m))), n ? el('i', {}, n > 0 ? `−${n}` : `+${-n}`) : null); }));
+  const pideAhora = () => ({ suelo: PISOS, muro: MUROS, techo: TEJADOS, hueco: HUECOS, adorno: ADORNOS }[h?.capa]?.[h.id].usa || {});
+  const cuenta = usa => tira.replaceChildren(...[...Object.keys(MATERIALES).filter(m => MATERIALES[m].precio || usa?.[m] || (!['amatista', 'fosil'].includes(m) && total(m) > 0) || (h && m in pideAhora())), ...Object.keys(usa || {}).filter(m => !MATERIALES[m] && usa[m])].map(m => { const n = usa?.[m] || 0; return el('span', { class: 'material' + (n > total(m) ? ' falta' : ''), title: nombreMat(m) }, icono(m, 30), el('b', {}, String(total(m))), n ? el('i', {}, n > 0 ? `−${n}` : `+${-n}`) : null); }));
   const usar = q => { h = q; if (q) elegir(null); trazo = null; ultimo = null; sinSombra(); cuenta(); techos(); barra(); hojas.pintar(); };
   /** El tejado se aparta salvo cuando se trabaja con él o se mira la casa entera. */
   function techos() { const v = !h ? ['Planos', 'Planta', 'Tejado'].includes(hoja) : alturaDe() > 0; const altas = Object.keys(O.obra(O.baja(id)).alta.suelo).length > 0; vista.y = base() + (v && (altas || O.esAlta(id)) ? (O.esAlta(id) ? -0.5 : 1.3) : 0); vista.lejos = v && altas ? 1.25 : 1; if (v !== obras.conTecho) { obras.conTecho = v; obras.verTecho(id); verPlano(); } }
@@ -173,8 +182,10 @@ export function construir(escena, id) {
   const pintar = () => { if (h?.capa !== 'pintar') queueMicrotask(() => abierto && hoja === 'Pintar' && usar({ capa: 'pintar' })); return el('div', { class: 'superficie pintar' }, el('div', { class: 'fila' }, segmentos([['muro', 'Paredes'], ['puerta', 'Puertas'], ['techo', 'Tejado'], ['suelo', 'Suelo']], pinta.que, k => { pinta.que = k; usar({ capa: 'pintar' }); }), segmentos([[false, 'Una a una'], [true, 'Toda la casa']], pinta.todo, k => { pinta.todo = k; hojas.pintar(); })), el('div', { class: 'colores' }, PINTURAS.map((c, i) => el('button', { class: 'color', 'aria-label': `Color ${i + 1}`, 'aria-pressed': String(pinta.c === c), style: { '--c': c }, onclick: () => { pinta.c = c; hojas.pintar(); } })))); };
   const quitar = () => { if (h?.capa !== 'quitar') queueMicrotask(() => abierto && hoja === 'Quitar' && usar({ capa: 'quitar' })); return el('div', { class: 'superficie pintar' }, segmentos([['muro', 'Paredes'], ['adorno', 'Puertas y adornos'], ['techo', 'Tejado'], ['suelo', 'Suelo']], quita, k => { quita = k; usar({ capa: 'quitar' }); }), !O.vacia(O_()) && el('button', { class: 'boton', onclick: vaciar }, O.esAlta(id) ? 'Quitar la planta alta' : 'Quitar todo')); };
   const ladoVisto = [-0.5, 0.35, 1], M = (t, x = {}) => ({ muro: { 'h,0,0': { t, ...x } } }); let hoja = 'Planos';
+  /** El banco de trabajo, a mano mientras se construye. */
+  const banco = () => el('div', { class: 'catalogo taller' }, fichasTaller((k, n) => { recordar(); if (O.elaborar(k, n)) { suena('encaja'); refrescar(); } else { pasos.pop(); faltaDe(TALLER[k].usa); } }));
   const nombres = [['Planos', planos], ['Suelo', () => lista('suelo', PISOS, k => ({ suelo: { '0,0': { t: k } } }), [-0.5, 1, 1])], ['Paredes', () => el('div', { class: 'superficie paredes' }, segmentos([[false, 'En línea'], [true, 'Habitación']], enRect, k => { enRect = k; hojas.pintar(); barra(); }), lista('muro', MUROS, k => M(k), ladoVisto))], ['Puertas y ventanas', () => lista('hueco', HUECOS, k => M('cal', { h: k }), ladoVisto)], ['Tejado', () => lista('techo', TEJADOS, k => ({ techo: { '0,0': { t: k }, '1,0': { t: k }, '0,1': { t: k }, '1,1': { t: k } } }), [-0.6, 0.7, 1])],
-    ['Adornos', () => lista('adorno', ADORNOS, k => (k === 'chimenea' ? { techo: { '0,0': { t: 'teja', a: k } } } : M('cal', { a: k, h: { jardinera: 'ventana', toldo: 'puerta' }[k] })), ladoVisto)], ['Muebles', muebles], ['Pintar', pintar], ['Quitar', quitar]];
+    ['Adornos', () => lista('adorno', ADORNOS, k => (ADORNOS[k].en === 'techo' ? { techo: { '0,0': { t: 'teja', a: k }, ...(k === 'claraboya' && { '0,1': { t: 'teja' }, '0,-1': { t: 'teja' } }) } } : M('cal', { a: k, h: ADORNOS[k].en === 'ventana' ? 'ventana' : k === 'toldo' ? 'puerta' : undefined })), ladoVisto)], ['Banco de trabajo', banco], ['Muebles', muebles], ['Pintar', pintar], ['Quitar', quitar]];
   const hojas = conPestanas(nombres.map(([t, f]) => [t, () => { if (hoja !== t) { hoja = t; h = null; sel = null; queueMicrotask(() => { if (!abierto) return; for (const k of [O.baja(id), `${O.baja(id)}+`]) for (const p of obras.hechas[k].piezas) obras.tenir(p, null); sinSombra(); techos(); barra(); }); } return f(); }]));
   const vuelta = s => el('button', { class: 'boton icono', 'aria-label': s < 0 ? 'Girar la vista a la izquierda' : 'Girar la vista a la derecha', onclick: () => girarVista(s) }, el('span', { svg: s < 0 ? ICONOS.girarI : ICONOS.girarD }));
   const girarVista = s => { const a = cam.giro, b = a + s * Math.PI / 4; escena.efecto(0.25, q => { cam.giro = a + (b - a) * q; }); };

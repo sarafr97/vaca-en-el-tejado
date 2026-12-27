@@ -54,12 +54,12 @@ import { ALTO_ESCALERA } from '../tres/muebles.js';
 import { suena } from '../nucleo/sonido.js';
 import { pantalla } from '../nucleo/pantalla.js';
 
-const C = K.CASILLA, ARBOLES = ['roble', 'pino', 'cipres', 'frutal', 'arbusto', 'abeto', 'olivo', 'sauce', 'palmera'], FAROLES_PLAZA = [[17.4, 22.6], [30.6, 22.6], [20.6, 16.4], [27.4, 16.4]].map(([x, y]) => [x - 24, y - 21]);
+const C = K.CASILLA, ARBOLES = ['roble', 'pino', 'cipres', 'frutal', 'arbusto', 'abeto', 'olivo', 'sauce', 'palmera', 'alcornoque'], FAROLES_PLAZA = [[17.4, 22.6], [30.6, 22.6], [20.6, 16.4], [27.4, 16.4]].map(([x, y]) => [x - 24, y - 21]);
 export const ANGULO = { abajo: 0, derecha: Math.PI / 2, arriba: Math.PI, izquierda: -Math.PI / 2 };
 /** De una dirección cualquiera, la más parecida de las cuatro. */
 export const lado = (dx, dy) => (Math.abs(dx) > Math.abs(dy) * 0.9 ? (dx < 0 ? 'izquierda' : 'derecha') : dy < 0 ? 'arriba' : 'abajo');
 /** Trozo de mundo que se ve en el mapa del menú, en casillas. */
-export const PLANO = { x: -30, y: -30, ancho: 112, alto: 122 };
+export const PLANO = { x: -30, y: -30, ancho: 150, alto: 122 };
 /** Aspecto de un edificio, con los cambios que haya hecho quien juega. */
 export const estiloDe = b => ({ ...b.estilo, ...juego.partida?.fachadas[b.id], ...(b.id === 'casa' && juego.partida && aspectoCasa(juego.partida.interiores.casa)) });
 
@@ -87,11 +87,11 @@ export class EscenaMundo {
     const p = M.PUENTE; [-1, 1].forEach(s => bloquear((p.x - p.ancho / 2) * C, (p.y + s * p.alto / 2) * C - (s < 0 ? 4 : 10), p.ancho * C, 14));
     bloquear(0, 0, K.MUNDO_W, C * 1.2);
     // El límite del pueblo está cerrado hasta que se abren los pasos (mundo/Pueblo.js). En la playa, el mar y las colinas
-    bloquear(0, M.PUEBLO_H * C - 14, K.MUNDO_W, 14); bloquear(M.PUEBLO_W * C - 16, 0, 16, M.PUEBLO_H * C);
-    for (let y = M.PUEBLO_H * C; y < 60 * C; y += K.CELDA) for (let x = 0; x < K.MUNDO_W; x += K.CELDA) if (x < C || x + 8 > 43.2 * C || y + 8 > (M.orilla((x + 8) / C) - 0.1) * C || enRio(x + 8, y + 8, 2)) bloquear(x, y, K.CELDA, K.CELDA);
+    bloquear(0, M.PUEBLO_H * C - 14, K.MUNDO_W, 14); bloquear(81.75 * C, 0, 0.25 * C + 8, M.PUEBLO_H * C); bloquear(M.PUEBLO_W * C - 16, 0, 16, M.PUEBLO_H * C);
+    for (let y = M.PUEBLO_H * C; y < 60 * C; y += K.CELDA) for (let x = 0; x < K.MUNDO_W; x += K.CELDA) if ((x < C || x + 8 > 43.2 * C || y + 8 > (M.orilla((x + 8) / C) - 0.1) * C || enRio(x + 8, y + 8, 2)) && !(x > 46 * C && sueloZona((x + 8) / C, (y + 8) / C))) bloquear(x, y, K.CELDA, K.CELDA);
     // Fuera del pueblo de siempre solo se anda por las zonas; por el mar y el lago, en barca
     for (let y = K.MUNDO_Y; y < K.MUNDO_H; y += K.CELDA) for (let x = K.MUNDO_X; x < K.MUNDO_W; x += K.CELDA) {
-      const a = (x + 8) / C, b = (y + 8) / C, fuera = a < 0 || b < 0 || b > 60; if (fuera && (!sueloZona(a, b) || b < 0 && enRio(x + 8, y + 8, 2))) bloquear(x, y, K.CELDA, K.CELDA);
+      const a = (x + 8) / C, b = (y + 8) / C, fuera = a < 0 || b < 0 || b > 60 || a > 82 && b < 44; if (fuera && (!sueloZona(a, b) || b < 0 && enRio(x + 8, y + 8, 2))) bloquear(x, y, K.CELDA, K.CELDA);
       if (b < 0 ? medidaLago(a, b) < 0.93 && Math.hypot(a - ISLOTE.x, b - ISLOTE.y) > ISLOTE.r + 0.7 : b > 50 && b > M.orilla(a) + 1 && b < 91.5 && a > -8 && a < 46 && medidaIsla(a, b) > 1.12 && !(a > 34 && a < 42 && b < 60.5)) bloquear(x, y, K.CELDA, K.CELDA, 0, AGUA);
     }
     for (const z of MUELLES) { const q = [(z.x - z.ancho / 2) * C, (z.y - z.alto / 2) * C, z.ancho * C, z.alto * C]; bloquear(...q, 0); bloquear(q[0] - 14, q[1] - 14, q[2] + 28, q[3] + 28, 1, AGUA); }
@@ -99,7 +99,7 @@ export class EscenaMundo {
     for (const b of M.EDIFICIOS) { const x = b.x * C, y = b.y * C, w = b.ancho * C, f = b.fondo * C; if (!b.obra) bloquear(x - w / 2, y - f, w, f); this.interactivos.push({ ...b, oculto: !!b.obra, verbo: 'Puerta', x, y, zona: [x - 15, y - 4, 30, 4], alto3: 2.1, caja: [x - w / 2, y - f, w, f + 4, 3.6] }); }
     for (const d of M.DECORACION) {
       const x = d.x * C, y = d.y * C; this.colocar(d.tipo, x, y); if (!d.texto && !d.accion) continue; const [w, h] = DECORADO[d.tipo].choque, fuente = d.tipo === 'fuente';
-      this.interactivos.push({ ...d, x, y, zona: fuente ? [x - 46, y - 70, 92, 92] : [x - w / 2, y - h, w, h], alto3: { fuente: 2, puesto: 2.3, tablon: 1.6, plano: 1.5, cruces: 1.3, abuelo: 2.2, barcaArena: 1, castillo: 0.8, buzon: 1.15, cartel: 1.2, banco: 0.9 }[d.tipo] || 0.6, caja: d.tipo === 'puesto' ? [x - 46, y - 40, 92, 44, 2.2] : null });
+      this.interactivos.push({ ...d, x, y, zona: fuente ? [x - 46, y - 70, 92, 92] : [x - w / 2, y - h, w, h], alto3: { fuente: 2, puesto: 2.3, tablon: 1.6, plano: 1.5, cruces: 1.3, taller: 1.2, abuelo: 2.2, barcaArena: 1, castillo: 0.8, buzon: 1.15, cartel: 1.2, banco: 0.9 }[d.tipo] || 0.6, caja: d.tipo === 'puesto' ? [x - 46, y - 40, 92, 44, 2.2] : null });
     }
     // Valla de la huerta, con la entrada arriba
     const { x: hx, y: hy, ancho: w, alto: h } = M.HUERTA;
@@ -381,7 +381,7 @@ export class EscenaMundo {
   /** Vista del pueblo desde arriba para el mapa: la copia en un lienzo. */
   plano(lienzo) {
     const m = this.motor, W = lienzo.width, H = lienzo.height, inc = 0.9, dentro = !!this.lugar, c = new T.OrthographicCamera(-PLANO.ancho / 2, PLANO.ancho / 2, PLANO.alto / 2 * Math.sin(inc), -PLANO.alto / 2 * Math.sin(inc), 1, 400), f = new T.Vector3(PLANO.x + PLANO.ancho / 2 - 24, 0, PLANO.y + PLANO.alto / 2 - 21), n = m.gl.getPixelRatio();
-    c.position.set(f.x, Math.sin(inc) * 150, f.z + Math.cos(inc) * 150); c.lookAt(f); U.jugador.value.copy(c.position); this.verFuera(true); this.gente.visible = this.senales.visible = false; this.luz.actualizar(0, 11 * 60, f, [], {}); this.luz.marco(74); this.zonas.repasar(true); this.barca.g.visible = true; this.luz.sol.target.position.copy(f); this.luz.sol.position.copy(f).add(new T.Vector3(-26, 44, 34)); m.escena.fog.near = 500; m.escena.fog.far = 900;
+    c.position.set(f.x, Math.sin(inc) * 170, f.z + Math.cos(inc) * 170); c.lookAt(f); U.jugador.value.copy(c.position); this.verFuera(true); this.gente.visible = this.senales.visible = false; this.luz.actualizar(0, 11 * 60, f, [], {}); this.luz.marco(92); this.zonas.repasar(true); this.barca.g.visible = true; this.luz.sol.target.position.copy(f); this.luz.sol.position.copy(f).add(new T.Vector3(-26, 44, 34)); m.escena.fog.near = 500; m.escena.fog.far = 900;
     m.gl.setPixelRatio(1); m.gl.setSize(W, H, false); m.gl.render(m.escena, c); lienzo.getContext('2d').drawImage(m.lienzo, 0, 0);
     this.verFuera(!dentro); this.gente.visible = this.senales.visible = true; this.luz.marco(19); this.zonas.repasar(); m.gl.setPixelRatio(n); m.encajar(true); this.camara(0); this.iluminar(0); m.pintar();
   }
