@@ -13,7 +13,7 @@ import { segar } from '../tres/terreno.js';
 import { sube, tramo } from '../nucleo/casa.js';
 import { X3, Z3, Obra, soltar } from '../tres/obra.js';
 import { crearMueble, MADERA_MAT, TINTE } from '../tres/muebles.js';
-import { modelar, cartelObra, cuerdas, haciaFuera, MAT_VETA, PISO } from '../tres/construccion.js';
+import { modelar, cuerdas, haciaFuera, MAT_VETA, PISO } from '../tres/construccion.js';
 import { mirarClaro, olvidarClaro, pasosDeGente } from './Claros.js';
 import { ALTA, bloquear, OBRAS_SUELTAS, cercaLibre, conRejilla, libre, PUEBLO } from './rutas.js';
 import { parcelaEn } from './zonas.js';
@@ -24,11 +24,11 @@ export const SUELO_ALTO = ALTO_MURO + PISO; // altura del suelo de arriba
 export class Obras {
   constructor(escena) {
     this.e = escena; this.hechas = {}; this.usables = []; this.luces = []; this.aqui = undefined; this.arriba = null; // parcela en cuya planta alta está quien juega
-    const o = new Obra(); for (const id of FIJAS) { const P = PARCELAS[id];
-      const [cx, cy] = P.cartel, x = cx * C, y = cy * C; cartelObra(o, X3(x), Z3(y) - 0.1); bloquear(x - 14, y - 8, 28, 8, 1, PUEBLO); this.grupos(id);
-      escena.interactivos.push({ id: `obra_${id}`, parcela3: id, accion: 'obra', get nombre() { return tituloCasa(id) || ''; }, get verbo() { return O.vacia(O.obra(id)) ? 'Construir aquí' : 'Seguir construyendo'; }, x, y, zona: [x - 15, y - 10, 30, 10], alto3: 1.3 });
+    // Las parcelas no llevan cartel: se construye con el botón «Construir». La entrada (P.cartel) queda como punto al que señala la guía de las misiones
+    for (const id of FIJAS) { const [cx, cy] = PARCELAS[id].cartel, x = cx * C, y = cy * C; this.grupos(id);
+      escena.interactivos.push({ id: `obra_${id}`, nombre: PARCELAS[id].nombre, oculto: true, x, y, zona: [x - 15, y - 10, 30, 10], alto3: 1.3 });
     }
-    const m = o.malla(MAT_VETA); escena.fuera.add(m); for (const q of ['dia', 'mochila']) al(q, () => { this.sucio = true; }); for (const q of ['equipo', 'apariencia', 'inquilina', 'placa']) al(q, () => { if (juego.partida) for (const id of ids()) this.rotular(id); });
+    for (const q of ['dia', 'mochila']) al(q, () => { this.sucio = true; }); for (const q of ['equipo', 'apariencia', 'inquilina', 'placa']) al(q, () => { if (juego.partida) for (const id of ids()) this.rotular(id); });
   }
   origen(id) { const P = PARCELAS[id]; return [P.x * C, P.y * C]; }
   grupos(id) { for (const k of [id, `${id}+`]) if (!this.hechas[k]) { const g = new T.Group(); this.e.fuera.add(g); this.hechas[k] = { g, puertas: [], piezas: [], humo: [] }; } }
@@ -64,7 +64,7 @@ export class Obras {
   pintar(id, choques = true) {
     id = O.baja(id); this.grupos(id); const h = this.hechas[id], P = PARCELAS[id], o = juego.partida?.obras[id]; h.cuerda && soltar(h.cuerda); h.cuerda = null; for (const k of [id, `${id}+`]) this.hechas[k].g.position.set(P.x - 24, O.esAlta(k) ? ALTO_MURO : 0, P.y - 21);
     if (P.libre && O.permiso.id === id) { h.cuerda = this.cuadricula(id); h.g.add(h.cuerda); }
-    else if (!o || !Object.keys(o.suelo).length && !Object.keys(o.muro).length && !(P.libre && o.muebles.length) || O.baja(this.modo || '') === id) { const q = new Obra(); cuerdas(q, P.ancho, P.fondo); h.cuerda = q.malla(MAT_VETA, { da: false }); h.g.add(h.cuerda); }
+    else if (!o || !Object.keys(o.suelo).length && !Object.keys(o.muro).length && !o.muebles.length || O.baja(this.modo || '') === id) { const q = new Obra(); cuerdas(q, P.ancho, P.fondo); h.cuerda = q.malla(MAT_VETA, { da: false }); h.g.add(h.cuerda); }
     for (const k of [id, `${id}+`]) {
       const h = this.hechas[k], alta = O.esAlta(k), e = alta && o && O.escalera(id); if (h.modelo) soltar(h.modelo.g); h.modelo = null; h.puertas = []; h.humo = []; this.amueblar(k); if (!o) continue;
       h.modelo = modelar(O.obra(k), this.e.estacion, this.e.luz.propias, alta ? { alta, escalera: e ? { tramo: tramo(e), sube: sube(e), c: e.c } : null } : { encima: o.alta }); h.g.add(h.modelo.g); h.puertas = h.modelo.puertas; h.humo = h.modelo.humo.map(([x, y, z]) => [x + P.x - 24, y + h.g.position.y, z + P.y - 21]);

@@ -145,7 +145,7 @@ const ACCIONES = {
   adoptar: i => abrirAdopcion(i.tipo, i.V.id), mascota: i => abrirMascota(i.m, mundo), edificio: i => abrirEdificio(i.edificio, mundo), ganado: i => abrirGanado(i.a, mundo), comedero: () => abrirPienso(mundo), tejer: abrirTelar,
   negocio: () => abrirNegocio(mundo), cliente: i => atender(i, mundo),
   puesto: abrirPuesto, cocinar: abrirRecetario, espejo: cambiarAspecto, salir: () => mundo.salir(),
-  obra: i => construir(mundo, i.parcela3), hogar: i => abrirHogar(mundo, i.obra),
+  hogar: i => abrirHogar(mundo, i.obra),
   escalera: i => mundo.usarEscalera(i),
   piano: () => { suena('piano'); aviso(elegir(['Suena de maravilla, sobre todo la parte fácil', 'Una nota se ha escapado, pero nadie lo ha notado', 'En la calle alguien tararea'])); },
   banar: () => hablar({ nombre: 'Bañera', paginas: ['Agua calentita, espuma y un pato que no opina. ¿Un baño de media hora?'], opciones: [{ texto: 'Al agua', principal: true, accion: banar }, { texto: 'Ahora no' }] }),

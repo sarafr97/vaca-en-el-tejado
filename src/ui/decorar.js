@@ -72,7 +72,7 @@ export function decorar(escena, alAbrir) {
       if (encima && bien) { cobrar(p); return; }
       sala.quitar(p); if (encima) aviso('Ahí no cabe'); return;
     }
-    if (movido && !bien) { Object.assign(p.m, antes); aviso('Ahí no cabe'); } sala.situar(p); elegir(p); if (movido && bien) { hecho(); trasEscalera(p); }
+    if (movido && !bien) { Object.assign(p.m, antes); aviso('Ahí no cabe'); } sala.situar(p); elegir(p); if (movido && bien) { hecho(); trasEscalera(p); } medir();
   };
   function cobrar(p) { // del baúl si hay; si no, se compra
     const id = p.m.id; if (baul[id]) { if (!--baul[id]) delete baul[id]; } else if (!pagar(precioMueble(id))) { sala.quitar(p); aviso('No te llegan las monedas para este mueble'); return; }
@@ -123,9 +123,11 @@ export function decorar(escena, alAbrir) {
   const hojas = conPestanas([['Muebles', muebles], ['Suelo', superficie('suelo', SUELOS, COLORES_SUELO)], ['Pared', superficie('pared', PAREDES, COLORES_PARED)], ['Ampliar', ampliar]], alAbrir === 'ampliar' ? 3 : 0);
   /** Botones para pasar de una habitación a otra sin salir de Decorar. */
   const tira = el('div', { class: 'cuartos' }), cuartos = () => { const l = suCasa ? K.salasDe(casa()) : []; tira.hidden = l.length < 2; tira.replaceChildren(...l.map(k => el('button', { 'aria-pressed': String(k === sala.en), onclick: () => irA(k) }, SALAS[k].corto))); const t = tira.querySelector('[aria-pressed=true]'); if (t) tira.scrollLeft = t.offsetLeft - tira.offsetLeft - 60; medir(); };
-  function medir() { escena.panel = panel?.offsetHeight || escena.panel; }
+  /** El panel cambia de alto según la pestaña: la cámara se recoloca, salvo mientras se arrastra. */
+  function medir() { if (!mano) escena.panel = panel?.offsetHeight || escena.panel; }
   let panel = null;
   panel = el('section', { id: 'decorar', 'aria-label': 'Decorar' }, tira, barra, el('div', { class: 'cinta' }, hojas.cab, el('button', { class: 'boton principal', onclick: cerrar }, 'Listo')), hojas.cuerpo);
+  const vigia = new ResizeObserver(medir); vigia.observe(panel);
   const teclas = e => {
     if (document.querySelector('#ventanas .fondo')) return; // eligiendo una foto
     if (e.key === 'Escape') cerrar(); else if (e.code === 'KeyR') girar(); else if (e.key === 'Delete' || e.key === 'Backspace') guardar();
@@ -133,7 +135,7 @@ export function decorar(escena, alAbrir) {
     e.preventDefault(); e.stopImmediatePropagation();
   };
   function cerrar() {
-    if (mano?.nuevo) sala.quitar(mano.p); mano = null; elegir(null); cuadricula.geometry.dispose(); cuadricula.material.dispose(); cuadricula.removeFromParent(); panel.remove(); escena.panel = 0; sesion.ventanas--; document.body.classList.remove('decorando');
+    if (mano?.nuevo) sala.quitar(mano.p); mano = null; elegir(null); cuadricula.geometry.dispose(); cuadricula.material.dispose(); cuadricula.removeFromParent(); vigia.disconnect(); panel.remove(); escena.panel = 0; sesion.ventanas--; document.body.classList.remove('decorando');
     [['pointerdown', abajo], ['pointermove', mueve], ['pointerup', suelta], ['pointercancel', suelta]].forEach(([n, f]) => window.removeEventListener(n, f)); window.removeEventListener('keydown', teclas, true);
     sala.guardar(); if (sala.planta !== planta0 || sala.donde(escena.jug.x) !== sala.en) { const m = sala.salas.find(q => q.k === sala.en); escena.sala.preparar(); [escena.jug.x, escena.jug.y] = conRejilla(sala.rejilla, () => cercaLibre(IX + (m.x + m.ancho / 2) * CASILLA, IY + (m.fondo / 2 + 0.5) * CASILLA)); if (sala.planta !== planta0) { escena.animales.entrar(sala.id); escena.sucesos.cambiaLugar(sala.id); } }
     escena.actualizarInterior(); escena.equipo.entrar(); avisar('fin');
