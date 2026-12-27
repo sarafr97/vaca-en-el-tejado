@@ -44,16 +44,19 @@ import { contar } from './nucleo/amistad.js';
 import { ficha } from './nucleo/inventario.js';
 import { suena } from './nucleo/sonido.js';
 import { cartaCasas, cartaComarca, cartaCruces, cartaMapa, regaloCamara } from './nucleo/correo.js';
+import { registrar } from './nucleo/solares.js';
 import { carino } from './nucleo/animales.js';
 import { apartar, buscar, nube, ocupar, partidas, subir } from './nucleo/nube.js';
 
 const $ = id => document.getElementById(id);
 let mundo, hud, pista, tutorial;
 
+/** Construir donde se está: en una parcela, en una obra suelta de al lado o en un claro nuevo. */
+function construirAqui() { if (enPausa() || !mundo.obras.cerca || mundo.trepa || mundo.obras.modo) return; const id = mundo.obras.empezarAqui(); if (id) construir(mundo, id); else aviso('Ya tienes muchas obras repartidas por el mapa. Vacía alguna para empezar otra'); }
 function montar() {
   const opciones = [
     { icono: 'mapa', texto: 'Mapa', clase: 'solo-fuera', abrir: () => abrirMapa(mundo) },
-    { icono: 'construir', texto: 'Construir', clase: 'solo-parcela', abrir: () => mundo.obras.cerca && construir(mundo, mundo.obras.cerca) },
+    { icono: 'construir', texto: 'Construir', clase: 'solo-parcela', abrir: construirAqui },
     { icono: 'decorar', texto: 'Decorar', clase: 'solo-dentro', abrir: () => (sesion.negocio ? aviso('Cierra el local antes de mover los muebles') : decorar(mundo)) },
     { icono: 'diario', texto: 'Diario', abrir: () => abrirDiario(mundo) },
     { icono: 'mochila', texto: 'Mochila', abrir: () => abrirMochila(colocarMuebles) },
@@ -83,7 +86,7 @@ function vigilarGraficos() {
 
 // ---------- Partida ----------
 function inicio() {
-  cerrarCamara(); mundo.clientes.cerrar(); guardar(); sesion.jugando = false; juego.partida = null;
+  cerrarCamara(); mundo.clientes.cerrar(); guardar(); sesion.jugando = false; juego.partida = null; registrar();
   mundo.verJugador(false); mundo.vecinos.mostrar(false); mundo.campo.vaciar(); mundo.animales.vaciar(); mundo.equipo.vaciar(); mundo.sucesos.vaciar(); mundo.recursos.dejar(); mundo.recursos.pintar(); mundo.obras.pintarTodo(); mundo.pueblo.pintar(); EDIFICIOS.forEach(b => b.obra && mundo.pintarEdificio(b)); if (mundo.lugar) mundo.salir(false); mundo.cambiarEstacion(); mundo.huerta.pintar();
   hud.mostrar(false); tutorial.ocultar();
   pintarInicio(); if (!['bien', 'no'].includes(nube.estado)) buscar();
@@ -112,7 +115,7 @@ function seguirCon(f) {
 /** Una partida nueva o traída de fuera: va a su propia ranura. */
 function traida(p) { if (!apartar()) { aviso('No queda sitio para otra partida. Exporta la tuya en Ajustes'); inicio(); return; } ocupar(); jugar(p); }
 function jugar(p) {
-  juego.partida = p; $('inicio').hidden = true; volver(p);
+  juego.partida = p; registrar(); $('inicio').hidden = true; volver(p);
   mundo.empezar(); mundo.verJugador(true); sesion.jugando = true;
   regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
 }

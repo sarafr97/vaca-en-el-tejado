@@ -3,6 +3,9 @@ import { CELDA, MUNDO_W, MUNDO_H, MUNDO_X, MUNDO_Y } from '../config.js';
 // Cada lugar (el pueblo o un interior) tiene su propia rejilla de choques
 export const nuevaRejilla = (x0, y0, w, h) => ({ x0, y0, C: Math.ceil(w / CELDA), F: Math.ceil(h / CELDA), ocupado: new Uint8Array(Math.ceil(w / CELDA) * Math.ceil(h / CELDA)) });
 export const PUEBLO = nuevaRejilla(MUNDO_X, MUNDO_Y, MUNDO_W - MUNDO_X, MUNDO_H - MUNDO_Y);
+/** Lo que tapan las obras sueltas va en una capa aparte: así, al cambiarlas, no se borra nada de lo que hay en el mapa. */
+PUEBLO.obras = new Uint8Array(PUEBLO.ocupado.length);
+export const OBRAS_SUELTAS = { ...PUEBLO, ocupado: PUEBLO.obras };
 /** Por dónde puede ir la barca: el mar de la playa y el lago. */
 export const AGUA = nuevaRejilla(MUNDO_X, MUNDO_Y, MUNDO_W - MUNDO_X, MUNDO_H - MUNDO_Y); AGUA.ocupado.fill(1);
 /** La planta de arriba de las casas construidas: fuera de ella no se puede pisar. */
@@ -20,7 +23,7 @@ export function bloquear(x, y, w, h, valor = 1, r = R) { // rectángulo en unida
     if (c >= 0 && f >= 0 && mx > 4 && my > 3) ocupado[f * C + c] = valor;
   }
 }
-const libreCelda = (c, f) => c >= 0 && f >= 0 && c < R.C && f < R.F && !R.ocupado[f * R.C + c];
+const libreCelda = (c, f) => c >= 0 && f >= 0 && c < R.C && f < R.F && !R.ocupado[f * R.C + c] && !(R.obras && R.obras[f * R.C + c]);
 /** ¿Cabe un personaje con los pies en este punto? */
 export const libre = (x, y) => [[-6, -5], [6, -5], [-6, 1], [6, 1]].every(([a, b]) => libreCelda(Math.floor((x + a - R.x0) / CELDA), Math.floor((y + b - R.y0) / CELDA)));
 

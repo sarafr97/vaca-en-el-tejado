@@ -3,6 +3,7 @@ import { CASILLA as T } from '../config.js';
 import { RIO, PLAZA, CAMINOS, HUERTA, DESEMBOCADURA, EDIFICIOS } from '../datos/mapa.js';
 import { GRANJA } from '../datos/animales.js';
 import { PARCELAS } from '../datos/construir.js';
+import { cubre } from '../nucleo/solares.js';
 import { muestrear } from '../arte/lienzo.js';
 
 const enMundo = p => p.map(([x, y]) => [x * T, y * T]);
@@ -20,5 +21,5 @@ export const enHuerta = (x, y, margen = 0) => x > HUERTA.x * T - margen && x < (
 export const enGranja = (x, y, margen = 0) => x > GRANJA.x * T - margen && x < (GRANJA.x + GRANJA.ancho) * T + margen && y > GRANJA.y * T - margen && y < (GRANJA.y + GRANJA.alto) * T + margen;
 /** Terreno donde el pueblo puede levantar un edificio: se deja libre desde el principio. */
 export const enSolarPueblo = (x, y, margen = 0) => EDIFICIOS.some(b => b.obra && Math.abs(x - b.x * T) < b.ancho * T / 2 + margen && y < (b.y + 1.4) * T + margen && y > (b.y - b.fondo) * T - margen);
-/** Parcela para construir en la que cae un punto, o undefined. */
-export const parcelaEn = (x, y, margen = 0) => Object.keys(PARCELAS).find(k => { const P = PARCELAS[k]; return x > P.x * T - margen && x < (P.x + P.ancho) * T + margen && y > P.y * T - margen && y < (P.y + P.fondo) * T + margen; });
+/** Parcela para construir en la que cae un punto, o undefined. En las obras sueltas solo cuenta lo que hay construido. */
+export const parcelaEn = (x, y, margen = 0) => Object.keys(PARCELAS).find(k => { const P = PARCELAS[k]; return x > P.x * T - margen && x < (P.x + P.ancho) * T + margen && y > P.y * T - margen && y < (P.y + P.fondo) * T + margen && (!P.libre || cubre(k, x / T, y / T, margen / T)); });

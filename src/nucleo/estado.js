@@ -4,7 +4,7 @@ import { LLEGADA } from '../datos/mapa.js';
 import { REGALO, COLUMNAS, FILAS } from '../datos/cultivos.js';
 import { INTERIORES, BAUL_INICIAL } from '../datos/muebles.js';
 import { crearNegocio } from '../datos/negocio.js';
-import { PARCELAS } from '../datos/construir.js';
+import { FIJAS } from '../datos/construir.js';
 import { VECINOS } from '../datos/vecinos.js';
 import { crearFiestas } from '../datos/fiestas.js';
 import { ESTACIONES, DIAS_SEMANA } from '../datos/estaciones.js';
@@ -34,7 +34,8 @@ export function crearPartida({ nombre, talento, apariencia, pueblo }) {
     negocio: crearNegocio(),
     mascotas: [], prendas: [], // animales adoptados y ropa hecha en el telar
     granja: { gallinero: 0, establo: 0, colmenar: 0, animales: [], prado: 0, cria: null, telar: false, sig: 1 }, // nivel de cada edificio y animales
-    obras: Object.fromEntries(Object.keys(PARCELAS).map(k => [k, { suelo: {}, muro: {}, techo: {}, muebles: [], alta: { suelo: {}, muro: {}, techo: {}, muebles: [], hecha: false }, plano: null, hecha: false }])), // casas construidas pieza a pieza
+    obras: Object.fromEntries(FIJAS.map(k => [k, { suelo: {}, muro: {}, techo: {}, muebles: [], alta: { suelo: {}, muro: {}, techo: {}, muebles: [], hecha: false }, plano: null, hecha: false }])), // casas construidas pieza a pieza
+    solares: {}, // obras sueltas, fuera de las parcelas de cuerda (nucleo/solares.js)
     recursos: {}, herramientas: 1, pintura: 20, notaBruna: false, notaGente: false, // día en que se recogió cada árbol o roca, nivel de hacha y pico, pinceladas
     crece: { hechas: {}, dado: {}, inquilina: null, nota: false, botella: 0 }, // obras del pueblo (día en que se terminaron), materiales aportados y quién vive en tu parcela
     novedad: false, // si ya se ha contado que el refugio está abierto

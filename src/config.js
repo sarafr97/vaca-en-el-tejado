@@ -15,7 +15,7 @@ export const ALCANCE = 40;            // distancia para interactuar
 export const HORA_DESPERTAR = 7 * 60; // minutos desde medianoche
 export const DIAS_ESTACION = 7;
 export const SEGUNDOS_AUTOGUARDADO = 20;
-export const VERSION_PARTIDA = 15;
+export const VERSION_PARTIDA = 16;
 export const CLAVE_PARTIDA = 'brisalta.partida';
 // Minutos reales que dura un día completo, según el ajuste elegido
 export const DURACION_DIA = { corto: 9, normal: 14, largo: 22 };

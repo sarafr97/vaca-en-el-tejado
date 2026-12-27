@@ -14,7 +14,7 @@ import { avisar } from './eventos.js';
 
 export const gente = () => juego.partida.personajes;
 export const habitantes = casa => gente().filter(p => p.casa === casa);
-export const nombreCasa = id => (id === 'casa' ? 'tu casa' : `la casa de ${{ rio: 'la parcela del río', entrada: 'la parcela de la entrada', prado: 'el prado alto' }[id] || PARCELAS[id].nombre.toLowerCase()}`);
+export const nombreCasa = id => (id === 'casa' ? 'tu casa' : `la casa de ${{ rio: 'la parcela del río', entrada: 'la parcela de la entrada', prado: 'el prado alto' }[id] || PARCELAS[id].nombre.toLowerCase()}`).replace('la casa de solar', 'la casa del solar');
 /** Casas donde cabe alguien más, sin contar a quien se quiera mudar. */
 export const conSitio = menos => ['casa', ...casasHabitables()].filter(id => habitantes(id).filter(p => p !== menos).length < POR_CASA && !(menos && menos.casa === id));
 export const cabeAlguien = () => gente().length < MAX_PERSONAS && conSitio().length > 0;

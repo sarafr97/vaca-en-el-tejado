@@ -30,6 +30,8 @@ export class Campo {
       this.cosas.push({ n, tipo: id, accion: 'campo', verbo: 'Recoger', nombre: s.nombre.toLowerCase(), modelo, destello, x, y, zona: [x - 8, y - 6, 16, 10], alto3: 0.55, brillo: azar() * 6 });
     }
   }
+  /** Quita lo que ha quedado debajo de una obra. */
+  despejar() { const fuera = this.cosas.filter(o => parcelaEn(o.x, o.y, 6)); fuera.forEach(o => this.quitar(o)); this.cosas = this.cosas.filter(o => !fuera.includes(o)); }
   usar(o) { if (!this.cosas.includes(o)) return; this.cosas = this.cosas.filter(q => q !== o); juego.partida.campo.hechos.push(o.n); dar(o.tipo, 1); this.quitar(o); saltar(this.e, cromo(o.tipo, 0.7), X3(o.x), Z3(o.y)); avisar('recolectar', o.tipo); }
   actualizar(t) { if (this.pendiente && !this.e.lugar) this.sembrar(); for (const o of this.cosas) { const b = Math.max(0, Math.sin(t * 1.5 + o.brillo * 3) - 0.55) * 2.2; o.destello.material.opacity = b; o.destello.material.rotation = t; o.modelo.scale.y = 1.15 + b * 0.06; } }
 }

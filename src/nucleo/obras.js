@@ -18,6 +18,10 @@ export const obra = id => { const o = juego.partida.obras[baja(id)]; return esAl
 export const parcela = id => PARCELAS[baja(id)];
 export const vacia = o => !Object.keys(o.suelo).length && !Object.keys(o.muro).length && !Object.keys(o.techo).length && !o.muebles.length && (!o.alta || vacia(o.alta));
 export const partes = k => { const q = k.split(','); return q.length === 3 ? [q[0], +q[1], +q[2]] : [+q[0], +q[1]]; };
+/** Lo que deja hacer el terreno de una obra suelta mientras se construye en ella (mundo/Terreno.js). nivel: 0 nada, 1 suelo, vallas y muebles, 2 también casas. ajeno: borde con una pared de otra obra. */
+export const permiso = { id: null, nivel: () => 2, ajeno: () => false };
+const deja = (id, k, n) => permiso.id !== baja(id) || permiso.nivel(...partes(k)) >= n;
+const dejaBorde = (id, k, n) => permiso.id !== baja(id) || (!permiso.ajeno(k) && aLosLados(k).some(q => permiso.nivel(...partes(q)) >= n));
 /** ¿Existe esa casilla o ese borde en la parcela? */
 export function existe(id, capa, k) {
   const P = parcela(id), q = partes(k); if (capa !== 'muro') return q.length === 2 && q[0] >= 0 && q[1] >= 0 && q[0] < P.ancho && q[1] < P.fondo;
@@ -48,9 +52,9 @@ export function elaborar(k, n = 1) { n = Math.min(n, puedeElaborar(k)); if (n < 
 /** Pieza que quedaría al usar una herramienta en un sitio, o null si ahí no tiene sentido. */
 export function resultado(id, h, k) {
   const o = obra(id), v = o[h.capa === 'hueco' ? 'muro' : h.capa]?.[k];
-  if (h.capa === 'suelo' || h.capa === 'techo') return !existe(id, h.capa, k) || v?.t === h.id ? null : !hayApoyo(id, k, h.capa) ? null : { t: h.id, ...(v?.a && { a: v.a }) };
-  if (h.capa === 'muro') { if (!existe(id, 'muro', k) || v?.t === h.id && !v.h || (esAlta(id) && !juntoASuelo(o, k))) return null; if (!v || MUROS[h.id].baja || MUROS[v.t].baja || v.t === h.id) return { t: h.id }; const q = { ...v, t: h.id, c: undefined }; if (MUROS[h.id].vidriada && q.h && !HUECOS[q.h].paso) { delete q.h; delete q.p; delete q.a; } return q; }
-  if (h.capa === 'hueco') return !v || MUROS[v.t].baja || v.h === h.id || (MUROS[v.t].vidriada && !HUECOS[h.id].paso) ? null : { ...v, h: h.id, p: undefined, a: v.a && valeAdorno(v.a, h.id) ? v.a : undefined };
+  if (h.capa === 'suelo' || h.capa === 'techo') return !existe(id, h.capa, k) || v?.t === h.id || !deja(id, k, h.capa === 'techo' || esAlta(id) ? 2 : 1) ? null : !hayApoyo(id, k, h.capa) ? null : { t: h.id, ...(v?.a && { a: v.a }) };
+  if (h.capa === 'muro') { if (!existe(id, 'muro', k) || !dejaBorde(id, k, MUROS[h.id].baja && !esAlta(id) ? 1 : 2) || v?.t === h.id && !v.h || (esAlta(id) && !juntoASuelo(o, k))) return null; if (!v || MUROS[h.id].baja || MUROS[v.t].baja || v.t === h.id) return { t: h.id }; const q = { ...v, t: h.id, c: undefined }; if (MUROS[h.id].vidriada && q.h && !HUECOS[q.h].paso) { delete q.h; delete q.p; delete q.a; } return q; }
+  if (h.capa === 'hueco') return !v || !MUROS[v.t].baja !== !HUECOS[h.id].baja || v.h === h.id || (MUROS[v.t].vidriada && !HUECOS[h.id].paso) ? null : { ...v, h: h.id, p: undefined, a: v.a && valeAdorno(v.a, h.id) ? v.a : undefined };
   return null;
 }
 export function conAdorno(id, a, k) {
@@ -78,7 +82,7 @@ const ocupa = m => { const [w, f] = medidas(m); return [m.x, m.y, m.x + w, m.y +
 /** Bordes a los que está pegado un mueble de pared. */
 const bordesDe = m => { const [x0, y0, x1, y1] = ocupa(m), l = []; if (m.g % 2) for (let y = y0; y < y1; y++) l.push(`v,${m.g === 1 ? x0 : x1},${y}`); else for (let x = x0; x < x1; x++) l.push(`h,${x},${m.g === 0 ? y0 : y1}`); return l; };
 export function cabeMueble(id, m, menos) {
-  const o = obra(id), P = parcela(id), [x0, y0, x1, y1] = ocupa(m), t = tipoMueble(m); if (x0 < 0 || y0 < 0 || x1 > P.ancho || y1 > P.fondo) return false; if (m.id === 'escalera') { if (esAlta(id) || !escaleraVale(id, m)) return false; }
+  const o = obra(id), P = parcela(id), [x0, y0, x1, y1] = ocupa(m), t = tipoMueble(m); if (x0 < 0 || y0 < 0 || x1 > P.ancho || y1 > P.fondo) return false; if (permiso.id === id) for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) if (permiso.nivel(x, y) < 1) return false; if (m.id === 'escalera') { if (esAlta(id) || !escaleraVale(id, m)) return false; }
   else if (t !== 'pared') { const pisa = ([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1, e = escalera(id); if (esAlta(id)) { for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) if (!o.suelo[`${x},${y}`]) return false; if (e && [...tramo(e), t === 'suelo' && salidas(id, e)[0]].some(q => q && pisa(q))) return false; } else if (e && t === 'suelo' && pisa(pie(e))) return false; }
   if (t === 'pared' && !bordesDe(m).every(k => o.muro[k] && !MUROS[o.muro[k].t].baja && !o.muro[k].h)) return false;
   if (t !== 'pared' && atraviesa(o, m)) return false;
@@ -144,7 +148,7 @@ export function terminada(o) {
 export const hechas = () => Object.values(juego.partida.obras).filter(o => o.hecha).length;
 /** Qué le falta para ser casa, en una frase. */
 export function consejo(o) {
-  if (o.hecha) return ''; if (!Object.keys(o.suelo).length) return 'Empieza por el suelo, o elige un plano.'; const m = Object.values(o.muro).filter(v => !MUROS[v.t].baja); if (!m.length) return 'Ahora las paredes, alrededor del suelo.';
+  if (o.hecha) return ''; if (!Object.keys(o.suelo).length && Object.keys(o.muro).length && Object.values(o.muro).every(v => MUROS[v.t].baja)) return 'Con «Portón de valla», en «Puertas y ventanas», se puede entrar y salir.'; if (!Object.keys(o.suelo).length) return 'Empieza por el suelo, o elige un plano.'; const m = Object.values(o.muro).filter(v => !MUROS[v.t].baja); if (!m.length) return 'Ahora las paredes, alrededor del suelo.';
   if (!m.some(v => v.h && HUECOS[v.h].paso)) return 'Falta una puerta para poder entrar.'; if (Object.keys(o.suelo).some(k => !o.techo[k] && !o.alta.suelo[k])) return 'Falta tejado en alguna parte.'; return 'Casi está: cierra las paredes que queden abiertas.';
 }
 /** Qué le falta a la planta de arriba. */
@@ -161,7 +165,7 @@ export function comprobar(id) {
 export const cabePlano = (id, p) => PLANOS[p].w <= PARCELAS[id].ancho && PLANOS[p].h <= PARCELAS[id].fondo;
 /** Piezas de un plano ya colocadas en la parcela: abajo del todo y centradas. */
 export function piezasPlano(id, p) {
-  const P = PARCELAS[id], L = PLANOS[p], dx = Math.floor((P.ancho - L.w) / 2), dy = Math.max(0, P.fondo - L.h - 1), poner = L => { const r = { suelo: {}, muro: {}, techo: {} };
+  const P = PARCELAS[id], L = PLANOS[p], [dx, dy] = P.plano || [Math.floor((P.ancho - L.w) / 2), Math.max(0, P.fondo - L.h - 1)], poner = L => { const r = { suelo: {}, muro: {}, techo: {} };
   for (const c of ['suelo', 'techo']) for (const [k, v] of Object.entries(L[c])) { const [x, y] = partes(k); r[c][`${x + dx},${y + dy}`] = v; } for (const [k, v] of Object.entries(L.muro)) { const [d, x, y] = partes(k); r.muro[`${d},${x + dx},${y + dy}`] = v; } return r; }, r = poner(L); r.alta = poner(L.alta || plantaNueva()); return r;
 }
 /** Lo que falta por poner del plano elegido, en orden: suelo, paredes y tejado, y lo mismo arriba. Cada pieza: [capa, clave, pieza, '+' si es de arriba]. */

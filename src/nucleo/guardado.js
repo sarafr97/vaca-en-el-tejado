@@ -1,5 +1,5 @@
 // Guardado en el navegador, y exportar e importar la partida como texto JSON.
-import { CLAVE_PARTIDA, VERSION_PARTIDA, DURACION_DIA, MUNDO_X, MUNDO_Y, MUNDO_W, MUNDO_H } from '../config.js';
+import { CLAVE_PARTIDA, VERSION_PARTIDA, DURACION_DIA, ANCHO_MAPA, ALTO_MAPA, MUNDO_X, MUNDO_Y, MUNDO_W, MUNDO_H } from '../config.js';
 import { juego, sesion, crearPartida } from './estado.js';
 import { avisar } from './eventos.js';
 import { limitar } from './util.js';
@@ -14,7 +14,7 @@ import { VECINOS, CASAS_VECINOS } from '../datos/vecinos.js';
 import { TIPOS, PRODUCTOS, MEJORAS } from '../datos/negocio.js';
 import { MISIONES } from '../datos/misiones.js';
 import { MASCOTAS, GANADO, ACCESORIOS, COLORES_ACCESORIO, CARACTERES, MAX_MASCOTAS, EDIFICIOS_GRANJA, TEJIDOS } from '../datos/animales.js';
-import { PARCELAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PINTURAS, PLANOS, esVentana } from '../datos/construir.js';
+import { PARCELAS, FIJAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PINTURAS, PLANOS, esVentana } from '../datos/construir.js';
 import { OBRAS_PUEBLO } from '../datos/pueblo.js';
 import { ADORNOS_ARBOL, crearFiestas, FIESTAS, LUCES_ARBOL, MAX_ADORNOS, MONTONES, PETALOS, ROPA_FIESTA } from '../datos/fiestas.js';
 import { SUCESOS, TESOROS, HITOS } from '../datos/sucesos.js';
@@ -22,6 +22,8 @@ import { CARTAS } from '../datos/correo.js';
 import { MOSAICO } from '../datos/zonas.js';
 import { PUNTOS_METEORITO } from './sucesos.js';
 import { HITOS_ALBUM, MAX_FOTOS, RECUERDOS } from '../datos/album.js';
+import { obraNueva } from './obras.js';
+import { ficha as fichaSolar, MAX_SOLARES, TOPE } from './solares.js';
 import { claveColeccion, ficha } from './inventario.js';
 import { revisarEspeciales, revisarGigantes, revisarParcela } from './especiales.js';
 import { CUENTAS, MAX_PERSONAS, POR_CASA, TAREAS } from '../datos/equipo.js';
@@ -96,8 +98,11 @@ export function revisar(d) {
   }
   n.granja.sig = num0 + 1; n.prendas = [...Object.values(TEJIDOS).map(t => t.prenda?.[1]), ...Object.values(ROPA_FIESTA).flat().map(r => r[1])].filter(k => k && Array.isArray(d.prendas) && d.prendas.includes(k)); n.novedad = !!d.novedad;
   // Desde la versión 6: casas construidas, materiales recogidos y herramientas
-  const limpia = (v, tipos, clave, adornos) => { if (!clave || !tiene(tipos, v?.t)) return null; const r = { t: v.t }, donde = esVentana(v.h) ? ['ventana', 'muro'] : adornos; if (PINTURAS.includes(v.c)) r.c = v.c; if (tipos === MUROS && !MUROS[v.t].baja && tiene(HUECOS, v.h)) { r.h = v.h; if (PINTURAS.includes(v.p)) r.p = v.p; } if (tiene(ADORNOS, v.a) && donde.includes(ADORNOS[v.a].en) && !MUROS[v.t]?.baja) r.a = v.a; return r; };
-  for (const [id, P] of Object.entries(PARCELAS)) {
+  const limpia = (v, tipos, clave, adornos) => { if (!clave || !tiene(tipos, v?.t)) return null; const r = { t: v.t }, donde = esVentana(v.h) ? ['ventana', 'muro'] : adornos; if (PINTURAS.includes(v.c)) r.c = v.c; if (tipos === MUROS && tiene(HUECOS, v.h) && !MUROS[v.t].baja === !HUECOS[v.h].baja) { r.h = v.h; if (PINTURAS.includes(v.p)) r.p = v.p; } if (tiene(ADORNOS, v.a) && donde.includes(ADORNOS[v.a].en) && !MUROS[v.t]?.baja) r.a = v.a; return r; };
+  // Desde la versión 16: obras sueltas, en cualquier claro del mapa
+  for (const [id, q] of Object.entries(d.solares || {}).slice(0, MAX_SOLARES)) { const m = /^s(\d{1,3})$/.exec(id); if (!m || !d.obras?.[id] || ![q?.x, q?.y].every(v => Number.isFinite(v) && Math.abs(v - Math.floor(v) - 0.25) < 1e-6)) continue; const s = n.solares[id] = fichaSolar(+m[1], num(q.x, 0.25, -30, ANCHO_MAPA), num(q.y, 0.25, -32, ALTO_MAPA), ent(q.ancho, 1, TOPE[0]), ent(q.fondo, 1, TOPE[1])); if (Array.isArray(q.cartel) && q.cartel.length === 2 && q.cartel.every(Number.isFinite)) s.cartel = [...q.cartel]; if (Array.isArray(q.plano) && q.plano.length === 2 && q.plano.every(Number.isInteger)) s.plano = [...q.plano]; n.obras[id] = obraNueva(); }
+  const SOLARES = { ...Object.fromEntries(FIJAS.map(k => [k, PARCELAS[k]])), ...n.solares };
+  for (const [id, P] of Object.entries(SOLARES)) {
     const q = d.obras?.[id], o = n.obras[id]; if (!q) continue; const casilla = k => { const m = /^(\d+),(\d+)$/.exec(k); return m && +m[1] < P.ancho && +m[2] < P.fondo; }, borde = k => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); return m && +m[2] <= P.ancho - (m[1] === 'h') && +m[3] <= P.fondo - (m[1] === 'v'); };
     const planta = (q, o, escalera) => {
       for (const [capa, tipos, vale, ad] of [['suelo', PISOS, casilla, []], ['techo', TEJADOS, casilla, ['techo']], ['muro', MUROS, borde, ['muro']]]) for (const [k, v] of Object.entries(q[capa] || {})) { const r = limpia(v, tipos, vale(k), ad); if (r) o[capa][k] = r; }
@@ -110,7 +115,7 @@ export function revisar(d) {
   // Desde la versión 7: el pueblo que crece
   const w = d.crece; if (w && typeof w === 'object') {
     for (const [k, O] of Object.entries(OBRAS_PUEBLO)) { const h = w.hechas?.[k]; if (Number.isFinite(h)) n.crece.hechas[k] = ent(h, 0, 1e6); else if (w.dado?.[k] && typeof w.dado[k] === 'object') { n.crece.dado[k] = {}; for (const [m, q] of Object.entries(O.usa)) if (w.dado[k][m] > 0) n.crece.dado[k][m] = ent(w.dado[k][m], 1, q); } }
-    if (tiene(PARCELAS, w.inquilina?.parcela)) n.crece.inquilina = { parcela: w.inquilina.parcela, dia: ent(w.inquilina.dia, 0, 1e6) }; n.crece.nota = !!w.nota; n.crece.botella = ent(w.botella, 0, 1e6);
+    if (tiene(SOLARES, w.inquilina?.parcela)) n.crece.inquilina = { parcela: w.inquilina.parcela, dia: ent(w.inquilina.dia, 0, 1e6) }; n.crece.nota = !!w.nota; n.crece.botella = ent(w.botella, 0, 1e6);
   }
   const hecha = k => n.crece.hechas[k] != null, sitio = EDIFICIOS.find(b => b.interior === n.lugar); if (d.lugar === 'cueva' && hecha('cueva')) n.lugar = 'cueva'; else if (sitio?.obra && !hecha(sitio.obra)) n.lugar = null;
   // Desde la versión 8: el calendario y las fiestas
@@ -140,7 +145,7 @@ export function revisar(d) {
     for (const k of Object.keys(RECUERDOS)) { const s = al.sellos?.[k]; if (s) n.album.sellos[k] = { f: n.album.fotos.some(f => f.id === s.f) ? s.f : null, e: ent(s.e, 1, 3) }; } n.album.hitos = HITOS_ALBUM.map(h => h.n).filter(h => Array.isArray(al.hitos) && al.hitos.includes(h));
   }
   // Desde la versión 11: dónde vive cada persona y su tarea. Como mucho dos por casa
-  const jornada = q => (q && typeof q === 'object' ? { dia: dia(q.dia), gasto: num(q.gasto, 0, 0, 2), c: Object.fromEntries(Object.keys(CUENTAS).filter(k => q.c?.[k] > 0).map(k => [k, ent(q.c[k], 1, 1e5)])) } : null), casas = ['casa', ...Object.keys(PARCELAS)], viven = {};
+  const jornada = q => (q && typeof q === 'object' ? { dia: dia(q.dia), gasto: num(q.gasto, 0, 0, 2), c: Object.fromEntries(Object.keys(CUENTAS).filter(k => q.c?.[k] > 0).map(k => [k, ent(q.c[k], 1, 1e5)])) } : null), casas = ['casa', ...Object.keys(SOLARES)], viven = {};
   n.personajes.forEach((p, i) => { const q = d.personajes[i] || {}, quiere = casas.includes(q.casa) && q.casa !== n.crece.inquilina?.parcela ? q.casa : 'casa', casa = [quiere, ...casas].find(c => (viven[c] || 0) < POR_CASA); viven[casa] = (viven[casa] || 0) + 1; Object.assign(p, { casa, tarea: tiene(TAREAS, q.tarea) ? q.tarea : 'libre', hoy: jornada(q.hoy), ayer: jornada(q.ayer) }); }); n.notaGente = !!d.notaGente;
   // Desde la versión 13: las zonas de fuera del pueblo
   const zo = d.zonas; if (zo && typeof zo === 'object') {

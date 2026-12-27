@@ -2,7 +2,7 @@
 import * as T from '../../lib/three.module.min.js';
 import { CASILLA as C } from '../config.js';
 import { EDIFICIOS } from '../datos/mapa.js';
-import { TALA, VETAS, DIAS_ARBOL } from '../datos/construir.js';
+import { PARCELAS, TALA, VETAS, DIAS_ARBOL } from '../datos/construir.js';
 import { juego } from '../nucleo/estado.js';
 import { dar, talento } from '../nucleo/inventario.js';
 import { al, avisar } from '../nucleo/eventos.js';
@@ -17,13 +17,17 @@ import { VETAS_CUEVA } from '../datos/cueva.js';
 import { IX, IY } from './Interior.js';
 import { cromo, saltar } from './Huerta.js';
 import { enCamino, enGranja, enHuerta, enPlaza, parcelaEn } from './zonas.js';
+import { estorba } from '../nucleo/solares.js';
+import { DECORADO } from '../datos/objetos.js';
 import { alcanzables, bloquear, PUEBLO } from './rutas.js';
 
-const RITMO = 0.5, IMPACTO = 0.68, clave = (x, y) => `${Math.round(x)},${Math.round(y)}`, TALABLE = ['roble', 'pino', 'abeto'], M = new T.Matrix4(), M2 = new T.Matrix4(), EJE = new T.Vector3();
+const RITMO = 0.5, IMPACTO = 0.68, clave = (x, y) => `${Math.round(x)},${Math.round(y)}`, TALABLE = ['roble', 'pino', 'abeto'], MATAS = ['cipres', 'frutal', 'arbusto', 'olivo', 'sauce', 'palmera'], M = new T.Matrix4(), M2 = new T.Matrix4(), COPA = { sauce: 1.2, palmera: 0.9, olivo: 1.1, frutal: 1 }, EJE = new T.Vector3();
 export class Recursos {
   constructor(escena) {
     this.e = escena; this.cosas = []; this.tocones = new T.Group(); this.vetas = new T.Group(); escena.fuera.add(this.tocones, this.vetas); this.faena = null;
     for (const c of escena.cosas) if (TALABLE.includes(c.tipo)) { const x = (c.x + 24) * C, y = (c.z + 21) * C; c.clave = clave(x, y); this.cosas.push({ clave: c.clave, tipo: 'arbol', accion: 'faena', verbo: 'Talar', nombre: c.tipo, x, y, zona: [x - 9, y - 12, 18, 12], alto3: 1.5, caja: [x - 14, y - 20, 28, 24, 2.1], alcance: 26, pesa: 9 }); }
+    // Lo que no se tala, pero se quita si se construye encima. Las zarzas que cierran el bosque hondo se quedan: si no, se podría entrar sin abrirlo.
+    this.matas = []; for (const c of escena.cosas) if (MATAS.includes(c.tipo)) { const a = c.x + 24, b = c.z + 21; if (c.tipo === 'arbusto' && a > 58.4 && a < 60.8) continue; c.clave = `m${clave(a * C, b * C)}`; this.matas.push({ clave: c.clave, tipo: 'mata', nombre: c.tipo, x: a * C, y: b * C }); }
     this.sembrarVetas(); this.sembrarZonas(); this.sembrarComarca(); al('dia', () => { this.pendiente = true; });
   }
   /** Sitios fijos para las rocas: siempre los mismos, lejos de caminos y edificios. */
@@ -60,13 +64,29 @@ export class Recursos {
   get usables() { const l = this.e.lugar || null; if (!this.vivas || this.vivasDe !== l) { this.vivasDe = l; this.vivas = this.cosas.filter(o => !o.oculto && (o.lugar || null) === l); } return this.vivas; }
   dias(o) { const d = juego.partida?.recursos[o.clave]; return d == null ? null : juego.partida.dia - d; }
   /** Pone cada cosa como toca hoy: entera, brotando o recogida. */
+  /** Quita de en medio lo que tapa una obra suelta, y lo devuelve a su sitio cuando deja de estorbar. id: solo lo de alrededor de esa obra. */
+  tapar(id) {
+    if (!this.arboles) return; const P = id && PARCELAS[id], cerca = o => !P || o.x > (P.x - 2) * C && o.x < (P.x + P.ancho + 2) * C && o.y > (P.y - 2) * C && o.y < (P.y + P.fondo + 2) * C; let cambia = false;
+    for (const o of [...this.cosas, ...this.matas]) {
+      if (o.lugar || o.tipo === 'corcho' || !cerca(o)) continue; const tapa = !!juego.partida && estorba(o.x / C, o.y / C, o.tipo === 'arbol' ? 1.2 : COPA[o.nombre] ?? 0.6); if (tapa === !!o.tapado) continue; o.tapado = tapa; cambia = true;
+      if (o.tipo === 'arbol' || o.tipo === 'mata') { this.bloquearTronco(o, tapa ? 0 : 1); if (o.tipo === 'mata') this.situar(o, tapa ? 0 : 1); } else if (tapa) this.choque(o, 0);
+    }
+    if (cambia) this.pendiente = true; this.encoger(); return cambia;
+  }
+  /** Mientras se construye por libre, los árboles de alrededor se ven pequeños para que no tapen. Al acabar, pintar() los deja como estaban. */
+  encoger() {
+    const id = this.e.obras?.modo?.replace('+', ''), P = id && PARCELAS[id]; if (!P?.libre || !this.arboles) return;
+    for (const o of [...this.cosas, ...this.matas]) if ((o.tipo === 'arbol' && !o.oculto || o.tipo === 'mata' && o.nombre !== 'arbusto') && !o.tapado && !o.lugar && o.x > (P.x - 3) * C && o.x < (P.x + P.ancho + 3) * C && o.y > (P.y - 1) * C && o.y < (P.y + P.fondo + 6) * C) this.situar(o, 0.3);
+  }
+  bloquearTronco(o, v) { const [w, h] = DECORADO[o.nombre].choque; if (w) bloquear(o.x - w / 2, o.y - h, w, h, v, PUEBLO); }
   pintar() {
-    this.pendiente = false; this.vivas = null; this.tocones.clear(); this.vetas.clear(); this.e.cueva.vetas.clear(); this.arboles = this.e.modelos[1].userData.arboles; this.geoT ??= tocon().geometria(); const p = juego.partida, e = this.e.estacion; this.geoV = {};
+    this.pendiente = false; this.vivas = null; this.tocones.clear(); this.vetas.clear(); this.e.cueva.vetas.clear(); this.arboles = this.e.modelos[1].userData.arboles; this.geoT ??= tocon().geometria(); const p = juego.partida, e = this.e.estacion; this.geoV = {}; this.tapar(); this.pendiente = false; for (const o of this.matas) this.situar(o, o.tapado ? 0 : 1);
     for (const o of this.cosas) {
-      const d = this.dias(o), vuelve = o.tipo === 'arbol' ? DIAS_ARBOL.entero : VETAS[o.tipo].dias; if (d != null && d >= vuelve) delete p.recursos[o.clave]; const falta = d != null && d < vuelve; o.oculto = falta;
+      const d = this.dias(o), vuelve = o.tipo === 'arbol' ? DIAS_ARBOL.entero : VETAS[o.tipo].dias; if (d != null && d >= vuelve) delete p.recursos[o.clave]; const falta = d != null && d < vuelve; o.oculto = falta || !!o.tapado; if (o.tapado) { if (o.tipo === 'arbol') this.situar(o, 0); else this.choque(o, 0); continue; }
       if (o.tipo === 'arbol') { this.situar(o, !falta ? 1 : d >= DIAS_ARBOL.brote ? 0.38 : 0); if (falta && d < DIAS_ARBOL.brote) this.ponerTocon(o); }
       else { this.choque(o, falta && !VETAS[o.tipo].fijo ? 0 : 1); if (!falta) { const k = o.tipo + o.n % 3, m = new T.Mesh(this.geoV[k] ??= veta(o.tipo, o.n % 3, e).geometria(), MAT_VETA); m.position.set(X3(o.x), o.lugar ? 0 : altura(X3(o.x), Z3(o.y)) - 0.02, Z3(o.y) - (o.tipo === 'corcho' ? 0 : 0.1)); m.rotation.y = (o.giro - 3.14) * 0.25; m.scale.setScalar(1.1); m.castShadow = m.receiveShadow = true; (o.lugar ? this.e.cueva.vetas : this.vetas).add(m); o.m = m; } }
     }
+    this.encoger();
   }
   ponerTocon(o) { const m = new T.Mesh(this.geoT, MAT_VETA); m.position.set(X3(o.x), 0, Z3(o.y)); m.castShadow = m.receiveShadow = true; this.tocones.add(m); }
   situar(o, s, giro = 0, ax = 1, az = 0) {

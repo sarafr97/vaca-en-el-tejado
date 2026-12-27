@@ -56,6 +56,8 @@ export const PARCELAS = {
   sierra: { nombre: 'Parcela de la sierra', obra: 'sierra', x: 90.25, y: 28.75, ancho: 7, fondo: 6, cartel: [98.4, 34] },
   dehesa: { nombre: 'Parcela de la dehesa', obra: 'dehesa', x: 96.25, y: -18.75, ancho: 12, fondo: 9, cartel: [102.2, -8.4] },
 };
+/** Las de cuerda, que están siempre. Las demás son obras sueltas de cada partida: las añade y las quita nucleo/solares.js. */
+export const FIJAS = Object.keys(PARCELAS);
 export const ALTO_MURO = 2.2, PENDIENTE = 0.72;
 
 // ---------- Piezas ----------
@@ -71,10 +73,11 @@ export const MUROS = {
   cana: { nombre: 'Caña', usa: { cana: 4, madera: 1 }, color: '#dcc182' }, pizarra: { nombre: 'Pizarra', usa: { pizarra: 4 }, color: '#8b8aa0' }, marmol: { nombre: 'Mármol', usa: { marmol: 4 }, color: '#f3ece6' }, vidrio: { nombre: 'Cristalera', usa: { cristal: 2, tablon: 1 }, color: '#fffaf0', vidriada: true },
   valla: { nombre: 'Valla', usa: { madera: 2 }, color: '#f3e4cc', baja: true }, murete: { nombre: 'Murete', usa: { piedra: 2 }, color: '#d6cac0', baja: true }, seto: { nombre: 'Seto', usa: { rama: 3 }, color: '#86b57f', baja: true }, verja: { nombre: 'Verja', usa: { hierro: 1 }, color: '#6d6480', baja: true },
 };
-/** paso: se puede cruzar. ventana: admite adornos de ventana. */
+/** paso: se puede cruzar. ventana: admite adornos de ventana. baja: va en vallas, muretes, setos y verjas, y solo en ellos. */
 export const HUECOS = {
   puerta: { nombre: 'Puerta', usa: { madera: 4, hierro: 1 }, color: '#6fae9e', paso: true }, ventana: { nombre: 'Ventana', usa: { madera: 2, cuarzo: 1 }, color: '#8cc3b4', ventana: true }, arco: { nombre: 'Arco', usa: { piedra: 3 }, color: '#ddd0c4', paso: true },
   acristalada: { nombre: 'Puerta acristalada', usa: { tablon: 2, cristal: 1, hierro: 1 }, color: '#8fb6d6', paso: true }, ventanal: { nombre: 'Ventanal', usa: { tablon: 1, cristal: 2 }, color: '#fffaf0', ventana: true },
+  cancela: { nombre: 'Portón de valla', usa: { madera: 2, hierro: 1 }, color: '#b98660', paso: true, baja: true },
   ojo: { nombre: 'Ojo de buey', usa: { cristal: 1, hierro: 1 }, color: '#8fb6d6', ventana: true }, vidriera: { nombre: 'Vidriera', usa: { cristal: 1, amatista: 1, hierro: 1 }, color: '#8a7fb0', ventana: true },
 };
 export const TEJADOS = {
