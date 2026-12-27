@@ -29,7 +29,7 @@ export class Pueblo {
   pintar() {
     this.sucio = false; const e = this.e.estacion, r = azarCon(19), o = new Obra(), luz = new Obra(), carteles = new Obra(); this.haces?.userData.suelta(); soltar(this.g); this.g = new T.Group(); this.e.fuera.add(this.g); this.luces = [];
     lindeDunas(o); pasoPlaya(o, luz, levantada('playa'), e, r); pasoBosque(o, luz, levantada('bosque'), e, r); bocaCueva(o, luz, levantada('cueva'), e, r); faro(o, luz, X3(FARO.x * C), Z3(FARO.y * C), levantada('faro'), e, r);
-    for (const [id, c] of Object.entries(this.carteles)) { c.oculto = !disponible(id); if (juego.partida && !c.oculto) cartelObra(carteles, X3(c.x), Z3(c.y) - 0.1); bloquear(c.x - 14, c.y - 8, 28, 8, juego.partida && !c.oculto ? 1 : 0, PUEBLO); }
+    for (const [id, c] of Object.entries(this.carteles)) { c.oculto = !disponible(id); const cartel = juego.partida && !c.oculto && !EDIFICIOS.some(b => b.obra === id && b.tipo === 'casa'); if (cartel) cartelObra(carteles, X3(c.x), Z3(c.y) - 0.1); bloquear(c.x - 14, c.y - 8, 28, 8, cartel ? 1 : 0, PUEBLO); } // los solares de casas solo llevan cuerda: se usan igual, sin cartel
     for (const [id, [x, y, w, h]] of Object.entries(PASOS)) bloquear(x * C, y * C, w * C, h * C, levantada(id) ? 0 : 1, PUEBLO);
     for (const b of EDIFICIOS) if (b.obra) {
       const hecha = levantada(b.obra), i = this.e.exteriores?.find(q => q.id === b.id) || this.e.interactivos.find(q => q.id === b.id); i.oculto = !hecha; bloquear((b.x - b.ancho / 2) * C, (b.y - b.fondo) * C, b.ancho * C, b.fondo * C, hecha ? 1 : 0, PUEBLO);
