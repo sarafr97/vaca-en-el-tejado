@@ -16,7 +16,7 @@ import { abrirVentana, aviso } from './ventana.js';
 import { ICONOS } from './iconos.js';
 
 const dinero = n => el('span', { class: 'precio' }, el('span', { svg: ICONOS.moneda }), n.toLocaleString('es-ES'));
-const orden = { plato: 0, bollo: 0.5, cosecha: 1, especial: 0.9, granja: 1.5, tejido: 1.6, silvestre: 1.7, pez: 1.8, material: 1.9, rareza: 1.95, semilla: 2, despensa: 3 };
+const orden = { plato: 0, bollo: 0.5, cosecha: 1, especial: 0.9, granja: 1.5, tejido: 1.6, silvestre: 1.7, pez: 1.8, articulo: 1.85, material: 1.9, rareza: 1.95, semilla: 2, despensa: 3 };
 const mochila = () => Object.keys(juego.partida.inventario).filter(ficha).sort((a, b) => orden[ficha(a).tipo] - orden[ficha(b).tipo] || a.localeCompare(b));
 const temporada = c => c.estaciones.map(e => ESTACIONES.find(x => x.id === e).nombre.toLowerCase()).join(' y ').replace('y invierno', 'e invierno');
 const veces = (n, t) => `${n} ${n === 1 ? t : t + 's'}`;

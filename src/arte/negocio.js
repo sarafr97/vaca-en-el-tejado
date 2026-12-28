@@ -1,6 +1,7 @@
 // Dibujos del negocio: productos (origen en el centro, 56x56) y su fondo, recipientes y útiles vistos de cerca (860x440).
 import { elipse, caja, forma, trazo, vol, bola, banda, TAU } from './lienzo.js';
 import { oscurecer, aclarar, mezclar, azarCon } from '../nucleo/util.js';
+import { DIB_OFICIOS } from './oficios.js';
 
 const en = (c, x, y, g, e, f) => { c.save(); c.translate(x, y); c.rotate(g); c.scale(e, e); f(c); c.restore(); };
 const luz = (c, a, ancho, fn) => { c.globalAlpha *= a; trazo(c, '#fff', ancho, fn); c.globalAlpha = 1; };
@@ -52,6 +53,7 @@ export const adornoNegocio = (c, id, x, y, e = 1, g = 0, i = 0) => en(c, x, y, g
 
 /** Dibujos de productos y mejoras. Se piden como 'neg:<id>'. */
 export const DIB_NEGOCIO = {
+  ...DIB_OFICIOS,
   cafe: c => { plato(c); vaso(c, '#b98360', { techo: '#c9986f' }); en(c, 0, -7, 0, 0.62, c => { c.scale(1, 0.42); forma(c, '#fff6e6', c => { c.moveTo(0, 9); c.bezierCurveTo(-17, -2, -9, -13, 0, -5); c.bezierCurveTo(9, -13, 17, -2, 0, 9); }); }); [-6, 3].forEach((x, i) => { c.globalAlpha = 0.6; trazo(c, '#fff', 1.8, c => { c.moveTo(x, -14); c.bezierCurveTo(x - 5, -18, x + 6, -21, x + i, -26); }); }); c.globalAlpha = 1; },
   te: c => { plato(c); vaso(c, '#e0963f'); en(c, 9, -12, 0.3, 0.62, ADORNO.limon); en(c, -6, -9, -0.3, 0.6, ADORNO.menta); },
   zumo: c => { trazo(c, '#ee7d8c', 2.6, c => { c.moveTo(3, 8); c.lineTo(9, -25); c.lineTo(15, -27); }); vaso(c, '#ffb03f', { taza: false, alto: 38, ancho: 14 }); en(c, -12, -17, 0, 0.72, c => { bola(c, 0, 0, 13, 13, '#ff9f3f'); elipse(c, 0, 0, 11, 11, '#fff0cc'); for (let i = 0; i < 8; i++) en(c, 0, 0, i * TAU / 8, 1, c => forma(c, '#ffb655', c => { c.moveTo(0, -1.4); c.lineTo(3.4, -9.4); c.quadraticCurveTo(0, -11, -3.4, -9.4); })); }); },
@@ -94,7 +96,10 @@ export function paisajePostal(c) {
 }
 
 // ---------- Vista de cerca ----------
-const PAREDES = { cafeteria: ['#f7d3bf', '#fff1e2', '#c98b73'], floristeria: ['#cfe3cf', '#f2f8ea', '#8fb58a'], tienda: ['#d9d3ea', '#f6f2fb', '#9a8fbf'] };
+const PAREDES = { cafeteria: ['#f7d3bf', '#fff1e2', '#c98b73'], floristeria: ['#cfe3cf', '#f2f8ea', '#8fb58a'], tienda: ['#d9d3ea', '#f6f2fb', '#9a8fbf'],
+  heladeria: ['#cfeae6', '#f3fcfa', '#e58fa0'], pasteleria: ['#f9d5dc', '#fff3f3', '#b98a69'], libreria: ['#d9c7ae', '#f7ecda', '#7d5a4a'], jugueteria: ['#fbe3a8', '#fff8e2', '#6f9fc4'], alfareria: ['#ecc9ae', '#fbeadb', '#a9694a'], perfumeria: ['#e6d5ee', '#faf3fc', '#a583bd'] };
+// Lo que se ve en las baldas de cada oficio
+const BALDAS = { heladeria: ['tarrina', 'cucurucho', 'copa', 'granizado', 'cucurucho'], pasteleria: ['magdalena', 'tarta', 'corazones', 'tartaleta', 'magdalena'], libreria: ['cuaderno', 'libro', 'cuento', 'marcapaginas', 'libro'], jugueteria: ['peluche', 'peonza', 'sorpresas', 'peonza', 'peluche'], alfareria: ['jarron', 'tazabarro', 'vajilla', 'tazabarro', 'jarron'], perfumeria: ['colonia', 'sales', 'saquito', 'perfume', 'colonia'] };
 /** Fondo del mostrador: pared, escaparate con la calle y baldas con género. Se guarda ya pintado. */
 export function pintarFondoNegocio(c, tipo, est, noche, W, H) {
   const [p, cl, o] = PAREDES[tipo], a = azarCon(21); banda(c, [cl, p], 0, 0, 0, 170, c => c.rect(0, 0, W, 180)); for (let x = 0; x < W; x += 43) { caja(c, x, 0, 2, 180, 0, oscurecer(p, 0.1)); caja(c, x + 2, 0, 1.4, 180, 0, aclarar(p, 0.6)); }
@@ -105,7 +110,7 @@ export function pintarFondoNegocio(c, tipo, est, noche, W, H) {
   // Dos baldas a cada lado
   for (const x0 of [14, 590]) for (const y of [70, 138]) { c.globalAlpha = 0.18; caja(c, x0 + 4, y + 10, 256, 9, 4, '#5a3350'); c.globalAlpha = 1; for (let i = 0; i < 5; i++) { const x = x0 + 28 + i * 50, n = Math.floor(a() * 5); if (tipo === 'cafeteria') { const k = ['#f08f7c', '#8fc1dd', '#ffdf98', '#a9d6bd', '#fffaf2'][n]; if (i % 2) { banda(c, [aclarar(k, 0.3), k, oscurecer(k, 0.2)], x - 14, 0, x + 14, 0, c => c.roundRect(x - 14, y - 36, 28, 36, 6)); caja(c, x - 15, y - 42, 30, 8, 3, '#b98a69'); caja(c, x - 9, y - 25, 18, 14, 3, '#fffaf2'); } else [0, 1].forEach(f => { trazo(c, oscurecer(k, 0.1), 3.4, c => c.arc(x + 14, y - 9 - f * 15, 5, -1.4, 1.4)); banda(c, [aclarar(k, 0.4), oscurecer(k, 0.14)], x - 13, 0, x + 13, 0, c => c.roundRect(x - 13, y - 16 - f * 15, 26, 15, [2, 2, 8, 8])); }); }
     else if (tipo === 'floristeria') en(c, x, y - 11, 0, 0.8, c => { if (i % 2) { c.translate(0, -12); DIB_NEGOCIO.maceta(c); } else { ramoDe(c, [n, (n + 2) % 5, n, (n + 1) % 5], 0.82, { tallo: 5 }); banda(c, ['#dcebf2', '#fff', '#9cc4d6'], -11, 0, 11, 0, c => c.roundRect(-11, -9, 22, 23, 6)); } });
-    else en(c, x, y - 21, 0, 0.8, DIB_NEGOCIO[['vela', 'jabon', 'cesta', 'postal', 'vela'][(i + (y > 100 ? 2 : 0) + (x0 > 99)) % 5]]); }
+    else en(c, x, y - 21, 0, 0.8, DIB_NEGOCIO[(BALDAS[tipo] || ['vela', 'jabon', 'cesta', 'postal', 'vela'])[(i + (y > 100 ? 2 : 0) + (x0 > 99)) % 5]]); }
     banda(c, ['#e6bd8d', '#b98457'], 0, y, 0, y + 12, c => c.roundRect(x0, y, 256, 11, 4)); }
   // Mostrador
   banda(c, ['#c98f5e', '#eac193', '#ddab77', '#c58b59'], 0, 170, 0, H, c => c.rect(0, 170, W, H)); caja(c, 0, 170, W, 8, 0, '#a86f46'); caja(c, 0, 178, W, 3, 0, '#f6d7ae');
@@ -113,7 +118,7 @@ export function pintarFondoNegocio(c, tipo, est, noche, W, H) {
   const g = c.createRadialGradient(W / 2, 260, 150, W / 2, 250, 560); g.addColorStop(0, 'rgba(255,240,205,.32)'); g.addColorStop(0.5, 'rgba(255,240,205,0)'); g.addColorStop(1, noche ? 'rgba(66,44,96,.42)' : 'rgba(110,62,80,.24)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
 // Recipientes de cristal grandes: [medio ancho arriba, medio ancho abajo, alto]
-export const CRISTAL = { taza: [104, 74, 158], vaso: [72, 58, 220], tarro: [92, 92, 168] };
+export const CRISTAL = { taza: [104, 74, 158], vaso: [72, 58, 220], tarro: [92, 92, 168], frasco: [66, 88, 150] };
 /** Recipiente centrado en x con la base en y; v: 0 a 1. Devuelve la altura del líquido. */
 export function cristal(c, tipo, x, y, v, k, { onda = 0, t = 0, marca = null, margen = 0.05, espuma = false } = {}) {
   const [a, b, h] = CRISTAL[tipo], en = q => b + (a - b) * q, borde = (q, m = 0) => en(q) - m, sup = y - 10 - (h - 24) * v;

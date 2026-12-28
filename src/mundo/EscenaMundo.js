@@ -9,7 +9,7 @@ import { siguiente } from '../nucleo/huerta.js';
 import { limitar, azarCon, elegir } from '../nucleo/util.js';
 import { DECORADO } from '../datos/objetos.js';
 import * as M from '../datos/mapa.js';
-import { nombreLocal } from '../nucleo/negocio.js';
+import { esLocal, LOCALES, nombreLocal } from '../nucleo/negocio.js';
 import { U, X3, Z3, aX, aY, soltar } from '../tres/obra.js';
 import { crearTerreno, pisada } from '../tres/terreno.js';
 import { crearNaturaleza } from '../tres/naturaleza.js';
@@ -21,7 +21,7 @@ import { Persona } from '../tres/gente.js';
 import { Motor } from './Motor.js';
 import { Camara, ZOOM } from './Camara.js';
 import { Luz } from './Luz.js';
-import { enRio, enPlaza, enCamino, enGranja, enHuerta, enCaminoPueblo, enSolarPueblo, parcelaEn, RIO_PUNTOS } from './zonas.js';
+import { enRio, enPlaza, enCalle, enCamino, enCaminoViejo, enGranja, enHuerta, enCaminoPueblo, enSolarPueblo, parcelaEn, RIO_PUNTOS } from './zonas.js';
 import { PRISA_EMPEDRADO } from '../datos/pueblo.js';
 import { AGUA, ALTA, bloquear, libre, cercaLibre, buscarRuta, usarRejilla, conRejilla, PUEBLO } from './rutas.js';
 import { ARBOLES_ZONA, BOSQUES_ZONA, ISLOTE, LAVANDA, PRISA_AGUA, medidaIsla, medidaLago, MUELLES, PARQUE, sueloZona, TRIGAL } from '../datos/zonas.js';
@@ -47,6 +47,7 @@ import { Sucesos } from './Sucesos.js';
 import { Fauna } from './Fauna.js';
 import { Fotos } from './Fotos.js';
 import { Equipo } from './Equipo.js';
+import { Comercios } from './Comercios.js';
 import { porAbrir } from '../nucleo/correo.js';
 import { fiestaHoy } from '../nucleo/fiestas.js';
 import { aspectoCasa, escaleraDe, sube, tramo } from '../nucleo/casa.js';
@@ -65,17 +66,17 @@ export const estiloDe = b => ({ ...b.estilo, ...juego.partida?.fachadas[b.id], .
 
 export class EscenaMundo {
   constructor(padre, estacion) {
-    this.teclas = new Set(); this.interactivos = []; this.cosas = []; this.ruta = []; this.alLlegar = null; this.tiempo = 0; this.foco = null; this.lugar = null; this.panel = 0; this.efectos = []; this.oyentes = {};
+    this.teclas = new Set(); this.interactivos = []; this.cosas = []; this.ruta = []; this.alLlegar = null; this.tiempo = 0; this.foco = null; this.lugar = null; this.panel = 0; this.efectos = []; this.oyentes = {}; this.rotulos = {};
     this.events = { on: (n, f) => (this.oyentes[n] ??= []).push(f) };
     this.motor = new Motor(padre); this.lienzo = this.motor.lienzo; const e = this.motor.escena; this.aire = crearAire(e, this.motor.quieto); this.luz = new Luz(this.motor, this.aire); this.cam = new Camara(this.motor);
     this.fuera = new T.Group(); this.dentro = new T.Group(); this.gente = new T.Group(); this.senales = new T.Group(); e.add(this.fuera, this.dentro, this.gente, this.senales);
     this.montarPueblo(); this.obras = new Obras(this); this.pueblo = new Pueblo(this); this.montarBosque(); this.zonas = new Zonas(this); this.sembrarZonas(); this.barca = new Barca(this); this.estacion = estacion; this.cueva = new Cueva(this); this.recursos = new Recursos(this); this.construir();
     this.jug = { x: M.LLEGADA.x * C, y: M.LLEGADA.y * C, dir: 'abajo', ang: 0, andando: false }; this.pos = { x: 0, z: 0 };
     this.huerta = new Huerta(this); this.interactivos.push(...this.huerta.parcelas); this.exteriores = this.interactivos; this.tiempoQueHace = new Tiempo(this); this.fiestas = new Fiestas(this);
-    this.campo = new Campo(this); this.vecinos = new Vecinos(this); this.animales = new Animales(this); this.gatos = new Gatos(this); this.sala = new Interior(this); this.clientes = new Clientes(this); this.ambiente = new Ambiente(this); this.sucesos = new Sucesos(this); this.fauna = new Fauna(this); this.equipo = new Equipo(this); this.fotos = new Fotos(this);
+    this.campo = new Campo(this); this.vecinos = new Vecinos(this); this.animales = new Animales(this); this.gatos = new Gatos(this); this.sala = new Interior(this); this.clientes = new Clientes(this); this.ambiente = new Ambiente(this); this.sucesos = new Sucesos(this); this.fauna = new Fauna(this); this.equipo = new Equipo(this); this.fotos = new Fotos(this); this.comercios = new Comercios(this);
     this.montarSenales(); this.montarControles();
     this.motor.alCambiar = n => { this.luz.calidad(n); this.hierba(); }; this.motor.poner(pantalla.movil ? 1 : 2);
-    const rotular = () => { this.exteriores.find(i => i.id === 'local').nombre = nombreLocal(); this.rotular(); }; al('negocio', rotular); al('tutorial', rotular);
+    const rotular = () => { for (const id of LOCALES) this.exteriores.find(i => i.id === id).nombre = nombreLocal(id); this.rotular(); }; al('negocio', rotular); al('tutorial', rotular);
     al('dia', () => { this.pintarFiesta(); if (!this.lugar) this.gatos.colocar(); }); for (const q of ['correo', 'dia']) al(q, () => this.mirarBuzon()); al('riegaLluvia', () => this.huerta.pintar()); al('apariencia', () => this.vestir());
   }
 
@@ -112,7 +113,7 @@ export class EscenaMundo {
   }
   montarBosque() {
     const azar = azarCon(77), puestos = [];
-    const estorba = (x, y) => enRio(x, y, 44) || enCamino(x, y, 26) || enPlaza(x, y, 30) || enHuerta(x, y, 30) || enGranja(x, y, 26) || parcelaEn(x, y, 46)
+    const estorba = (x, y) => enRio(x, y, 44) || enCaminoViejo(x, y, 26) || enPlaza(x, y, 30) || enHuerta(x, y, 30) || enGranja(x, y, 26) || parcelaEn(x, y, 46)
       || M.CLAROS.some(([a, b, r]) => Math.hypot(a * C - x, b * C - y) < r * C) || Math.abs(x - M.PUENTE.x * C) < 150 && Math.abs(y - M.PUENTE.y * C) < 90
       || this.interactivos.some(i => Math.hypot(i.x - x, i.y - y) < 60) || enSolarPueblo(x, y, 34) || Math.abs(x / C - PARQUE.x) < PARQUE.ancho / 2 + 1 && y > 40 * C && y < 44 * C || x > 56 * C && [1.4, 2.8].some(q => enCamino(x, y - q * C, 20)) || y > 44 * C && y > (M.orilla(x / C) - 4) * C || puestos.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.4) < 48);
     const junto = (x, y) => Math.abs(x - 9 * C) < 5.7 * C && y > 11.8 * C && y < 18 * C; // sitio para que tu casa crezca
@@ -120,7 +121,7 @@ export class EscenaMundo {
     const COPA = { roble: 1.5, pino: 1.6, abeto: 1.2, arbusto: 0.75 }, roza = (tipo, x, y) => M.EDIFICIOS.some(b => Math.abs(x / C - b.x) < b.ancho / 2 + 0.35 + COPA[tipo] && y / C < b.y + 0.36 + COPA[tipo] && y / C > b.y - b.fondo - 0.36 - COPA[tipo]); // la copa no se mete en el tejado
     for (const b of M.BOSQUES) for (let i = 0; i < b.ancho * b.alto * b.densidad * 3; i++) {
       const x = (b.x + azar() * b.ancho) * C, y = (b.y + azar() * b.alto) * C, tipo = elegir(b.tipos, azar); azar();
-      if (!estorba(x, y)) { puestos.push([x, y]); if (!junto(x, y) && !roza(tipo, x, y) && (tipo === 'arbusto' || !tapa(x, y))) this.colocar(tipo, x, y); }
+      if (!estorba(x, y)) { puestos.push([x, y]); if (!junto(x, y) && !enCalle(x, y, 26) && !roza(tipo, x, y) && (tipo === 'arbusto' || !tapa(x, y))) this.colocar(tipo, x, y); }
     }
   }
 
@@ -131,7 +132,7 @@ export class EscenaMundo {
     for (const b of BOSQUES_ZONA) for (let i = 0; i < b.ancho * b.alto * b.densidad * 2.4; i++) {
       const x = b.x + azar() * b.ancho, y = b.y + azar() * b.alto, tipo = elegir(b.tipos, azar);
       if (cerca(x, y, 1.6) || enRio(x * C, y * C, 40) || y < 0 && medidaLago(x, y) < 1.14 || en(x, y, LAVANDA, 0.8) || en(x, y, TRIGAL, 0.8) || [0, 1.5, 3].some(q => enCamino(x * C, (y - q) * C, 24)) || Math.abs(x - 63.6) < 6.6 && y < -21.5
-        || this.interactivos.some(o => Math.abs(o.x / C - x) < 1.9 && y > o.y / C - 1.4 && y < o.y / C + 3.4) || this.zonas.ocupa(x, y, 1)) continue; planta(tipo, x, y);
+        || this.interactivos.some(o => Math.abs(o.x / C - x) < 1.9 && y > o.y / C - 1.4 && y < o.y / C + 3.4) || this.zonas.ocupa(x, y, 1)) continue; if (x > -21 && x < 1 && y > -1 && y < 7.4) { puestos.push([x, y]); continue; } /* a la entrada de Valdetoldos no se ponen: taparían las tiendas */ planta(tipo, x, y);
     }
   }
 
@@ -145,22 +146,26 @@ export class EscenaMundo {
   /** Suma a las farolas las luces de los edificios, de las casas construidas y de las obras del pueblo. */
   unirLuces() { const o = [...this.obras.luces, ...this.pueblo.luces, ...this.zonas.luces, ...(this.fiestas?.luces || []), ...(this.sucesos?.luces || []), ...M.EDIFICIOS.filter(b => b.id !== 'local' && (!b.obra || levantada(b.obra))).map(b => ({ x: b.x - 24, y: 2.1, z: b.y - 20.2, fuerza: 0.5 }))]; this.luces = [...this.luces.filter(l => !this.lucesObra?.includes(l)), ...o]; this.lucesObra = o; }
   hierba() { const n = this.motor.nivel; this.terreno.userData.hierba.forEach(h => { h.count = Math.round(h.userData.todas * [0.35, 0.7, 1][n]); }); }
-  pintarEdificio(b) {
-    const i = M.EDIFICIOS.indexOf(b); if (this.casas[i]) soltar(this.casas[i]); this.casas[i] = null; if (b.obra && !levantada(b.obra)) return; const g = this.casas[i] = (b.tipo === 'molino' ? crearMolino : crearCasa)(b, estiloDe(b), this.estacion, b.id === 'local' ? this.luz.local : this.luz.casas); this.fuera.add(g);
-    if (b.id === 'local') { this.rotulo = crearRotulo(); g.add(this.rotulo); this.rotular(); } else if (b.estilo.escaparate) { const r = crearRotulo(); g.add(r); r.userData.escribir(b.nombre); }
+  /** Cuánto hay hasta un edificio desde donde mira la cámara. */
+  lejosDe(b) { const f = this.cam.foco; return Math.hypot(b.x - 24 - f.x, b.y - 23 - f.z); }
+  pintarEdificio(b, ya) {
+    const i = M.EDIFICIOS.indexOf(b); if (this.casas[i]) soltar(this.casas[i]); this.casas[i] = null; if (b.obra && !levantada(b.obra)) return;
+    if (b.lejos && !ya && this.lejosDe(b) > 46) return; // se levanta al acercarse (Zonas.repasar)
+    const g = this.casas[i] = (b.tipo === 'molino' ? crearMolino : crearCasa)(b, estiloDe(b), this.estacion, b.id === 'local' ? this.luz.local : this.luz.casas); this.fuera.add(g);
+    if (LOCALES.includes(b.id)) { const r = this.rotulos[b.id] = crearRotulo(); g.add(r); this.rotular(); } else if (b.estilo.escaparate) { const r = crearRotulo(); g.add(r); r.userData.escribir(b.nombre); }
   }
   /** Tras terminar una obra del pueblo: aparece lo nuevo sin rehacer lo demás. */
   estrenar(id) { M.EDIFICIOS.forEach(b => b.obra === id && this.pintarEdificio(b)); this.pueblo.pintar(); this.zonas.choques(); this.zonas.pintar(); this.unirLuces(); this.campo.sembrar(); }
   /** Choques de las habitaciones añadidas a los lados de tu casa. */
   alasCasa() { const b = M.EDIFICIOS.find(q => q.id === 'casa'), a = juego.partida && aspectoCasa(juego.partida.interiores.casa); for (const [l, n] of [[-1, a?.alaI], [1, a?.alaD]]) bloquear((b.x + (l < 0 ? -b.ancho / 2 - ALA.ancho : b.ancho / 2)) * C, (b.y - ALA.atras - ALA.fondo) * C, ALA.ancho * C, ALA.fondo * C, n ? 1 : 0, PUEBLO); this.despegar(); }
-  rotular() { const n = juego.partida ? nombreLocal() : 'Local vacío'; if (this.rotulo && this.rotulo.userData.dice !== n) { this.rotulo.userData.dice = n; this.rotulo.userData.escribir(n); } }
+  rotular() { for (const [id, r] of Object.entries(this.rotulos)) { const n = juego.partida ? nombreLocal(id) : 'Local vacío'; if (r.userData.dice !== n) { r.userData.dice = n; r.userData.escribir(n); } } }
   cambiarEstacion() { const e = juego.partida ? fecha().estacion : this.estacion; if (e === this.estacion) return; this.estacion = e; this.construir(); this.motor.t = this.motor.n = 0; }
 
   // ---------- Entrar y salir de los interiores ----------
   /** Donde se está: una sala con muebles o la cueva. */
   get interior() { return this.lugar === 'cueva' ? this.cueva : this.sala; }
   entrar(id, fundido = true) {
-    this.obras.bajar(); this.barca.dejar(); this.montado = null; this.parar(); this.lugar = juego.partida.lugar = id; this.interior.montar(id); this.vecinos.mostrar(false); this.vecinos.enInterior(id); this.actualizarInterior(); this.verFuera(false);
+    this.obras.bajar(); this.barca.dejar(); this.montado = null; this.parar(); if (esLocal(id)) sesion.local = id; this.lugar = juego.partida.lugar = id; this.interior.montar(id); this.vecinos.mostrar(false); this.vecinos.enInterior(id); this.comercios.entrar(id); this.actualizarInterior(); this.verFuera(false);
     const s = this.interior.salida; [this.jug.x, this.jug.y] = cercaLibre(IX + (s.x + 0.5) * C, IY + s.y * C + 18); this.mirar('arriba'); this.animales.entrar(id); this.equipo.entrar(); this.encuadrar(); if (fundido) this.fundir();
     avisar('lugar', id);
   }
@@ -183,10 +188,10 @@ export class EscenaMundo {
     if (!this.lugar) { this.obras.usarEscalera(i); return; } const it = this.sala, e = escaleraDe(it.casa), arriba = !it.planta; this.trepar(tramo(e).map(([x, y]) => [x + IX / C, y + IY / C]), arriba, 0, () => this.cambiarPlanta(arriba ? 1 : 0));
   }
   /** Vuelve a leer choques y objetos tras mover muebles. */
-  actualizarInterior() { this.interior.preparar(); this.interactivos = [...this.interior.interactivos, ...(this.vecinos.visibles || [])]; usarRejilla(this.interior.rejilla); if (this.jug) [this.jug.x, this.jug.y] = cercaLibre(this.jug.x, this.jug.y); this.equipo?.repasar(); }
+  actualizarInterior() { this.interior.preparar(); this.interactivos = [...this.interior.interactivos, ...(this.vecinos.visibles || []), ...(this.comercios?.dentro || [])]; usarRejilla(this.interior.rejilla); if (this.jug) [this.jug.x, this.jug.y] = cercaLibre(this.jug.x, this.jug.y); this.equipo?.repasar(); }
   salir(fundido = true) {
     const estaba = this.lugar; this.obras.bajar(); this.interior.vaciar(); this.lugar = null; if (juego.partida) juego.partida.lugar = null;
-    this.interactivos = this.exteriores; usarRejilla(PUEBLO); this.vecinos.visibles = null; this.verFuera(true); this.animales.salir(); if (!juego.partida) return;
+    this.interactivos = this.exteriores; usarRejilla(PUEBLO); this.vecinos.visibles = null; this.comercios.salir(); this.verFuera(true); this.animales.salir(); if (!juego.partida) return;
     this.vecinos.colocar(); this.gatos.colocar(); const p = personaje(); [this.jug.x, this.jug.y] = cercaLibre(p.x, p.y); this.parar(); this.mirar('abajo'); this.encuadrar(); this.animales.reunir(); this.equipo.salir();
     if (fundido) this.fundir(); if (estaba) avisar('lugar', null);
   }
@@ -200,7 +205,7 @@ export class EscenaMundo {
   verJugador(v) { if (this.yo) this.yo.g.visible = v; }
   /** Pone en escena al personaje activo de la partida cargada. */
   empezar() {
-    const dentro = juego.partida.lugar, p = personaje(); this.obras.bajar(); this.barca.on = false; this.barca.yo.visible = false; this.montado = null; this.vestir(); if (this.lugar) this.salir(false); else usarRejilla(PUEBLO); this.recursos.pintar(); this.obras.pintarTodo(); this.pueblo.pintar(); this.zonas.choques(); this.zonas.pintar(); this.barca.sembrar(); this.fiestas.pintar(); this.unirLuces(); this.gatos.colocar();
+    sesion.local = 'local'; this.comercios.empezar(); const dentro = juego.partida.lugar, p = personaje(); this.obras.bajar(); this.barca.on = false; this.barca.yo.visible = false; this.montado = null; this.vestir(); if (this.lugar) this.salir(false); else usarRejilla(PUEBLO); this.recursos.pintar(); this.obras.pintarTodo(); this.pueblo.pintar(); this.zonas.choques(); this.zonas.pintar(); this.barca.sembrar(); this.fiestas.pintar(); this.unirLuces(); this.gatos.colocar();
     [p.x, p.y] = cercaLibre(p.x, p.y); Object.assign(this.jug, { x: p.x, y: p.y }); this.mirar(p.dir); this.yo.g.rotation.y = this.jug.ang; this.motor.ajustar(juego.partida.ajustes.graficos);
     this.parar(); this.teclas.clear(); this.cambiarEstacion(); this.encuadrar();
     M.EDIFICIOS.forEach(b => this.pintarEdificio(b)); this.alasCasa(); this.huerta.pintar(); this.campo.sembrar(); this.vecinos.sucio = true; this.vecinos.colocar(); this.animales.empezar(); this.pintarFiesta(); this.equipo.empezar(); this.sucesos.empezar(); this.mirarBuzon();
@@ -264,7 +269,7 @@ export class EscenaMundo {
   /** ¿Se ve transparente este punto por estar entre la cámara y quien juega? (misma cuenta que el material calado) */
   calado(p) { const c = this.motor.camara.position, j = U.jugador.value.clone().sub(c), l = j.length(), d = p.clone().sub(c), t = d.dot(j.divideScalar(l)); return p.y > U.jugador.value.y - 0.72 && t < l - 0.7 + 0.2 * limitar(U.radio.value - 1, 0, 2) && d.addScaledVector(j, -t).length() < 1.15 * U.radio.value; }
   /** Todo lo que se puede usar ahora, contando vecinos y cosas del campo. */
-  usables() { return this.barca.on ? this.barca.usables : this.lugar ? [...this.interactivos, ...this.clientes.esperando, ...this.animales.usables, ...this.equipo.lista, ...this.sucesos.usables, ...(this.lugar === 'cueva' ? this.recursos.usables : [])] : this.obras.arriba ? [...this.obras.usables, ...this.animales.mascotas.filter(o => o.m.sigue && !o.oculto), ...this.equipo.lista.filter(o => (o.p.tarea === 'conmigo' && !o.dentro) || o.planta === this.obras.arriba)] : [...this.interactivos, ...this.vecinos.lista, ...this.equipo.lista, ...this.campo.cosas, ...this.animales.usables, ...this.gatos.lista, ...this.sucesos.usables, ...this.fauna.usables, ...this.obras.usables, ...this.recursos.usables, ...this.zonas.usables]; }
+  usables() { return this.barca.on ? this.barca.usables : this.lugar ? [...this.interactivos, ...this.clientes.esperando, ...this.animales.usables, ...this.equipo.lista, ...this.sucesos.usables, ...(this.lugar === 'cueva' ? this.recursos.usables : [])] : this.obras.arriba ? [...this.obras.usables, ...this.animales.mascotas.filter(o => o.m.sigue && !o.oculto), ...this.equipo.lista.filter(o => (o.p.tarea === 'conmigo' && !o.dentro) || o.planta === this.obras.arriba)] : [...this.interactivos, ...this.vecinos.lista, ...this.equipo.lista, ...this.campo.cosas, ...this.animales.usables, ...this.gatos.lista, ...this.sucesos.usables, ...this.fauna.usables, ...this.obras.usables, ...this.recursos.usables, ...this.zonas.usables, ...this.comercios.calle]; }
   irA(x, y, alLlegar = null, objetivo = null) {
     if (objetivo && this.distancia(objetivo) < (objetivo.dentro ? 1 : K.ALCANCE * 0.6)) { this.parar(); alLlegar(); return; }
     this.montado = null; this.ruta = conRejilla(this.barca.on ? AGUA : this.lugar ? this.interior.rejilla : this.obras.arriba ? ALTA : PUEBLO, () => buscarRuta(this.jug.x, this.jug.y, x, y)); this.alLlegar = alLlegar; this.objetivo = objetivo; this.atasco = 0;
@@ -295,7 +300,7 @@ export class EscenaMundo {
   paso(ms) {
     const dt = ms / 1000; this.tiempo += dt; if (!this.motor.quieto) U.tiempo.value = this.tiempo; this.oyentes.preupdate?.forEach(f => f(this, ms));
     if (!enPausa()) { avanzar(dt); this.enPlanta(() => this.mover(dt)); this.hablaCon = null; } this.recursos.actualizar(dt, enPausa()); this.obras.actualizar(dt); this.pueblo.actualizar(dt); this.zonas.actualizar(dt); this.barca.actualizar(dt); this.fiestas.actualizar(); this.tiempoQueHace.actualizar(dt);
-    if (sesion.jugando) { this.animar(dt); this.vecinos.actualizar(dt); this.equipo.actualizar(dt); this.animales.actualizar(dt); this.gatos.actualizar(dt); this.sucesos.actualizar(dt); this.fauna.actualizar(dt); } this.clientes.actualizar(dt); this.avanzarEfectos(dt); this.camara(dt); this.paisaje(dt); this.iluminar(dt);
+    if (sesion.jugando) { this.animar(dt); this.vecinos.actualizar(dt); this.equipo.actualizar(dt); this.animales.actualizar(dt); this.gatos.actualizar(dt); this.sucesos.actualizar(dt); this.fauna.actualizar(dt); this.comercios.actualizar(dt); } this.clientes.actualizar(dt); this.avanzarEfectos(dt); this.camara(dt); this.paisaje(dt); this.iluminar(dt);
     this.oyentes.postupdate?.forEach(f => f(this, ms));
   }
   mover(dt) {
@@ -345,7 +350,7 @@ export class EscenaMundo {
   objetivoGuia() {
     const s = this.sucesos.objetivo(); if (s) return s; const g = this.guia; if (!g || (g.dentro === 'negocio' && sesion.negocio)) return null; const aqui = this.lugar && (this.vecinos.visibles?.find(o => o.id === g.objetivo) || this.animales.usables.find(o => o.accion === g.dentro)); if (aqui) return aqui;
     if (this.lugar) return (g.dentro && this.interactivos.find(o => o.accion === g.dentro)) || (g.objetivo && g.objetivo !== this.lugar ? this.interactivos[0] : null);
-    const v = this.vecinos.lista.find(o => o.id === g.objetivo); if (v) return v.dentro ? this.exteriores.find(o => o.id === v.V.hogar) : v;
+    const v = this.vecinos.lista.find(o => o.id === g.objetivo); if (v) return v.dentro ? this.exteriores.find(o => o.id === (v.en || v.V.hogar)) : v;
     return g.objetivo && (this.exteriores.find(o => o.id === g.objetivo) || this.animales.cosas.find(o => o.id === g.objetivo && !o.oculto));
   }
 

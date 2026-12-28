@@ -85,7 +85,7 @@ export class Equipo {
       o.ruta = []; o.andando = false; o.cuerpo.alto = 0; o.sentado = o.tumbado = false; o.que = l === 'casa' ? 'sentar' : null;
       if (l === 'casa') { const de = ids => it.piezas.filter(p => ids.includes(p.m.id) && !(p.m.id !== 'cama' && cogidas.has(p))), gusto = H.aficion(o.p), camas = de(['cama']); if (this.duermen ? camas.length && pon(o, camas[Math.min(camas.length - 1, Q.habitantes('casa').indexOf(o.p))], 'dormir') : this.muebleDe(de, gusto).some(p => pon(o, p, gusto))) return; }
       if (sillas[i] && !cogidas.has(sillas[i])) { cogidas.add(sillas[i]); const { m } = sillas[i]; [o.x, o.y] = it.punto(sillas[i]); o.sentado = true; o.ang = ANGULO[LADOS[m.g || 0]]; return; }
-      const mos = l === 'local' && it.piezas.find(p => p.m.id === 'mostrador')?.m; let sitio = null;
+      const mos = N.esLocal(l) && it.piezas.find(p => p.m.id === 'mostrador')?.m; let sitio = null;
       if (mos) { const [w, f] = medidas('mostrador', mos.g), medio = Math.floor(w / 2); for (let c = 0; c < w && !sitio; c++) { const q = centro(mos.x + c, mos.y - 1); if ((c !== medio || !N.tieneMejora('ayudante')) && libre(...q) && !usado.has(q.join())) sitio = q; } for (const c of [-1, w]) { const q = centro(mos.x + c, mos.y); if (!sitio && libre(...q) && !usado.has(q.join())) sitio = q; } }
       if (!sitio) { const { ancho, fondo } = it.tam; for (let n = 0; n < ancho * fondo && !sitio; n++) { const q = centro((n * 3 + 1 + i) % ancho, 1 + Math.floor(n / ancho) % (fondo - 1)); if (libre(...q) && !usado.has(q.join())) sitio = q; } }
       [o.x, o.y] = sitio || cercaLibre(...centro(1, 2)); usado.add([o.x, o.y].join()); o.ang = 0;
@@ -182,7 +182,7 @@ export class Equipo {
   }
   /** Por qué no trabaja, o qué está haciendo, en una frase. */
   estado(p) {
-    const T = TAREAS[p.tarea], o = this.lista.find(o => o.p === p), casa = this.enSuCasa(p); if (casa && (p.tarea === 'libre' || !enJornada())) return casa.hace === 'en casa' ? 'Está en casa' : casa.hace === 'yendo a casa' ? 'Va de camino a casa' : `Está en casa, ${casa.hace}`; if (['libre', 'conmigo'].includes(p.tarea)) return T.hace; if (p.tarea === 'negocio' && !juego.partida.negocio.tipo) return 'Antes tienes que montar tu negocio en el local'; if (p.tarea === 'negocio' && !N.ofrecibles().length) return 'No hay nada en la carta que se pueda preparar';
+    const T = TAREAS[p.tarea], o = this.lista.find(o => o.p === p), casa = this.enSuCasa(p); if (casa && (p.tarea === 'libre' || !enJornada())) return casa.hace === 'en casa' ? 'Está en casa' : casa.hace === 'yendo a casa' ? 'Va de camino a casa' : `Está en casa, ${casa.hace}`; if (['libre', 'conmigo'].includes(p.tarea)) return T.hace; if (p.tarea === 'negocio' && !juego.partida.negocio.tipo) return 'Antes tienes que montar tu negocio en el local'; if (p.tarea === 'negocio' && !N.enLocal('local', N.ofrecibles).length) return 'No hay nada en la carta que se pueda preparar';
     if (!Q.quedaJornada(p)) return 'Por hoy ha terminado'; const f = o && p.tarea !== 'negocio' && enPueblo(() => this.buscar(o)); if (f?.falta) return f.falta; if (p.tarea !== 'negocio' && o && !f) return 'Por ahora está todo hecho'; return enJornada() ? T.hace : `${T.hace}, desde las ocho`;
   }
   soltar(o) { this.levantar(o); if (o.faena?.util || o.faena?.golpes) o.cuerpo.empuna(null); o.cuerpo.golpe = 0; o.faena = null; o.ruta = []; o.lejos = null; }
@@ -193,7 +193,7 @@ export class Equipo {
     enPueblo(() => { for (const o of this.lista) { const t = o.p.tarea; if (t === 'libre' || t === 'conmigo') continue; this.soltar(o); const tope = Q.deHoy(o.p).gasto + queda + 0.001;
       for (let i = 0; i < 90; i++) { if (TAREAS[t].tope && Q.deHoy(o.p).gasto + Q.cansancio(o.p) > tope) break; if (t === 'negocio') { if (!Q.quedaJornada(o.p) || !this.vender(o)) break; continue; } const f = this.buscar(o); if (!f?.hacer) break; enSilencio(() => conManos(o.p, () => f.hacer(true))); } } });
   }
-  vender(o) { const n = this.manos(o, () => N.ventaTranquila()); if (!n) return false; Q.apuntar(o.p, 'venta'); Q.apuntar(o.p, 'monedas', n); Q.cansar(o.p); return true; }
+  vender(o) { const n = this.manos(o, () => N.enLocal('local', N.ventaTranquila)); if (!n) return false; Q.apuntar(o.p, 'venta'); Q.apuntar(o.p, 'monedas', n); Q.cansar(o.p); return true; }
 
   // ---------- Cada instante ----------
   ir(o, x, y) { o.ruta = buscarRuta(o.x, o.y, x, y); const f = o.ruta.at(-1); return !!f && Math.hypot(f[0] - x, f[1] - y) < 26 || dist(o, x, y) < 26; }

@@ -7,13 +7,21 @@ import { sumarAmistad } from './amistad.js';
 import { avisar } from './eventos.js';
 import { elegir } from './util.js';
 
-export const negocio = () => juego.partida.negocio;
+/** Los locales que pueden ser tuyos: el de la plaza y los dos de Valdetoldos, cuando se compran. */
+export const LOCALES = ['local', 'local2', 'local3'];
+export const esLocal = id => LOCALES.includes(id);
+/** ¿Es tuyo ya? */
+export const comprado = id => id === 'local' || !!juego.partida?.negocios[id];
+/** El negocio de un local. Sin decir cuál, el último en el que se ha entrado. */
+export const negocio = (id = sesion.local) => (id === 'local' ? juego.partida.negocio : juego.partida.negocios[id]);
+/** Hace algo como si se estuviera en otro local. */
+export function enLocal(id, f) { const antes = sesion.local; sesion.local = id; try { return f(); } finally { sesion.local = antes; } }
 export const nivelFama = (n = negocio()) => FAMA.findLastIndex(f => n.fama >= f);
 export const tieneMejora = id => negocio().mejoras.includes(id);
 export const hoy = () => { const n = negocio(); if (n.hoy.dia !== juego.partida.dia) n.hoy = { dia: juego.partida.dia, clientes: 0, ventas: 0, propinas: 0, vecinos: [] }; return n.hoy; };
-export const nombreLocal = () => { const n = juego.partida?.negocio; return n?.tipo ? n.nombre || `${TIPOS[n.tipo].rotulo} ${juego.partida.pueblo}` : 'Local vacío'; };
+export const nombreLocal = (id = 'local') => { if (!comprado(id)) return 'Local en venta'; const n = juego.partida && negocio(id); return n?.tipo ? n.nombre || `${TIPOS[n.tipo].rotulo} ${id === 'local' ? juego.partida.pueblo : 'Valdetoldos'}` : 'Local vacío'; };
 /** De 0 a 5: cuántos muebles distintos y adornos hay. Sube las propinas. */
-export function encanto() { const m = juego.partida.interiores.local.muebles, tipos = new Set(m.map(q => q.id)).size, pared = m.filter(q => q.y < 0).length; return Math.min(5, Math.floor((tipos + Math.min(pared, 4) * 0.5) / 2.4)); }
+export function encanto() { const m = juego.partida.interiores[sesion.local].muebles, tipos = new Set(m.map(q => q.id)).size, pared = m.filter(q => q.y < 0).length; return Math.min(5, Math.floor((tipos + Math.min(pared, 4) * 0.5) / 2.4)); }
 
 // ---------- Carta ----------
 export const productos = (tipo = negocio().tipo) => Object.keys(PRODUCTOS).filter(k => PRODUCTOS[k].tipo === tipo);
@@ -49,4 +57,8 @@ export function ventaTranquila() {
   for (const [i, q] of Object.entries(PRODUCTOS[cosa].usa || {})) gastar(i, q); juego.partida.monedas += precio; n.fama++; n.clientes++; h.clientes++; h.ventas += precio; if (nivelFama() > antes) avisar('fama', nivelFama()); return precio;
 }
 export function mejorar(id) { const m = MEJORAS[id]; if (tieneMejora(id) || nivelFama() < (m.nivel || 0) || !pagar(m.precio)) return false; negocio().mejoras.push(id); avisar('negocio'); return true; }
+/** Lo que venden por la mañana, sin ti, tus locales de Valdetoldos con ayudante. No cuenta el día en que abres en persona. */
+export function ventasDeAyudantes() {
+  let n = 0; for (const id of LOCALES.slice(1)) if (comprado(id)) enLocal(id, () => { const q = negocio(); if (!q.tipo || !tieneMejora('ayudante') || q.hoy.dia === juego.partida.dia - 1 && q.hoy.clientes) return; const g = 30 + nivelFama() * 14; juego.partida.monedas += g; n += g; }); return n;
+}
 export const estaAbierto = () => !!sesion.negocio;

@@ -4,6 +4,7 @@ import { G, Obra, aclarar, azarCon, material, mezclar, oscurecer } from './obra.
 import { MUEBLES } from '../datos/muebles.js';
 import { corola } from './terreno.js';
 import { caldero, cofre } from './sucesos.js';
+import { MUEBLES_OFICIOS } from './mueblesOficios.js';
 import { abeto, adornosDe, barril, calabaza, matas, muneco } from './piezasFiesta.js';
 
 export const ALTO = 2.75; // altura de las paredes
@@ -23,6 +24,7 @@ const tela = (k, x, z, n = 9) => (Math.sin(x * n) * Math.sin(z * n) > 0.82 ? acl
 /** Dónde van las fotos en cada mueble: [x, y, ancho, alto, giro]. */
 export const HUECOS_FOTO = { marco: [[0, 0, 0.7, 0.52, 0]], tendedero: [[-0.6, 0.02, 0.4, 0.31, 0.05], [0, -0.05, 0.4, 0.31, -0.04], [0.6, 0.02, 0.4, 0.31, 0.03]] };
 const D = {
+  ...MUEBLES_OFICIOS,
   cama(o, k) {
     const m = '#d3a578'; o.pon(G.caja(1.86, 0.3, 2.86, 0.06), m, { y: 0.24 }, 0.4); patas(o, 1.9, 2.9, 0.14, m, 0.16); cojin(o, '#fffaf2', 0, 0.48, 0, 1.76, 0.28, 2.74);
     o.pon(G.caja(1.84, 0.26, 1.86, 0.12), (x, y, z) => (Math.abs(((x + 5) % 0.46) - 0.23) < 0.02 || Math.abs(((z + 5) % 0.46) - 0.23) < 0.02 ? oscurecer(k, 0.1) : Math.floor((x + 5) / 0.46) % 2 === Math.floor((z + 5) / 0.46) % 2 ? k : aclarar(k, 0.18)), { y: 0.55, z: 0.5 }, 0.12); o.pon(G.caja(1.86, 0.29, 0.34, 0.13), aclarar(k, 0.55), { y: 0.56, z: -0.42 }, 0.1);

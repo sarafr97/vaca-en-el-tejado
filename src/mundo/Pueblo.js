@@ -5,6 +5,7 @@ import { CAMINOS, DECORACION, EDIFICIOS, orilla, PASOS } from '../datos/mapa.js'
 import { CUEVA, FARO, OBRAS_PUEBLO } from '../datos/pueblo.js';
 import { juego } from '../nucleo/estado.js';
 import { al } from '../nucleo/eventos.js';
+import { NOCHES_OBRA } from '../datos/comercios.js';
 import { disponible, levantada, parte } from '../nucleo/pueblo.js';
 import { azarCon, G, material, Obra, soltar, U, X3, Z3 } from '../tres/obra.js';
 import { alRio, pisada, SENDAS } from '../tres/terreno.js';
@@ -32,7 +33,8 @@ export class Pueblo {
     for (const [id, c] of Object.entries(this.carteles)) { c.oculto = !disponible(id); const cartel = juego.partida && !c.oculto && !EDIFICIOS.some(b => b.obra === id && b.tipo === 'casa'); if (cartel) cartelObra(carteles, X3(c.x), Z3(c.y) - 0.1); bloquear(c.x - 14, c.y - 8, 28, 8, cartel ? 1 : 0, PUEBLO); } // los solares de casas solo llevan cuerda: se usan igual, sin cartel
     for (const [id, [x, y, w, h]] of Object.entries(PASOS)) bloquear(x * C, y * C, w * C, h * C, levantada(id) ? 0 : 1, PUEBLO);
     for (const b of EDIFICIOS) if (b.obra) {
-      const hecha = levantada(b.obra), i = this.e.exteriores?.find(q => q.id === b.id) || this.e.interactivos.find(q => q.id === b.id); i.oculto = !hecha; bloquear((b.x - b.ancho / 2) * C, (b.y - b.fondo) * C, b.ancho * C, b.fondo * C, hecha ? 1 : 0, PUEBLO);
+      const lote = b.lote && juego.partida?.comercios.lotes[b.id], hecha = levantada(b.obra), i = this.e.exteriores?.find(q => q.id === b.id) || this.e.interactivos.find(q => q.id === b.id); i.oculto = !hecha; bloquear((b.x - b.ancho / 2) * C, (b.y - b.fondo) * C, b.ancho * C, b.fondo * C, hecha || lote ? 1 : 0, PUEBLO);
+      if (b.lote) { if (lote && !hecha) solar(carteles, b.x - 24, b.y - 21, b.ancho, b.fondo, 0.35 + 0.6 * Math.min(1, (juego.partida.dia - lote.dia) / NOCHES_OBRA), r); continue; }
       if (!hecha && juego.partida && disponible(b.obra)) solar(carteles, b.x - 24, b.y - 21, b.ancho, b.fondo, parte(b.obra), r);
     }
     this.boca.oculto = !levantada('cueva'); const p = juego.partida; this.botella.oculto = !(levantada('playa') && p.dia > p.crece.botella + 2);

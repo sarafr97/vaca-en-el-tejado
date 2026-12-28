@@ -107,7 +107,8 @@ export class Interior {
       if (tipo(m) !== 'suelo') continue; const [w, f] = medidas(m.id, m.g), z = [X, IY + m.y * C, w * C, f * C];
       bloquear(z[0] + 2, z[1] + 1, z[2] - 4, z[3] - 5, 1, R);
       if (d.luz) this.luces.push({ x: X3(X) + w / 2, y: m.id === 'hogar' ? 0.8 : 1.6, z: Z3(IY) + m.y + f / 2 + (m.id === 'hogar' ? 0.5 : 0), fuerza: 0.8 });
-      if (m.id === 'mostrador' && casa.tienda) this.interactivos.push({ accion: 'tiendaVecina', tienda: casa.tienda, verbo: 'Comprar', nombre: '', x: z[0] + z[2] / 2, y: z[1] + z[3], zona: z, alto3: 1.05 });
+      if (m.id === 'mostrador' && casa.tienda) this.interactivos.push({ accion: 'tiendaVecina', tienda: casa.tienda, verbo: casa.verbo || 'Comprar', nombre: '', x: z[0] + z[2] / 2, y: z[1] + z[3], zona: z, alto3: 1.05 });
+      if (casa.usos?.[m.id]) this.interactivos.push({ ...casa.usos[m.id], nombre: '', x: z[0] + z[2] / 2, y: z[1] + z[3], zona: z, alto3: 1.6 });
       if (d.accion && juego.partida.interiores[this.id]) this.interactivos.push({ accion: d.accion, verbo: d.verbo, nombre: '', mueble: m, x: z[0] + z[2] / 2, y: z[1] + z[3], zona: z, alto3: ['espejo', 'escalera'].includes(m.id) ? 1.7 : 1.05 });
     }
     for (const q of this.salas) if (!this.luces.some(l => l.x > X3(IX) + q.x && l.x < X3(IX) + q.x + q.ancho)) this.luces.push({ x: X3(IX) + q.x + q.ancho / 2, y: 2.3, z: Z3(IY) + q.fondo / 2, fuerza: 0.45 }); // un candil por si no hay lámparas

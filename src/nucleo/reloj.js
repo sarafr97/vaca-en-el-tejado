@@ -7,6 +7,7 @@ import { lluviaHoy, tiempoAhora } from './clima.js';
 import { nocheAnimales } from './animales.js';
 import { amaneceSucesos } from './sucesos.js';
 import { repartirCorreo } from './correo.js';
+import { amaneceComercios } from './comercios.js';
 import { avisar } from './eventos.js';
 import { mezclar, mezclaNum } from './util.js';
 
@@ -14,7 +15,7 @@ import { mezclar, mezclaNum } from './util.js';
 function pasarDia(destino = 0) {
   avisar('anochece'); // quien ayuda termina lo que le quedaba
   const antes = fecha().indice, llovio = lluviaHoy(); if (llovio) regarLluvia(); // aunque se duerma antes de que caiga
-  juego.partida.dia++; juego.partida.calendario.salto += destino; pasarNoche(llovio); nocheAnimales(); amaneceSucesos(); repartirCorreo();
+  juego.partida.dia++; juego.partida.calendario.salto += destino; pasarNoche(llovio); nocheAnimales(); amaneceSucesos(); amaneceComercios(); repartirCorreo();
   avisar('dia');
   if (fecha().indice !== antes) avisar('estacion');
 }

@@ -9,6 +9,7 @@ import { tieneMejora } from '../nucleo/negocio.js';
 import { suena } from '../nucleo/sonido.js';
 import { oscurecer, aclarar, limitar, azarCon } from '../nucleo/util.js';
 import { crearPaso, particulas, destellos } from './pasosCocina.js';
+import { helado, PASOS_OFICIOS } from './pasosOficios.js';
 
 const { W, H, CX, cosa, sombra, barra, rotulo } = U, yo = () => personaje().apariencia, en = (c, x, y, g, e, f) => { c.save(); c.translate(x, y); c.rotate(g); c.scale(e, e); f(c); c.restore(); };
 const ancha = () => (tieneMejora('utensilios') ? 1.7 : 1); // los buenos utensilios ensanchan las marcas
@@ -20,6 +21,7 @@ const enMuestra = (x, y, n) => { if (x > 108) return -1; const i = Math.round((y
 const circular = fn => { let a0 = null; return (x, y, cy = 250) => { const dx = x - CX, dy = (y - cy) / 0.6; if (Math.hypot(dx, dy) < 18) { a0 = null; return; } const a = Math.atan2(dy, dx); if (a0 != null) fn(limitar(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)), -0.8, 0.8)); a0 = a; }; };
 
 const PASOS = {
+  ...PASOS_OFICIOS,
   // Molinillo: dar vueltas a la manivela
   moler() {
     let g = 0.4, v = 0, son = 0; const granos = particulas(), da = d => { g += d; v = Math.min(1, v + Math.abs(d) / TAU / 4); if ((son += Math.abs(d)) > 0.9) { son = 0; suena('moler'); granos.salta(CX, 300, '#6d3d28', 2, 60); } if (v >= 1) { p.hecho = true; p.nota = 1; } }, gira = circular(da);
@@ -35,7 +37,7 @@ const PASOS = {
   llenar({ k, de, en: tipo = 'taza', que }) {
     let v = 0, sirve = false, ver = 0, son = 0, nota = 0; const meta = 0.62 + Math.random() * 0.24, m = 0.055 * ancha(), gotas = particulas(), h = CRISTAL[tipo][2];
     const suelta = () => { sirve = false; if (v < meta - m || p.hecho) return; const d = Math.abs(v - meta); nota = d <= m ? 1 : d < m * 2.2 ? 0.7 : 0.45; p.hecho = true; p.nota = nota; };
-    const p = { texto: `Mantén pulsado para servir ${que === 'limonada' ? 'la' : que === 'cera' ? 'la' : 'el'} ${que} y suelta al llegar a la marca`, meta, get v() { return v; }, pulsar() { sirve = true; }, soltar: suelta, tecla(q) { if (q !== 'usar') return; if (sirve) suelta(); else sirve = true; },
+    const p = { texto: `Mantén pulsado para servir ${/a$/.test(que) ? 'la' : 'el'} ${que} y suelta al llegar a la marca`, meta, get v() { return v; }, pulsar() { sirve = true; }, soltar: suelta, tecla(q) { if (q !== 'usar') return; if (sirve) suelta(); else sirve = true; },
       paso(dt) { gotas.paso(dt); ver += ((sirve ? 1 : 0) - ver) * Math.min(1, dt * 9); if (sirve && ver > 0.6) { v = Math.min(1, v + dt * 0.3); if ((son += dt) > 0.17) { son = 0; suena('servir'); } if (v >= 1) { gotas.salta(CX, 392 - h, k, 26, 190); nota = 0.45; p.hecho = true; p.nota = nota; sirve = false; } } },
       dibujar(c, t) {
         sombra(c, CX, 402, 170, 26, 0.4); if (tipo === 'taza') { elipse(c, CX, 402, 158, 26, '#b99fae'); banda(c, ['#fff', '#e9dade'], CX - 150, 0, CX + 150, 0, c => c.ellipse(CX, 396, 158, 26, 0, 0, TAU)); elipse(c, CX, 394, 100, 14, '#e7d8dc'); }
@@ -110,17 +112,17 @@ const PASOS = {
         const k = CINTAS[sel]; sombra(c, CX, 408, 220, 26, 0.36);
         const vuelta = (fr, y, rx, ry) => trazo(c, fr ? k : oscurecer(k, 0.3), 15, c => c.ellipse(CX, y, rx, ry, 0, fr ? 0 : Math.PI, fr ? Math.PI : TAU)), n = Math.ceil(v * 3);
         if (flores) { for (let i = 0; i < 6; i++) trazo(c, i % 2 ? '#5f9a5c' : '#74ad68', 13, c => { c.moveTo(CX + (i - 2.5) * 10, 270); c.lineTo(CX + (i - 2.5) * 30, 404); }); en(c, CX, 262, 0, 3.6, c => ramoDe(c, flores, 1, { papel: '#f7d9b9', tallo: 2 })); for (let i = 0; i < n; i++) vuelta(true, 284 + i * 9, 36, 9); }
-        else cosa(c, `neg:${r.id}0`, CX, 236, 5.6); const y = flores ? 296 : r.id === 'corona' ? 316 : 276; if (v > 0.15) en(c, CX, y, Math.sin(t * 2) * 0.03, 1.2 + v * 2.2, c => lazo(c, k, 1)); if (!p.hecho) { const x = CX + Math.cos(g) * 150, Y = cy + 20 + Math.sin(g) * 66; trazo(c, k, 12, c => { c.moveTo(CX, y); c.quadraticCurveTo((CX + x) / 2, Y + 40, x, Y); }); U.mano(c, x, Y - 40, yo(), 1, 0); } else destellos(c, CX, 230, t);
+        else cosa(c, `neg:${r.id}${DIB_NEGOCIO[`${r.id}1`] ? 1 : 0}`, CX, 236, 5.6); const y = flores ? 296 : r.id === 'corona' ? 316 : 236 + (NUDO[r.id]?.[0] ?? 6) * 5.8; if (v > 0.15) en(c, CX, y, Math.sin(t * 2) * 0.03, 1.2 + v * 2.2, c => lazo(c, k, 1)); if (!p.hecho) { const x = CX + Math.cos(g) * 150, Y = cy + 20 + Math.sin(g) * 66; trazo(c, k, 12, c => { c.moveTo(CX, y); c.quadraticCurveTo((CX + x) / 2, Y + 40, x, Y); }); U.mano(c, x, Y - 40, yo(), 1, 0); } else destellos(c, CX, 230, t);
         muestras(c, CINTAS, sel, (c, x, y, k) => { banda(c, [aclarar(k, 0.35), k, oscurecer(k, 0.25)], x - 17, 0, x + 17, 0, c => c.roundRect(x - 17, y - 13, 34, 26, 5)); [-1, 1].forEach(s => banda(c, ['#efcb9c', '#b98350'], 0, y - 17, 0, y + 17, c => c.roundRect(x + s * 16 - 4, y - 18, 8, 36, 4))); }); barra(c, v);
       } }; return p;
   },
   // Pasar el pincel para que aparezca el dibujo
   pintar(que) {
-    const maceta = que === 'maceta', ancho = maceta ? 420 : 400, alto = maceta ? 320 : 260, x0 = CX - ancho / 2, y0 = maceta ? 92 : 128, dib = pintada => { const l = lienzoNuevo(ancho * 2, alto * 2), c = l.getContext('2d'); c.scale(2, 2); if (maceta) { c.translate(ancho / 2, 62); c.scale(9.6, 9.6); macetaPintada(c, pintada); } else { c.translate(ancho / 2, alto / 2); caja(c, -186, -118, 372, 236, 8, '#fffaf2'); c.beginPath(); c.roundRect(-166, -104, 332, 208, 4); c.clip(); if (pintada) paisajePostal(c); else { caja(c, -166, -104, 332, 208, 4, '#fdf3e4'); c.globalAlpha = 0.35; trazo(c, '#a9826a', 2, c => { c.moveTo(-166, 30); c.bezierCurveTo(-60, -6, 40, 40, 166, 4); [-96, -34, 34, 92].forEach((x, i) => { const y = [14, 20, 8, 22][i]; c.rect(x - 22, y, 44, 38); c.moveTo(x - 29, y + 3); c.lineTo(x, y - 24); c.lineTo(x + 29, y + 3); }); c.moveTo(110, -46); c.arc(84, -46, 26, 0, TAU); }); } } return l; };
+    const pieza = que.startsWith('neg:') && que.slice(4), maceta = que === 'maceta' || !!pieza, ancho = maceta ? 420 : 400, alto = maceta ? 320 : 260, x0 = CX - ancho / 2, y0 = maceta ? 92 : 128, dib = pintada => { const l = lienzoNuevo(ancho * 2, alto * 2), c = l.getContext('2d'); c.scale(2, 2); if (pieza) { c.translate(ancho / 2, alto / 2); c.scale(5.6, 5.6); DIB_NEGOCIO[pintada ? pieza : `${pieza}0`](c); } else if (maceta) { c.translate(ancho / 2, 62); c.scale(9.6, 9.6); macetaPintada(c, pintada); } else { c.translate(ancho / 2, alto / 2); caja(c, -186, -118, 372, 236, 8, '#fffaf2'); c.beginPath(); c.roundRect(-166, -104, 332, 208, 4); c.clip(); if (pintada) paisajePostal(c); else { caja(c, -166, -104, 332, 208, 4, '#fdf3e4'); c.globalAlpha = 0.35; trazo(c, '#a9826a', 2, c => { c.moveTo(-166, 30); c.bezierCurveTo(-60, -6, 40, 40, 166, 4); [-96, -34, 34, 92].forEach((x, i) => { const y = [14, 20, 8, 22][i]; c.rect(x - 22, y, 44, 38); c.moveTo(x - 29, y + 3); c.lineTo(x, y - 24); c.lineTo(x + 29, y + 3); }); c.moveTo(110, -46); c.arc(84, -46, 26, 0, TAU); }); } } return l; };
     const antes = dib(false), despues = dib(true), masc = lienzoNuevo(ancho, alto), m = masc.getContext('2d'), mezcla = lienzoNuevo(ancho * 2, alto * 2), z = mezcla.getContext('2d'), puntos = []; let mx = CX + 230, my = 210, v = 0, ult = null, son = 0;
     for (let y = 0; y < 7; y++) for (let x = 0; x < 9; x++) { const X = maceta ? ancho / 2 + (x - 4) * (34 - y * 1.5) : 42 + x * 39, Y = maceta ? 48 + y * 38 : 30 + y * 33; puntos.push({ x: X, y: Y, v: false }); }
     const pasa = (x, y) => { const X = x - x0, Y = y - y0; m.lineCap = 'round'; m.lineWidth = 78; m.beginPath(); m.moveTo(...(ult || [X, Y])); m.lineTo(X + 0.1, Y); m.stroke(); const [a, b] = ult || [X, Y]; for (const q of puntos) if (!q.v) { const l = Math.hypot(X - a, Y - b) || 1, s = limitar(((q.x - a) * (X - a) + (q.y - b) * (Y - b)) / l / l, 0, 1); if (Math.hypot(q.x - a - (X - a) * s, q.y - b - (Y - b) * s) < 42) { q.v = true; if (son++ % 4 === 0) suena('pincel'); } } ult = [X, Y]; v = puntos.filter(q => q.v).length / puntos.length; if (v > 0.93) { m.fillRect(0, 0, ancho, alto); v = 1; p.hecho = true; p.nota = 1; } };
-    const p = { texto: `Pinta ${maceta ? 'la maceta' : 'la postal'}: mantén pulsado y pasa el pincel por todas partes`, puntos: puntos.map(q => ({ get x() { return q.x + x0; }, get y() { return q.y + y0; }, get v() { return q.v; } })), mover(x, y, pulsado) { mx = x; my = y; if (pulsado) pasa(x, y); else ult = null; }, soltar() { ult = null; }, tecla() { const q = puntos.find(q => !q.v); if (q) { ult = null; mx = q.x + x0; my = q.y + y0; pasa(mx, my); } },
+    const p = { texto: `Pinta ${pieza ? { cuento: 'la portada del cuento', peonza: 'la peonza', tazabarro: 'la taza', jarron: 'el jarrón', vajilla: 'la vajilla' }[pieza] : maceta ? 'la maceta' : 'la postal'}: mantén pulsado y pasa el pincel por todas partes`, puntos: puntos.map(q => ({ get x() { return q.x + x0; }, get y() { return q.y + y0; }, get v() { return q.v; } })), mover(x, y, pulsado) { mx = x; my = y; if (pulsado) pasa(x, y); else ult = null; }, soltar() { ult = null; }, tecla() { const q = puntos.find(q => !q.v); if (q) { ult = null; mx = q.x + x0; my = q.y + y0; pasa(mx, my); } },
       dibujar(c, t) {
         sombra(c, CX, maceta ? 402 : 392, 230, 28, 0.4); c.drawImage(antes, x0, y0, ancho, alto); z.globalCompositeOperation = 'source-over'; z.clearRect(0, 0, ancho * 2, alto * 2); z.drawImage(masc, 0, 0, ancho * 2, alto * 2); z.globalCompositeOperation = 'source-in'; z.drawImage(despues, 0, 0); c.drawImage(mezcla, x0, y0, ancho, alto);
         [['#ee7d8c', 104, 330], ['#ffc93f', 168, 352], ['#7fbcae', 100, 384]].forEach(([k, x, y]) => { sombra(c, x, y + 16, 36, 9, 0.3); banda(c, ['#fff', '#d3bfca'], 0, y - 14, 0, y + 18, c => c.ellipse(x, y + 4, 32, 17, 0, 0, TAU)); elipse(c, x, y, 26, 12, k); elipse(c, x - 8, y - 3, 8, 3, aclarar(k, 0.5)); }); if (p.hecho) destellos(c, CX, 240, t); else { en(c, mx, my, 0.42, 1, c => { banda(c, ['#e6bd8d', '#a9764f'], -7, 0, 7, 0, c => c.roundRect(-6, -150, 12, 112, 6)); banda(c, ['#a9b4c4', '#f7fafc', '#8f9db1'], -10, 0, 10, 0, c => c.roundRect(-10, -48, 20, 26, 4)); forma(c, '#7fbcae', c => { c.moveTo(-10, -23); c.quadraticCurveTo(-17, -2, 0, 14); c.quadraticCurveTo(17, -2, 10, -23); }); }); U.mano(c, mx + 40, my - 96, yo(), 1, 0.42); } barra(c, v);
@@ -172,10 +174,13 @@ function jarra(c, tipo, k) {
     c.globalAlpha = 0.6; trazo(c, '#fff', 8, c => { c.moveTo(118, 78); c.lineTo(114, 158); }); c.globalAlpha = 1;
   }); c.drawImage(l, -152, -4, l.w, l.h);
 }
+/** Altura del lazo en cada pieza, y su tamaño. */
+const NUDO = { marcapaginas: [-18, 0.5], peluche: [2, 0.55], sorpresas: [10, 0.7], colonia: [-10, 0.5], saquito: [-9, 0.56], perfume: [-9, 0.5] };
 /** El producto acabado, con las flores y la cinta que se eligieron. */
 export function acabado(c, r, x, y, e) {
+  if (r.bolas) { helado(c, r.bolas.en, r.bolas.l, x, y - 10, e * 0.24, r.polvo); return true; }
   if (r.ramo) en(c, x, y + 9 * e, 0, 0.84 * e, c => { ramoDe(c, r.ramo, 1, { papel: '#f7c9a9', tallo: 16 }); lazo(c, r.cinta, 0.55); });
-  else if (r.cinta) { cosa(c, `neg:${r.id}0`, x, y, e); const [d, f] = r.id === 'corona' ? [14, 0.62] : [6, 0.72]; en(c, x, y + d * e, 0, f * e, c => lazo(c, r.cinta)); } else return false;
+  else if (r.cinta) { cosa(c, `neg:${r.id}${DIB_NEGOCIO[`${r.id}1`] ? 1 : 0}`, x, y, e); const [d, f] = r.id === 'corona' ? [14, 0.62] : NUDO[r.id] || [6, 0.72]; en(c, x, y + d * e, 0, f * e, c => lazo(c, r.cinta)); } else return false;
   return true;
 }
 /** Crea un paso, del negocio o de la cocina. */

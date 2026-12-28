@@ -78,6 +78,7 @@ export class Fotos {
     if (levantada('vinedo')) lugar('l:vinedo', 'El viñedo', VINAS.x + VINAS.ancho / 2, 44, 3, 0.4, 0.14); if (levantada('sierra')) lugar('l:cantera', 'La cantera', CANTERA.x, CANTERA.y + 2, 3.4, 1.4, 0.14);
     if (levantada('salinas')) { for (const x of [82, 87, 92]) lugar('l:salinas', 'Las salinas', x, 48.4, 2.6, 0.1, 0.1); for (const m of e.zonas.flamencos) pon('a:flamenco', 'Un flamenco', m.position.x, 0.7, m.position.z, 0.5, 3, 0.035); }
     if (levantada('dehesa')) { for (const [x, y] of ALCORNOQUES) lugar('l:dehesa', 'La dehesa', x, y, 1.8, 1.8, 0.16); for (const o of e.zonas.cerdos) bicho('a:cerdo', o.nombre, o, 0.4); }
+    if (levantada('toldos') && e.jug.x < 4 * C && e.jug.y < 6 * C) for (const [x, y] of [[-14.1, -6.6], [-14.1, 0], [-14.1, -14]]) lugar('l:toldos', 'Valdetoldos', x, y, 2.6, 1.3, 0.16);
     juego.partida.huerta.forEach((q, i) => { if (madura(q)) { const s = e.huerta.parcelas[i]; pon('m:cosecha', 'La cosecha', X3(s.x), 0.3, Z3(s.y), 0.35, 1.5, 0.06); } });
     for (const s of e.huerta.parcelas) if (s.raro && s.raro !== 'raro') { const g = s.verde.position, big = s.raro === 'giga'; pon(big ? 'm:gigante' : 'm:mutacion', nombrePieza(juego.partida.huerta[s.parcela]), g.x, big ? 0.9 : 0.45, g.z, big ? 0.9 : 0.4, 5, 0.06); }
     const f = fiestaHoy(); if (f) { const [x, y] = sitios(f).sitio; lugar(`m:${f}`, FIESTAS[f].nombre, x, y, 1.8, 1.5, 0.16, { peso: 2 }); } return l;

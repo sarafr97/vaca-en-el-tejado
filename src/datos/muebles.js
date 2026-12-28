@@ -31,6 +31,13 @@ export const MUEBLES = {
   balda: { nombre: 'Balda', w: 2, f: 1, precio: 28, colores: MADERAS, tipo: 'pared' },
   camita: { nombre: 'Camita de mascota', w: 1, f: 1, precio: 26, colores: TELAS },
   telar: { nombre: 'Telar', w: 2, f: 1, precio: 160, colores: MADERAS, accion: 'tejer', verbo: 'Tejer' },
+  // De los oficios nuevos
+  vitrina: { nombre: 'Vitrina', w: 2, f: 1, precio: 140, colores: ['#8cc3b4', '#f4a89a', '#8fc1dd', '#b79ad3', '#d3a578'], luz: 70 },
+  juguetes: { nombre: 'Balda de juguetes', w: 2, f: 1, precio: 110, colores: MADERAS },
+  cacharros: { nombre: 'Balda de cerámica', w: 2, f: 1, precio: 105, colores: MADERAS },
+  frascos: { nombre: 'Balda de frascos', w: 2, f: 1, precio: 115, colores: MADERAS },
+  caballito: { nombre: 'Caballito de madera', w: 1, f: 1, precio: 75, colores: ['#e6c49c', '#fffaf2', '#8fc1dd', '#f4a89a', '#b79ad3'] },
+  torno: { nombre: 'Torno de alfarero', w: 2, f: 1, precio: 130, colores: MADERAS },
   // Para llenar las habitaciones nuevas
   banera: { nombre: 'Bañera', w: 2, f: 1, precio: 140, colores: ['#fffaf2', '#f4a89a', '#a9d6bd', '#8fc1dd', '#ffdf98', '#b79ad3'], accion: 'banar', verbo: 'Darse un baño' },
   lavabo: { nombre: 'Lavabo con espejo', w: 1, f: 1, precio: 65, colores: ['#a9d6bd', '#f4a89a', '#8fc1dd', '#fbf1e2', '#d3a578'] },
@@ -107,4 +114,6 @@ const m = (id, x, y, g = 0, c) => ({ id, x, y, g, c: c || MUEBLES[id].colores[0]
 export const INTERIORES = {
   casa: () => ({ nivel: 0, suelo: { tipo: 'tablas', color: '#e0b98f' }, pared: { tipo: 'zocalo', color: '#fdebd3' }, muebles: [m('cama', 0, 0), m('fogones', 6, 0), m('ventana', 3, -1), m('mesa', 5, 3), m('silla', 4, 3, 1), m('alfombrin', 2, 3), m('espejo', 2, 0)] }),
   local: () => ({ nivel: 1, suelo: { tipo: 'baldosas', color: '#f0dcc0' }, pared: { tipo: 'lisa', color: '#f8d3c5' }, muebles: [m('mostrador', 3, 1), m('ventana', 1, -1), m('ventana', 7, -1)] }),
+  local2: () => ({ nivel: 1, suelo: { tipo: 'tablas', color: '#c79a77' }, pared: { tipo: 'zocalo', color: '#d5e8d8' }, muebles: [m('mostrador', 3, 1), m('ventana', 1, -1), m('ventana', 7, -1)] }),
+  local3: () => ({ nivel: 1, suelo: { tipo: 'espiga', color: '#e0b98f' }, pared: { tipo: 'rayas', color: '#cfe3ee' }, muebles: [m('mostrador', 3, 1), m('ventana', 1, -1), m('ventana', 7, -1)] }),
 };

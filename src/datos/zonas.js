@@ -16,12 +16,14 @@ export const ZONAS = {
   sierra: { nombre: 'La sierra', desde: [86, 25], caja: [82, 1, 36, 43], ir: [87, 25.2] },
   salinas: { nombre: 'Las salinas', desde: [74.8, 46.6], caja: [46.6, 44, 51.6, 11], ir: [74.4, 47.6] },
   dehesa: { nombre: 'La dehesa', desde: [86, -9], caja: [82, -28, 36, 27], ir: [86.4, -8.8] },
+  toldos: { nombre: 'Valdetoldos', desde: [-3, 1.6], caja: [-28.4, -28.4, 27.4, 32.4], ir: [-12.4, 1.2], abre: 'solo' }, // se abre solo, el tercer día (nucleo/comercios.js)
 };
 /** ¿Es suelo por el que se puede andar? Solo para lo que queda fuera del pueblo de siempre. */
 export function sueloZona(x, y) {
   if (y > 60) return medidaIsla(x, y) < 0.92; const w = Math.sin(x * 0.55) * 0.7, v = Math.sin(y * 0.6) * 0.8;
   if (x > 82 && y < 44) return x > 83.6 + v && x < 117 + v && (y < 0 ? y < -1 && y > -27.4 + w : y > 1.8 && y < 42.6 + w);
   if (x > 46 && y > 44) return x > 47.8 + v && x < 97 + v && y > 45 + w * 0.4 && y < orilla(x) - 0.4;
+  if (x < -1 && y < 3.9) return x > -27.9 + v * 0.3 && y > -27.4 + w;
   if (y < -1) return x > 2.6 + v && x < 79 + v && y > -27.4 + w && medidaLago(x, y) > 1.05;
   return x < -1 && x > -27.6 + v && (y > 5.6 + w && y < 38.4 + w || y > 40.4 + w * 0.6 && y < 51.4 + w * 0.6);
 }
@@ -55,6 +57,8 @@ export const BOSQUES_ZONA = [
   { x: 84, y: -28, ancho: 33, alto: 1.8, densidad: 0.34, tipos: ['roble', 'pino', 'roble'] }, { x: 115.4, y: -26, ancho: 2, alto: 24, densidad: 0.3, tipos: ['roble', 'pino', 'arbusto'] }, { x: 84, y: -2.4, ancho: 32, alto: 1.2, densidad: 0.3, tipos: ['arbusto'] },
   { x: 47.6, y: 45, ancho: 12, alto: 1.4, densidad: 0.2, tipos: ['arbusto', 'pino'] }, { x: 95.2, y: 45, ancho: 2.4, alto: 6, densidad: 0.3, tipos: ['palmera', 'arbusto'] },
   { x: -28, y: 40, ancho: 1.8, alto: 11, densidad: 0.35, tipos: ['cipres', 'pino', 'arbusto'] }, { x: -26, y: 40, ancho: 25, alto: 0.6, densidad: 0.5, tipos: ['cipres'] },
+  // Valdetoldos: un marco de árboles por detrás de las casas
+  { x: -28.4, y: -28, ancho: 27, alto: 2.6, densidad: 0.36, tipos: ['cipres', 'pino', 'roble', 'arbusto'] }, { x: -21, y: 3.4, ancho: 18, alto: 0.8, densidad: 0.3, tipos: ['arbusto'] },
 ];
 /** Árboles puestos a mano, casi todos en hilera. */
 export const ARBOLES_ZONA = [
@@ -63,6 +67,7 @@ export const ARBOLES_ZONA = [
   ['sauce', 52.4, -8.6], ['sauce', 74.4, -10], ['sauce', 53, -20.4],
   ['palmera', 9.6, 79], ['palmera', 10.6, 80.6], ['palmera', 21.6, 77.8], ['palmera', 23.2, 80.4], ['palmera', 12, 86.4], ['palmera', 19.8, 87.2], ['arbusto', 8.4, 83], ['arbusto', 22.8, 84.8], ['arbusto', 16.4, 88],
   ...ALCORNOQUES.map(([x, y]) => ['alcornoque', x, y]), ['palmera', 49.4, 47.6], ['palmera', 57.6, 46.4], ['palmera', 73, 45.6], ['palmera', 50.6, 51.4],
+  ['cipres', -12.2, -15.6], ['cipres', -16, -15.6], ['frutal', -4, -7.2], ['frutal', -22, -7.2], ['frutal', -21.7, -16], ['frutal', -6.5, -16], ['arbusto', -27.4, 2.4], ['arbusto', -13.3, -24.7], ['arbusto', -14.9, -24.7],
 ];
 
 // ---------- Cosas que se miran y se usan. choque: ancho y fondo en unidades del mapa (32 por casilla) ----------
@@ -119,9 +124,18 @@ export const COSAS_ZONA = [
   { zona: 'dehesa', tipo: 'abrevadero', x: 89, y: -20, nombre: 'Abrevadero', verbo: 'Mirar', texto: ['El agua está fresca. Un cerdo te mira como si hubiera cola.'], choque: [64, 18], alto3: 0.7 },
   { zona: 'dehesa', tipo: 'corchos', x: 90.6, y: -5.4, nombre: 'Pila de corcho', verbo: 'Mirar', texto: ['Planchas apiladas, secándose al sol. Pesan menos que su sombra.'], choque: [60, 24], alto3: 0.9 },
   { zona: 'dehesa', tipo: 'banco', x: 111, y: -9.6, nombre: 'Banco de la dehesa', texto: ['Una encina, una sombra y nadie que te pida nada. Así se hacen los siglos.'] },
+  // Valdetoldos
+  { zona: 'toldos', tipo: 'fuentecilla', x: -14.1, y: -6.6, nombre: 'Fuente de los toldos', verbo: 'Beber', accion: 'beber', choque: [66, 58], alto3: 1.5 },
+  { zona: 'toldos', tipo: 'tablon', x: -16.7, y: -7.2, nombre: 'Libro de comercios', verbo: 'Consultar', accion: 'registro', id: 'registro', choque: [44, 10], alto3: 1.6 },
+  { zona: 'toldos', tipo: 'banco', x: -10.4, y: -7.2, nombre: 'Banco de la plaza', texto: ['Desde aquí se ve quién entra, quién sale y quién dice que solo miraba.'] },
+  { zona: 'toldos', tipo: 'banco', x: -5.6, y: 2.4, nombre: 'Banco de la entrada', texto: ['El camino llega hasta aquí un poco cansado y se le pasa al ver los toldos.'] },
+  { zona: 'toldos', tipo: 'banco', x: -21.6, y: 2.2, nombre: 'Banco del final', texto: ['Aquí acaban las compras y empiezan las cuentas.'] },
+  { zona: 'toldos', tipo: 'banderines', x: -14.1, y: 2.6, id: 'banderines' }, { zona: 'toldos', tipo: 'banderines', x: -14.1, y: -16.4, id: 'banderines2' },
+  { zona: 'toldos', tipo: 'carrito', x: -6.4, y: -7.2, nombre: 'Carrito de flores', verbo: 'Oler', texto: ['Huele a lunes por la mañana, pero de los buenos.'], choque: [44, 24], alto3: 1.1 },
+  ...[[-12.2, -5.6], [-18.2, -7.2], [-12.6, -17.2], [-21.7, 1.6], [-6.5, 1.9]].map(([x, y]) => ({ zona: 'toldos', tipo: 'farolillo', x, y, choque: [12, 10] })),
 ];
 // Colores para el suelo y luces fijas de cada zona: [x, y, altura, fuerza]
-export const LUCES_ZONA = { molino: [[15.2, -14.2, 1.8, 0.7]], puente: [[68, -3.8, 0.8, 1.2], [63, -11.4, 1.6, 0.6]], olivar: [], embarcadero: [[7.5, 59.6, 1.6, 0.6], [14, 70.8, 1.6, 0.6]], vinedo: [[1.4, 46.6, 1.8, 0.7]], sierra: [[82.6, 23.6, 1.8, 0.7]], salinas: [[73.4, 43.9, 1.8, 0.7]], dehesa: [[80.6, -10.9, 1.8, 0.7]] };
+export const LUCES_ZONA = { molino: [[15.2, -14.2, 1.8, 0.7]], puente: [[68, -3.8, 0.8, 1.2], [63, -11.4, 1.6, 0.6]], olivar: [], embarcadero: [[7.5, 59.6, 1.6, 0.6], [14, 70.8, 1.6, 0.6]], vinedo: [[1.4, 46.6, 1.8, 0.7]], sierra: [[82.6, 23.6, 1.8, 0.7]], salinas: [[73.4, 43.9, 1.8, 0.7]], dehesa: [[80.6, -10.9, 1.8, 0.7]], toldos: [[-0.4, 1.1, 1.8, 0.7], [-12.2, -5.4, 2.2, 0.9], [-18.2, -7, 2.2, 0.9], [-12.6, -17.2, 2.2, 0.8], [-21.7, 1.4, 2.2, 0.8], [-6.5, 1.8, 2.2, 0.8]] };
 
 // ---------- Mejoras del pueblo ----------
 export const PARQUE = { x: 33, y: 41.8, ancho: 6.4, alto: 2.6 }, COLUMPIO = { x: 31.25, y: 41.45 };

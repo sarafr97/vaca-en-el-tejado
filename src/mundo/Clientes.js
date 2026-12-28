@@ -3,7 +3,7 @@
 import { CASILLA as T } from '../config.js';
 import * as A from '../datos/apariencia.js';
 import { aspectoDe } from '../nucleo/ropa.js';
-import { VISITANTES, LIA } from '../datos/negocio.js';
+import { VISITANTES, LIA, CON_MESAS } from '../datos/negocio.js';
 import { VECINOS } from '../datos/vecinos.js';
 import { juego, sesion, enPausa, llegado, vecinosAqui } from '../nucleo/estado.js';
 import { al, avisar } from '../nucleo/eventos.js';
@@ -25,25 +25,25 @@ import { cromo } from './Huerta.js';
 
 const VEL = 62, ASIENTOS = { silla: 1, butaca: 1, sofa: 2 }, DIR = ['abajo', 'derecha', 'arriba', 'izquierda'];
 /** Aspecto inventado, siempre el mismo para cada visitante. */
-function aspecto(i) { const a = azarCon(i * 97 + 13), de = l => elegir(l, a), id = l => de(l).id; return { piel: de(A.PIELES), peinado: id(A.PEINADOS), pelo: de(A.COLORES_PELO), ropa: id(A.ROPAS), colorRopa: de(A.COLORES_ROPA), sombrero: a() < 0.6 ? 'nada' : id(A.SOMBREROS), detalle: a() < 0.55 ? 'nada' : id(A.DETALLES), colorAccesorio: de(A.COLORES_ROPA) }; }
+export function aspecto(i) { const a = azarCon(i * 97 + 13), de = l => elegir(l, a), id = l => de(l).id; return { piel: de(A.PIELES), peinado: id(A.PEINADOS), pelo: de(A.COLORES_PELO), ropa: id(A.ROPAS), colorRopa: de(A.COLORES_ROPA), sombrero: a() < 0.6 ? 'nada' : id(A.SOMBREROS), detalle: a() < 0.55 ? 'nada' : id(A.DETALLES), colorAccesorio: de(A.COLORES_ROPA) }; }
 
 export class Clientes {
   constructor(escena) {
     this.e = escena; this.lista = []; this.proximo = 0; this.lia = null;
-    al('lugar', l => { if (l !== 'local') this.cerrar(); });
+    al('lugar', l => { if (!N.esLocal(l)) this.cerrar(); });
   }
   get esperando() { return this.lista.filter(o => o.fase0 === 'espera'); }
   /** Sitios donde ponerse: asientos en la cafetería y el frente del mostrador en todos (con globos a dos alturas). */
   buscarSitios() {
     const it = this.e.interior, s = it.salida, x0 = IX + (s.x + 0.5) * T, y0 = IY + (s.y + 0.5) * T, llega = (x, y) => libre(x, y) && buscarRuta(x0, y0, x, y).at(-1)?.every((v, i) => Math.abs(v - [x, y][i]) < 6), centro = (c, f) => [IX + (c + 0.5) * T, IY + (f + 0.5) * T], esSalida = (c, f) => c === s.x && f >= s.y - 1;
     const sitios = [], usado = new Set(), pon = o => { const k = `${o.pie[0]},${o.pie[1]}`; if (!o.asiento) { if (usado.has(k)) return; usado.add(k); } sitios.push({ ...o, libre: true }); };
-    if (N.negocio().tipo === 'cafeteria') for (const { m } of it.piezas) if (ASIENTOS[m.id]) {
+    if (CON_MESAS.includes(N.negocio().tipo)) for (const { m } of it.piezas) if (ASIENTOS[m.id]) {
       const [w, f] = medidas(m.id, m.g); for (let i = 0; i < ASIENTOS[m.id]; i++) { const c = m.x + (w > 1 ? i * (w - 1) : 0), r = m.y + (f > 1 ? i * (f - 1) : 0), lado = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([a, b]) => centro(c + a, r + b)).find(q => llega(...q)); if (!lado) continue; const [x, y] = centro(c, r); pon({ pie: lado, asiento: [x, y], dir: DIR[m.g] }); }
     }
     const mos = it.piezas.find(p => p.m.id === 'mostrador')?.m; if (!mos) return null; const [w, f] = medidas('mostrador', mos.g), cand = [];
     for (let i = 0; i < w; i++) cand.push([mos.x + i, mos.y + f, 'arriba']); for (let i = 0; i < f; i++) cand.push([mos.x + w, mos.y + i, 'izquierda'], [mos.x - 1, mos.y + i, 'derecha']); for (let i = 0; i < w; i++) cand.push([mos.x + i, mos.y - 1, 'abajo']); for (let i = 0; i < w; i++) cand.push([mos.x + i, mos.y + f + 1, 'arriba']);
     let n = 0; for (const [c, r, dir] of cand) { if (n >= 5) break; const q = centro(c, r); if (esSalida(c, r) || !llega(...q)) continue; pon({ pie: q, dir, alza: n % 2 ? 0.62 : 0 }); n++; }
-    this.mirador = it.piezas.filter(p => ['cubos', 'expositor', 'estanteria', 'pizarra'].includes(p.m.id)).map(p => { const [w, f] = medidas(p.m.id, p.m.g); return centro(p.m.x + Math.floor(w / 2), p.m.y + f); }).filter(q => llega(...q));
+    this.mirador = it.piezas.filter(p => ['cubos', 'expositor', 'estanteria', 'pizarra', 'vitrina', 'juguetes', 'cacharros', 'frascos'].includes(p.m.id)).map(p => { const [w, f] = medidas(p.m.id, p.m.g); return centro(p.m.x + Math.floor(w / 2), p.m.y + f); }).filter(q => llega(...q));
     this.puesto = [[mos.x + Math.floor(w / 2), mos.y - 1], [mos.x - 1, mos.y], [mos.x + w, mos.y]].map(q => centro(...q)).find(q => libre(...q)) || null;
     return sitios;
   }
@@ -84,7 +84,7 @@ export class Clientes {
     if (o.fase0 === 'curiosea') { o.ang = Math.PI; if ((o.espera -= dt) < 0) { o.fase0 = 'entra'; o.ruta = buscarRuta(o.x, o.y, ...o.sitio.pie); } }
     else if (o.fase0 === 'entra') { if (o.sitio.asiento) { [o.x, o.y] = o.sitio.asiento; o.sentado = true; } o.ang = ANGULO[o.sitio.dir]; this.pedir(o); }
     else if (o.fase0 === 'espera') o.espera += dt;
-    else if (o.fase0 === 'disfruta') { if ((o.espera -= dt) < 0) { if (o.sentado) { [o.x, o.y] = o.sitio.pie; o.sentado = false; } o.sitio.libre = true; o.sitio = null; o.globo?.removeFromParent(); o.globo = null; if (o.cosa && !['cafeteria'].includes(N.negocio().tipo)) o.lleva = true; else { o.cosa?.removeFromParent(); o.cosa = null; } o.fase0 = 'sale'; const s = this.e.interior.salida; o.ruta = buscarRuta(o.x, o.y, IX + (s.x + 0.5) * T, IY + (s.y + 0.7) * T); } }
+    else if (o.fase0 === 'disfruta') { if ((o.espera -= dt) < 0) { if (o.sentado) { [o.x, o.y] = o.sitio.pie; o.sentado = false; } o.sitio.libre = true; o.sitio = null; o.globo?.removeFromParent(); o.globo = null; if (o.cosa && !CON_MESAS.includes(N.negocio().tipo)) o.lleva = true; else { o.cosa?.removeFromParent(); o.cosa = null; } o.fase0 = 'sale'; const s = this.e.interior.salida; o.ruta = buscarRuta(o.x, o.y, IX + (s.x + 0.5) * T, IY + (s.y + 0.7) * T); } }
     else if (o.fase0 === 'sale') { suena('puerta'); this.quitar(o); }
   }
   actualizar(dt) {
@@ -93,7 +93,7 @@ export class Clientes {
       else if (!this.lista.length) { this.cerrar(); return; } else if (!this.avisado) { this.avisado = true; avisar('ultimos'); }
       if (N.enHorario()) this.avisado = false;
       for (const o of [...this.lista]) this.vivir(o, dt);
-      for (const q of this.e.equipo.lista) if (q.dentro === 'local' && q.p.tarea === 'negocio') { // otra persona de la partida echa una mano
+      for (const q of this.e.equipo.lista) if (q.dentro === this.e.lugar && q.p.tarea === 'negocio') { // otra persona de la partida echa una mano
         const bien = seLeDaBien(q.p); if ((q.tarda = (q.tarda ?? 9) - dt) >= 0) continue; const o = this.esperando.filter(o => o.espera > (bien ? 4 : 7) && !N.esStock(o.cosa0) && o !== this.e.objetivo && o !== this.e.foco).sort((a, b) => b.espera - a.espera)[0]; q.tarda = o ? (bien ? 8 : 13) : 2;
         if (o) { const r = conManos(q.p, () => N.cobrar(o.cosa0, 2, o.esVecino)), n = r.precio + r.propina; sesion.negocio.clientes++; sesion.negocio.ganado += n; apuntar(q.p, 'venta'); apuntar(q.p, 'monedas', n); this.servido(o, 2); suena('moneda'); q.saluda = 0.7; }
       }

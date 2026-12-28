@@ -4,6 +4,8 @@ import { MISIONES, RECADOS } from '../datos/misiones.js';
 import { CULTIVOS } from '../datos/cultivos.js';
 import { SILVESTRE } from '../datos/silvestre.js';
 import { RECETAS } from '../datos/recetas.js';
+import { GUSTA_DE } from '../datos/comercios.js';
+import { PRODUCTOS } from '../datos/negocio.js';
 import { juego, fecha, levantada, vecinosAqui } from './estado.js';
 import { ficha, dar } from './inventario.js';
 import { fiestaHoy } from './fiestas.js';
@@ -26,7 +28,7 @@ export const puedeRegalar = id => deVecino(id).regalo !== juego.partida.dia;
 export const regalables = () => Object.keys(juego.partida.inventario).filter(i => ficha(i) && !['semilla', 'despensa', 'material'].includes(ficha(i).tipo));
 export function regalar(id, cosa) {
   const V = VECINOS[id], k = base(cosa); let que = V.encanta.includes(k) ? 'encanta' : V.agrada.includes(k) ? 'agrada' : V.rechaza.includes(k) ? 'rechaza' : 'normal';
-  if (ficha(cosa).tipo === 'especial') que = 'encanta'; dar(cosa, -1); deVecino(id).regalo = juego.partida.dia; sumarAmistad(id, { encanta: 45, agrada: 25, normal: 12, rechaza: 3 }[que] + (ficha(cosa).estrellas === 3 ? 10 : 0)); return que;
+  if (ficha(cosa).tipo === 'especial') que = 'encanta'; if (ficha(cosa).tipo === 'articulo') que = GUSTA_DE[id]?.includes(PRODUCTOS[cosa.slice(4)].tipo) ? 'encanta' : 'agrada'; dar(cosa, -1); deVecino(id).regalo = juego.partida.dia; sumarAmistad(id, { encanta: 45, agrada: 25, normal: 12, rechaza: 3 }[que] + (ficha(cosa).estrellas === 3 ? 10 : 0)); return que;
 }
 
 // ---------- Entregas: una cosa concreta o una clase entera ----------
@@ -44,7 +46,7 @@ export const lista = id => { const m = MISIONES[id], e = estadoDe(id); return m.
 /** Misión que un vecino puede ofrecer ahora mismo. */
 export const ofrece = quien => Object.keys(MISIONES).find(id => { const m = MISIONES[id]; return m.quien === quien && !estadoDe(id) && (m.antes || []).every(a => estadoDe(a)?.e === 'hecha') && corazones(quien) >= (m.corazones || 0) && (m.si || []).every(levantada) && (!m.fiestaDe || m.fiestaDe === fiestaHoy()) && (!m.estaciones || m.estaciones.includes(fecha().estacion.id)); });
 export const activas = quien => Object.keys(MISIONES).filter(id => estadoDe(id)?.e === 'activa' && (!quien || MISIONES[id].quien === quien));
-export function aceptar(id) { const p = juego.partida, ya = { adoptar: p.mascotas.length, construir: p.granja.gallinero + p.granja.establo + p.granja.colmenar, casa: casas(), habitacion: Object.keys(p.interiores.casa.salas || {}).filter(k => k !== 'alta').length, planta: +(!!p.interiores.casa.salas?.alta || Object.values(p.obras).some(o => o.alta.hecha)), gente: p.personajes.length, tarea: +p.personajes.some((q, i) => i !== p.activo && !['libre', 'conmigo'].includes(q.tarea)), obraPueblo: Object.keys(p.crece.hechas).length, faro: +levantada('faro'), hibrido: Object.keys(p.especiales.sabidos).length, estatuas: +p.zonas.cofre, mosaico: p.zonas.mosaico, cometa: +(p.zonas.cometa != null), ...Object.fromEntries([['gigante', 'giga:'], ['raro', 'raro:'], ['mutacion', 'mut:']].map(([k, c]) => [k, Object.keys(p.coleccion).filter(q => q.startsWith(c)).length])) }[MISIONES[id].cuenta?.[0]] || 0; p.misiones[id] = { e: 'activa', n: ya }; const s = juego.partida.seguir; if (!s || estadoDe(s)?.e !== 'activa' || s === 'h1' || MISIONES[id].historia) juego.partida.seguir = id; avisar('misiones'); }
+export function aceptar(id) { const p = juego.partida, ya = { adoptar: p.mascotas.length, construir: p.granja.gallinero + p.granja.establo + p.granja.colmenar, casa: casas(), habitacion: Object.keys(p.interiores.casa.salas || {}).filter(k => k !== 'alta').length, planta: +(!!p.interiores.casa.salas?.alta || Object.values(p.obras).some(o => o.alta.hecha)), gente: p.personajes.length, tarea: +p.personajes.some((q, i) => i !== p.activo && !['libre', 'conmigo'].includes(q.tarea)), obraPueblo: Object.keys(p.crece.hechas).length, segundoLocal: Object.keys(p.negocios).length, faro: +levantada('faro'), hibrido: Object.keys(p.especiales.sabidos).length, estatuas: +p.zonas.cofre, mosaico: p.zonas.mosaico, cometa: +(p.zonas.cometa != null), ...Object.fromEntries([['gigante', 'giga:'], ['raro', 'raro:'], ['mutacion', 'mut:']].map(([k, c]) => [k, Object.keys(p.coleccion).filter(q => q.startsWith(c)).length])) }[MISIONES[id].cuenta?.[0]] || 0; p.misiones[id] = { e: 'activa', n: ya }; const s = juego.partida.seguir; if (!s || estadoDe(s)?.e !== 'activa' || s === 'h1' || MISIONES[id].historia) juego.partida.seguir = id; avisar('misiones'); }
 export function completar(id) {
   const m = MISIONES[id], p = juego.partida, r = m.premio; if (m.trae) entregar(m.trae); p.misiones[id] = { e: 'hecha', n: 0 };
   p.monedas += r.monedas || 0; for (const [k, n] of Object.entries(r.da || {})) dar(k, n); if (r.mueble) p.baul[r.mueble[0]] = (p.baul[r.mueble[0]] || 0) + r.mueble[1]; if (r.cana) p.cana = true; if (r.herramientas) p.herramientas = r.herramientas; if (r.receta && !p.sabidas.includes(r.receta)) p.sabidas.push(r.receta);

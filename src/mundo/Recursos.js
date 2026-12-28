@@ -16,7 +16,7 @@ import { ALCORNOQUES, LAVANDA, TRIGAL, ZONAS } from '../datos/zonas.js';
 import { VETAS_CUEVA } from '../datos/cueva.js';
 import { IX, IY } from './Interior.js';
 import { cromo, saltar } from './Huerta.js';
-import { enCamino, enGranja, enHuerta, enPlaza, parcelaEn } from './zonas.js';
+import { enCalle, enCaminoViejo as enCamino, enGranja, enHuerta, enPlaza, parcelaEn } from './zonas.js';
 import { estorba } from '../nucleo/solares.js';
 import { DECORADO } from '../datos/objetos.js';
 import { alcanzables, bloquear, PUEBLO } from './rutas.js';
@@ -58,6 +58,7 @@ export class Recursos {
       for (let k = 0; k < n; k++) for (let v = 0; v < 90; v++) { const a = q[0] + azar() * q[2], b = q[1] + azar() * q[3], x = a * C, y = b * C; if (!va[id](x, y) || enCamino(x, y, tipo === 'cana' ? 8 : 22) || parcelaEn(x, y, 40) || this.e.zonas.ocupa(a, b, 0.7) || this.e.interactivos.some(o => Math.hypot(o.x - x, o.y - y) < (tipo === 'cana' ? 58 : 70)) || puestos.some(([c, d]) => Math.hypot(c - x, d - y) < (tipo === 'cana' ? 58 : 76))) continue; puestos.push([x, y]); this.roca(tipo, x, y, azar() * 6.28); break; }
     }
     for (const [x, y] of ALCORNOQUES) this.roca('corcho', x * C, y * C, 3.14 + azar() * 6);
+    this.cosas = this.cosas.filter(o => { if (o.tipo === 'arbol' || o.lugar || !enCalle(o.x, o.y, 22)) return true; this.choque(o, 0); return false; }); // las que caían en el camino de Valdetoldos
   }
   roca(tipo, x, y, giro, lugar = null) { const o = { clave: clave(x, y), n: this.cosas.length, giro, tipo, lugar, accion: 'faena', verbo: VETAS[tipo].verbo || (tipo === 'arcilla' ? 'Sacar arcilla' : 'Picar'), nombre: tipo === 'arcilla' || VETAS[tipo].verbo ? '' : VETAS[tipo].nombre.toLowerCase(), x, y, zona: [x - 16, y - 10, 32, 14], alto3: 0.85, caja: [x - 18, y - 14, 36, 26, 0.75], alcance: 28, pesa: 7 }; this.cosas.push(o); this.choque(o, 1); }
   choque(o, v) { bloquear(o.x - 16, o.y - 10, 32, 14, v, o.lugar ? this.e.cueva.rejilla : PUEBLO); }

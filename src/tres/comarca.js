@@ -74,7 +74,7 @@ export function cerdo(k = '#5f5360', k2 = '#7d6f7c') {
 }
 
 // ---------- Los pasos ----------
-const PASO = { vinedo: [0.2, 48.25, Math.PI / 2], sierra: [82.6, 25.2, Math.PI / 2], salinas: [74.9, 43.7, 0], dehesa: [80.4, -9.3, Math.PI / 2] };
+const PASO = { vinedo: [0.2, 48.25, Math.PI / 2], sierra: [82.6, 25.2, Math.PI / 2], salinas: [74.9, 43.7, 0], dehesa: [80.4, -9.3, Math.PI / 2], toldos: [-0.4, 2.7, Math.PI / 2] };
 /** Dos pilares con un arco de madera y un farol; mientras está cerrado, rocas y troncos caídos. */
 export function pasoComarca(o, luz, id, abierto, e, r) {
   const [x, y, ry] = PASO[id], piedra = id === 'sierra' ? ROCA : PIEDRAS; o.en({ x: x - 24, z: y - 21, ry }, () => {

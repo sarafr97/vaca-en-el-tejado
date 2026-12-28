@@ -4,6 +4,7 @@ import { LLEGADA } from '../datos/mapa.js';
 import { REGALO, COLUMNAS, FILAS } from '../datos/cultivos.js';
 import { INTERIORES, BAUL_INICIAL } from '../datos/muebles.js';
 import { crearNegocio } from '../datos/negocio.js';
+import { crearComercios } from '../datos/comercios.js';
 import { FIJAS } from '../datos/construir.js';
 import { VECINOS } from '../datos/vecinos.js';
 import { crearFiestas } from '../datos/fiestas.js';
@@ -13,7 +14,8 @@ import { ESTACIONES, DIAS_SEMANA } from '../datos/estaciones.js';
 export const crearZonas = () => ({ estatuas: [1, 3, 0, 2], cofre: false, mosaico: 0, cometa: null, flota: { dia: 0, hechos: [] }, petanca: { jugadas: 0, ganadas: 0, premio: 0 } });
 export const juego = { partida: null };
 // ventanas: cuántas ventanas hay abiertas. Con alguna abierta, el tiempo se para.
-export const sesion = { jugando: false, ventanas: 0, negocio: null };
+// local: tu último local pisado; es el que atiende quien juega.
+export const sesion = { jugando: false, ventanas: 0, negocio: null, local: 'local' };
 export const enPausa = () => !sesion.jugando || sesion.ventanas > 0;
 
 export function crearPartida({ nombre, talento, apariencia, pueblo }) {
@@ -31,7 +33,8 @@ export function crearPartida({ nombre, talento, apariencia, pueblo }) {
     misiones: { h1: { e: 'activa', n: 0 } }, seguir: 'h1', // e: 'activa' o 'hecha'
     recados: { dia: 0, lista: [] }, campo: { dia: 0, hechos: [] }, // tablón y cosas ya recogidas hoy
     coleccion: {}, sabidas: [], cana: false, fiesta: 0, // piezas encontradas, recetas aprendidas, día de la merienda
-    negocio: crearNegocio(),
+    negocio: crearNegocio(), negocios: {}, // el de la plaza y los comprados en Valdetoldos (local2 y local3)
+    comercios: crearComercios(), // las tiendas de los vecinos (nucleo/comercios.js)
     mascotas: [], prendas: [], // animales adoptados y ropa hecha en el telar
     granja: { gallinero: 0, establo: 0, colmenar: 0, animales: [], prado: 0, cria: null, telar: false, sig: 1 }, // nivel de cada edificio y animales
     obras: Object.fromEntries(FIJAS.map(k => [k, { suelo: {}, muro: {}, techo: {}, muebles: [], alta: { suelo: {}, muro: {}, techo: {}, muebles: [], hecha: false }, plano: null, hecha: false }])), // casas construidas pieza a pieza
@@ -55,7 +58,7 @@ export const crearAlbum = () => ({ fotos: [], sellos: {}, hitos: [] });
 /** hoy: el suceso del día; vistos: cuántas veces cada uno; oveja: la que se llevó el OVNI; perro: el que ronda la plaza; mapa: tesoro que se busca. */
 export const crearSucesos = () => ({ hoy: null, vistos: {}, sorteo: 0, primera: false, ultimo: null, oveja: null, perro: null, meteoritos: [], cayeron: 0, mapa: null, chubasco: null, hitos: [] });
 /** ¿Está terminada una obra del pueblo? (datos/pueblo.js) */
-export const levantada = id => juego.partida?.crece.hechas[id] != null;
+export const levantada = id => { const p = juego.partida; if (!p) return false; if (id === 'toldos') return p.comercios.abre != null; const c = p.comercios.lotes[id]; return c ? c.hecha : p.crece.hechas[id] != null; };
 /** ¿Vive ya en el pueblo? Los nuevos llegan la mañana siguiente a tener casa. */
 export function llegado(id) {
   const V = VECINOS[id], p = juego.partida; if (!V.llega) return true; if (!p) return false;

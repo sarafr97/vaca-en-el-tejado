@@ -16,6 +16,11 @@ import { iconoMueble, retrato } from '../tres/estudio.js';
 import { abrirTiendaVecina } from './tienda.js';
 import { abrirVentana, hablar, aviso } from './ventana.js';
 import { ICONOS } from './iconos.js';
+import { duda, loteDe } from '../nucleo/comercios.js';
+
+// Lo de las tiendas se pide al arrancar para no cruzar los dos archivos (ui/comercio.js usa las caras de aquí)
+let abrirComercio, aconsejar; export const conComercios = (abrir, consejo) => { abrirComercio = abrir; aconsejar = consejo; };
+const suTienda = id => { const l = loteDe(id); return l && juego.partida.lugar === l && juego.partida.comercios.lotes[l].hecha ? l : null; };
 
 export const cara = (id, lado = 96, pose) => { const l = el('canvas', { width: lado * 2, height: lado * 2, class: 'cara', style: { width: `${lado}px`, height: `${lado}px` } }); retrato(l, aspectoDe(id), { enfoque: 'cara', pose }); return l; };
 export const corazones = id => { const n = A.corazones(id); return el('span', { class: 'corazones', role: 'img', 'aria-label': `Amistad: ${n} de 5` }, [1, 2, 3, 4, 5].map(i => el('span', { class: i <= n ? 'lleno' : '', svg: ICONOS.corazon }))); };
@@ -31,8 +36,10 @@ function menu(id, frase) {
     lista && { texto: MISIONES[lista].trae ? `Entregar: ${MISIONES[lista].titulo}` : `Contar: ${MISIONES[lista].titulo}`, principal: true, accion: () => { const V = MISIONES[lista]; hablo(id, V.fin, [{ texto: 'Gracias', principal: true, accion: () => A.completar(lista) }]); } },
     nueva && { texto: '¿Necesitas algo?', principal: !lista, accion: () => proponer(id, nueva) },
     !nueva && !lista && pend && { texto: 'Sobre lo que me pediste', accion: () => { const r = resumen(pend); menu(id, `${MISIONES[pend].texto} ${r}`); } },
+    duda(id) && { texto: 'Sobre tu tienda', principal: !lista && !nueva, accion: () => aconsejar(id) },
+    suTienda(id) && { texto: 'Ver la tienda', accion: () => abrirComercio(suTienda(id)) },
     VECINOS[id].tienda && { texto: 'Comprar', accion: () => abrirTiendaVecina(VECINOS[id].tienda) },
-    { texto: 'Charlar', principal: !lista && !nueva, accion: () => menu(id, A.FRASES_DE(id, A.corazones(id))) },
+    { texto: 'Charlar', principal: !lista && !nueva && !duda(id), accion: () => menu(id, A.FRASES_DE(id, A.corazones(id))) },
     A.regalables().length > 0 && { texto: 'Regalar', accion: () => regalo(id) }, { texto: 'Hasta luego', accion: () => {} }].filter(Boolean));
 }
 export const resumen = id => A.progreso(id).map(([k, n, t]) => (MISIONES[id].cuenta ? `Llevas ${n} de ${t}.` : `${A.nombreDe(k)}: ${n} de ${t}.`)).join(' ');

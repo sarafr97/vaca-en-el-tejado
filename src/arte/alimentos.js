@@ -260,7 +260,7 @@ function especial(l, c, clase, k) {
 const hechos = new Map();
 export function sprite(id, lado = 120) {
   const k = `${id}/${lado}`; if (hechos.has(k)) return hechos.get(k);
-  const l = lienzoNuevo(lado, lado), c = l.getContext('2d'); c.translate(lado / 2, lado / 2); c.scale(lado / 62, lado / 62); if (id.startsWith('plato:')) dibujarPlato(c, id.slice(6)); else if (id.startsWith('neg:')) DIB_NEGOCIO[id.slice(4)](c); else if (id.includes(':')) especial(l, c, ...id.split(':')); else dibujarItem(c, id);
+  const l = lienzoNuevo(lado, lado), c = l.getContext('2d'); c.translate(lado / 2, lado / 2); c.scale(lado / 62, lado / 62); if (id.startsWith('plato:')) dibujarPlato(c, id.slice(6)); else if (/^(neg:|art_)/.test(id)) DIB_NEGOCIO[id.slice(4)](c); else if (id.includes(':')) especial(l, c, ...id.split(':')); else dibujarItem(c, id);
   acabado(l, { borde: Math.max(1, lado / 78), luz: 0.1, alfa: 0.6 }); hechos.set(k, l); return l;
 }
 /** <canvas> con el dibujo de un objeto, para la interfaz. */

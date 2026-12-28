@@ -1,6 +1,7 @@
 // Las zonas de fuera del pueblo, en el mundo: lo que hay en cada una, lo que se mueve y lo que solo se dibuja de cerca.
 import * as T from '../../lib/three.module.min.js';
 import { CASILLA as C } from '../config.js';
+import { EDIFICIOS } from '../datos/mapa.js';
 import { ACUEDUCTO, BALSAS, CANTERA, COLUMPIO, COSAS_ZONA, FAROLAS_ZONA, FLAMENCOS, FUENTES, LUCES_ZONA, medidaIsla, MOSAICO, MUELLES, PARQUE, PENAS, PETANCA, TEATRO, VINAS, ZONAS } from '../datos/zonas.js';
 import { juego, levantada } from '../nucleo/estado.js';
 import { al } from '../nucleo/eventos.js';
@@ -10,6 +11,7 @@ import { banco, farola, PONER } from '../tres/cosas.js';
 import { pisada, roca } from '../tres/terreno.js';
 import * as M from '../tres/zonas.js';
 import * as K from '../tres/comarca.js';
+import { PONER_TOLDOS } from '../tres/valdetoldos.js';
 import { bloquear, enPueblo, libre, PUEBLO } from './rutas.js';
 import { parcelaEn } from './zonas.js';
 
@@ -41,7 +43,7 @@ export class Zonas {
 
   construir() {
     const e = this.e.estacion, lamp = this.e.luz.lamparas, r = azarCon(29); for (const g of Object.values(this.g)) soltar(g); this.g = {}; for (const id of Object.keys(ZONAS)) { this.g[id] = new T.Group(); this.e.fuera.add(this.g[id]); }
-    for (const id of Object.keys(ZONAS)) { const o = new Obra(), luz = new Obra(), g = this.g[id]; for (const d of COSAS_ZONA) if (d.zona === id) { const x = d.x - 24, z = d.y - 21; if (M.PONER_ZONA[d.tipo]) M.PONER_ZONA[d.tipo](o, x, z, e, r, d); else if (K.PONER_COMARCA[d.tipo]) K.PONER_COMARCA[d.tipo](o, x, z, e, r); else if (d.tipo === 'banco') banco(o, x, z - 0.15, 0); else if (d.tipo === 'roca') roca(o, x, z - 0.2, 0.42, e, r); else if (d.tipo === 'estatua') M.pedestal(o, x, z); else if (d.tipo !== 'aguaPesca') PONER[d.tipo]?.(o, x, z, e, r); } g.add(o.malla(M.CALADO)); g.userData.luz = luz; }
+    for (const id of Object.keys(ZONAS)) { const o = new Obra(), luz = new Obra(), g = this.g[id]; for (const d of COSAS_ZONA) if (d.zona === id) { const x = d.x - 24, z = d.y - 21; if (M.PONER_ZONA[d.tipo]) M.PONER_ZONA[d.tipo](o, x, z, e, r, d); else if (K.PONER_COMARCA[d.tipo]) K.PONER_COMARCA[d.tipo](o, x, z, e, r); else if (PONER_TOLDOS[d.tipo]) PONER_TOLDOS[d.tipo](o, luz, x, z, e, r); else if (d.tipo === 'banco') banco(o, x, z - 0.15, 0); else if (d.tipo === 'roca') roca(o, x, z - 0.2, 0.42, e, r); else if (d.tipo === 'estatua') M.pedestal(o, x, z); else if (d.tipo !== 'aguaPesca') PONER[d.tipo]?.(o, x, z, e, r); } g.add(o.malla(M.CALADO)); if (luz.i.length) g.add(luz.malla(lamp, { da: false })); }
     this.g.molino.add(M.prado(e)); const lago = M.lago(e); this.g.puente.add(lago); this.tic = lago.userData.tic; this.g.olivar.add(M.ruinas(e)); this.g.vinedo.add(K.vinedo(e)); this.g.sierra.add(K.sierra(e)); this.g.salinas.add(K.salinas(e));
     { const geo = [K.flamenco(false).geometria(), K.flamenco(true).geometria()]; this.flamencos = FLAMENCOS.map(([x, y, a], i) => { const m = new T.Mesh(geo[i % 2], M.CALADO); m.position.set(x - 24, 0.02, y - 21); m.rotation.y = a; m.userData.a = a; m.castShadow = true; this.g.salinas.add(m); return m; }); }
     this.cerdos = [['#5f5360', '#7d6f7c'], ['#7a5f58', '#9a7d72'], ['#54505f', '#8a7f8c'], ['#e3a9a6', '#f0c2bd']].map(([a, b], i) => { const m = K.cerdo(a, b), o = this.cerdos[i] || { x: (89 + i * 2.2) * C, y: (-22.4 + (i % 2) * 2.6) * C, espera: i, ang: i * 2, anda: 0, nombre: ['Bellota', 'Encina', 'Jaro', 'Rosita'][i], accion: 'cabra', cerdo: true, verbo: 'Acariciar', alto3: 0.9, mascotaZona: true, prado: true }; o.m = m; m.scale.setScalar(i === 3 ? 0.78 : 1.1); o.zona = [o.x - 10, o.y - 8, 20, 14]; this.g.dehesa.add(m); return o; });
@@ -76,13 +78,15 @@ export class Zonas {
 
   // ---------- Cada fotograma ----------
   /** Esconde lo que queda lejos: así el mapa grande no pesa más que el pequeño. todo: enseña todo (para el plano). */
-  repasar(todo = false) {
+  repasar(todo = false, prisa = todo) {
     if (!this.trozos) this.vivos = null; this.trozos ??= [...this.e.terreno.children, ...this.e.modelos[1].children].filter(m => m.userData.lejos); const f = this.e.cam.foco;
     // Lo que lleva un rato sin verse sale de la memoria de la gráfica (texturas del suelo y geometrías) y vuelve solo al acercarse
     if (!this.vivos) { this.vivos = new Map(); for (const m of this.trozos) { const k = m.userData.baldosa || m.geometry; if (!this.vivos.has(k)) this.vivos.set(k, { ver: false, puesta: false, fuera: 0 }); } } for (const v of this.vivos.values()) v.ver = false;
     for (const m of this.trozos) { const s = m.boundingSphere || m.geometry.boundingSphere; m.visible = todo || Math.hypot(s.center.x - f.x, s.center.z - f.z) < m.userData.lejos + s.radius; if (m.visible) this.vivos.get(m.userData.baldosa || m.geometry).ver = true; }
     for (const [k, v] of this.vivos) { if (v.ver) { v.puesta = true; v.fuera = 0; } else if (v.puesta && ++v.fuera > 15) { v.puesta = false; if (k.mapa) { k.mapa.dispose(); k.l.forEach(m => m.geometry.dispose()); } else k.dispose(); } }
     for (const [id, Q] of Object.entries(ZONAS)) { const [x, y, w, h] = Q.caja, dx = Math.max(x - 24 - f.x, f.x - (x + w - 24), 0), dz = Math.max(y - 21 - f.z, f.z - (y + h - 21), 0); const g = this.g[id], d = Math.hypot(dx, dz), tope = id === 'embarcadero' ? 60 : id === 'puente' ? 36 : 40; g.visible = todo || d < tope; if (g.visible) g.userData.puesta = true; else if (g.userData.puesta && d > tope + 20) { g.userData.puesta = false; g.traverse(o => o.geometry?.dispose()); } }
+    // Las casas de Valdetoldos son muchas y están juntas: con las mismas reglas
+    const { casas } = this.e; let hecho = false; EDIFICIOS.forEach((b, i) => { if (!b.lejos) return; const d = this.e.lejosDe(b); if (!casas[i] && (todo || d < 46) && (prisa || !hecho) && (!b.obra || levantada(b.obra))) { this.e.pintarEdificio(b, true); hecho = true; } /* de una en una, para que no se note */ const g = casas[i]; if (!g) return; g.visible = todo || d < 38; if (g.visible) g.userData.puesta = true; else if (g.userData.puesta && d > 58) { g.userData.puesta = false; g.traverse(o => o.geometry?.dispose()); } });
   }
   actualizar(dt) {
     const e = this.e; if (e.lugar || !this.g.molino) return; if ((this.t -= dt) < 0) { this.t = 0.3; this.repasar(); } const t = U.tiempo.value, i = e.casas.find(c => c?.userData.aspas); if (i) i.userData.aspas.rotation.z = -t * (0.5 + (e.tiempoQueHace?.ahora?.lluvia || 0) * 0.8);

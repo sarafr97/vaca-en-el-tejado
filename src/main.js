@@ -21,7 +21,7 @@ import { decorar } from './ui/decorar.js';
 import { EDIFICIOS } from './datos/mapa.js';
 import { madura } from './nucleo/huerta.js';
 import { abrirVentana, hablar, aviso } from './ui/ventana.js';
-import { charlar, luego } from './ui/charla.js';
+import { charlar, conComercios, luego } from './ui/charla.js';
 import { abrirNegocio, atender, montarNegocio } from './ui/negocio.js';
 import { abrirDiario } from './ui/diario.js';
 import { abrirTablon } from './ui/tablon.js';
@@ -39,12 +39,14 @@ import { abrirCruces, montarEspeciales } from './ui/especiales.js';
 import { abrirEquipo, hablarCon, montarEquipo, proponer } from './ui/equipo.js';
 import { abrirHogar } from './ui/hogar.js';
 import { accionesZonas } from './ui/zonas.js';
+import { abrirBiblioteca, abrirComercio, abrirRegistro, abrirTallerBruna, aconsejar, comprarLocal, hablarPaseante, hablarTendero, montarComercios } from './ui/comercio.js';
+import { comprado, esLocal, negocio } from './nucleo/negocio.js';
 import { DURA_AGUA } from './datos/zonas.js';
 import { SILVESTRE } from './datos/silvestre.js';
 import { contar } from './nucleo/amistad.js';
 import { ficha } from './nucleo/inventario.js';
 import { suena } from './nucleo/sonido.js';
-import { cartaCasas, cartaComarca, cartaCruces, cartaMapa, regaloCamara } from './nucleo/correo.js';
+import { cartaCasas, cartaComarca, cartaCruces, cartaToldos, cartaMapa, regaloCamara } from './nucleo/correo.js';
 import { registrar } from './nucleo/solares.js';
 import { unirNombres, viven } from './nucleo/hogar.js';
 import { carino } from './nucleo/animales.js';
@@ -66,7 +68,7 @@ function montar() {
   ], fotos = [{ icono: 'camara', texto: 'Cámara', titulo: 'Hacer fotos (tecla F)', abrir: () => abrirCamara(mundo) }, { icono: 'album', texto: 'Álbum', titulo: 'Tus fotos y recuerdos', abrir: () => abrirAlbum(mundo) }], tuGente = () => { if (!enPausa() && !mundo.fotos.on) abrirEquipo(mundo); };
   hud = montarHud(opciones, tuGente, () => abrirCalendario(mundo), fotos); montarTactil(mundo, [...opciones, ...fotos], tuGente);
   window.addEventListener('keydown', e => { if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || enPausa() || mundo.fotos.on || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; e.preventDefault(); abrirCamara(mundo); });
-  pista = montarPista(mundo); tutorial = montarTutorial(mundo); montarNegocio(mundo); montarPueblo(mundo); montarFiestas(mundo); montarSucesos(mundo); montarCorreo(); montarEquipo(mundo); montarEspeciales(); alCambiarFijos(() => mundo.sucesos.ponerFijos());
+  pista = montarPista(mundo); tutorial = montarTutorial(mundo); montarNegocio(mundo); montarPueblo(mundo); montarFiestas(mundo); montarSucesos(mundo); montarCorreo(); montarEquipo(mundo); montarEspeciales(); montarComercios(); conComercios(id => abrirComercio(id, mundo), aconsejar); alCambiarFijos(() => mundo.sucesos.ponerFijos());
   let acumulado = 0;
   mundo.events.on('postupdate', (_, ms) => {
     pista(); if (!sesion.jugando) return; hud.tic();
@@ -119,7 +121,7 @@ function traida(p) { if (!apartar()) { aviso('No queda sitio para otra partida. 
 function jugar(p) {
   juego.partida = p; registrar(); $('inicio').hidden = true; volver(p);
   mundo.empezar(); mundo.verJugador(true); sesion.jugando = true;
-  regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
+  regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); cartaToldos(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
 }
 /** Del baúl a casa: entra si hace falta y abre Decorar. */
 function colocarMuebles() {
@@ -135,7 +137,8 @@ function cambiarAspecto() {
 const ACCIONES = {
   ...accionesZonas(() => mundo, noche),
   cruces: () => abrirCruces(mundo), calendario: () => abrirCalendario(mundo), mercadillo: abrirMercadillo, fiesta: () => actividad(mundo), monton: i => hacerMuneco(i, mundo), gato: i => mundo.gatos.acariciar(i),
-  plano: () => abrirPlano(mundo), taller: abrirTaller, obraPueblo: i => abrirObra(i.obraPueblo, mundo), cueva: () => mundo.entrar('cueva'), tiendaVecina: i => abrirTiendaVecina(i.tienda),
+  plano: () => abrirPlano(mundo), taller: abrirTaller, obraPueblo: i => abrirObra(i.obraPueblo, mundo), cueva: () => mundo.entrar('cueva'), tiendaVecina: i => (i.tienda === 'pueblo' ? abrirTallerBruna() : /^c\d/.test(i.tienda) ? abrirComercio(i.tienda, mundo) : abrirTiendaVecina(i.tienda)),
+  biblioteca: abrirBiblioteca, registro: abrirRegistro, tendero: i => hablarTendero(i, mundo), paseante: hablarPaseante,
   faro: () => hablar({ nombre: 'Faro', paginas: [levantada('faro') ? 'La lente gira despacio y hace un ruido como de reloj contento. De noche, su luz pasa por encima de todo el pueblo.' : 'La puerta está atascada y la lente, rota. Aun así, sigue mirando al mar, por si acaso.'] }),
   botella: () => { const p = juego.partida; p.crece.botella = p.dia; p.monedas += 25; mundo.pueblo.sucio = true; suena('recoger'); hablar({ nombre: 'Botella con mensaje', paginas: [elegir(BOTELLAS), 'En el fondo hay unas monedas antiguas. Te las cambian por 25 de las de ahora.'] }); },
   fuente: () => abrirFuente(mundo), suceso: i => usarSuceso(i, mundo), fauna: i => mundo.fauna.saludar(i), buzon: () => abrirBuzon(mundo), radio: usarRadio,
@@ -152,9 +155,10 @@ const ACCIONES = {
   dormir: () => hablar({ nombre: 'Cama', paginas: ['¿Dormir hasta mañana? Lo que hayas regado crecerá esta noche.'], opciones: [{ texto: 'Dormir', principal: true, accion: noche }, { texto: 'Ahora no' }] }),
 };
 function puerta(i) { // todos los edificios admiten cambios de fachada; en algunos se puede entrar
+  if (esLocal(i.id) && !comprado(i.id)) { comprarLocal(i.id, () => mundo.entrar(i.interior)); return; }
   const h = juego.partida.minuto / 60, tarde = !juego.partida.interiores[i.interior] && (h >= 23 || h < 6); if (tarde) i = { ...i, interior: null, texto: ['Es tarde y está todo apagado. Mejor volver por la mañana.'] };
   const pintar = { texto: 'Cambiar la fachada', accion: () => abrirFachada(EDIFICIOS.find(b => b.id === i.id), mundo) };
-  hablar(i.interior ? { nombre: i.nombre, paginas: [i.id === 'local' ? juego.partida.negocio.tipo ? 'Tu negocio. Ve al mostrador para abrirlo y atender.' : 'Este local es tuyo. Entra y ve al mostrador para montar una cafetería, una floristería o una tienda.' : i.texto || (i.id === 'casa' && viven('casa').length ? `Hogar, dulce hogar. Aquí ${viven('casa').length > 1 ? 'viven' : 'vive'} ${unirNombres(viven('casa').map(p => p.nombre))}.` : 'Hogar, dulce hogar.')], opciones: [{ texto: 'Entrar', principal: true, accion: () => mundo.entrar(i.interior) }, pintar] }
+  hablar(i.interior ? { nombre: i.nombre, paginas: [esLocal(i.id) ? negocio(i.id).tipo ? 'Tu negocio. Ve al mostrador para abrirlo y atender.' : 'Este local es tuyo. Entra y ve al mostrador para elegir qué montar: hay nueve negocios distintos.' : i.texto || (i.id === 'casa' && viven('casa').length ? `Hogar, dulce hogar. Aquí ${viven('casa').length > 1 ? 'viven' : 'vive'} ${unirNombres(viven('casa').map(p => p.nombre))}.` : 'Hogar, dulce hogar.')], opciones: [{ texto: 'Entrar', principal: true, accion: () => mundo.entrar(i.interior) }, pintar] }
     : { nombre: i.nombre, paginas: i.texto, opciones: [{ texto: 'Vale', principal: true }, pintar] });
 }
 al('usar', i => (i.estilo ? puerta(i) : i.accion ? ACCIONES[i.accion](i) : hablar({ nombre: i.nombre, paginas: i.texto })));
