@@ -39,7 +39,9 @@ export class Obras {
 
   // ---------- Obras sueltas: en cualquier claro ----------
   /** Dónde se construye desde aquí: la planta en la que se está, la parcela de cuerda que hay al lado, una obra suelta cercana o una nueva. null si no caben más. */
-  empezarAqui() { const j = this.e.jug, id = this.arriba || FIJAS.find(k => { const P = PARCELAS[k]; return j.x > P.x * C - 50 && j.x < (P.x + P.ancho) * C + 50 && j.y > P.y * C - 50 && j.y < (P.y + P.fondo) * C + 50; }) || S.abrir(j.x / C, j.y / C); if (id && S.esSuelto(id)) { if (this.arriba) S.ampliar(id, j.x / C, j.y / C); this.grupos(id); mirarClaro(this.e, id); } return id; }
+  empezarAqui() { const j = this.e.jug, id = this.arriba || FIJAS.find(k => { const P = PARCELAS[k]; return j.x > P.x * C - 50 && j.x < (P.x + P.ancho) * C + 50 && j.y > P.y * C - 50 && j.y < (P.y + P.fondo) * C + 50; }) || S.abrir(j.x / C, j.y / C) || S.cercana(j.x / C, j.y / C, 8); if (id && S.esSuelto(id)) { if (this.arriba) S.ampliar(id, j.x / C, j.y / C); this.grupos(id); mirarClaro(this.e, id); } return id; }
+  /** Abre una obra concreta por el punto que se ha tocado, aunque quien juega esté a unos pasos. */
+  empezarEn(id, x, y) { if (!S.esSuelto(id)) return; S.ampliar(id, x, y); this.grupos(id); mirarClaro(this.e, id); }
   /** Al salir de una obra suelta se queda con lo justo, y quien juega nunca acaba encerrado. Devuelve 'fuera' si ha habido que sacarle, o 'paso' si ha cortado el paso a la gente o a algo que se usa. */
   acabarSuelta(id) {
     olvidarClaro(); const sigue = S.cerrar(id); if (!sigue) { this.olvidar(id); this.olvidar(`${id}+`); this.chocarSueltas(); this.sucio = true; } else this.pintar(id); this.segar(); this.e.recursos.pintar(); this.e.campo.despejar(); if (!sigue || this.arriba) return null;

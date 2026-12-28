@@ -43,7 +43,7 @@ export function abrir(cx, cy) {
   return ampliar(id, cx, cy);
 }
 /** Hace sitio en una obra que ya existe, alrededor de un punto. */
-export function ampliar(id, cx, cy) { const v = ventana(PARCELAS[id], cx, cy), r = ocupado(id); encuadrar(id, r ? unir(r, v) : v); return id; }
+export function ampliar(id, cx, cy) { const v = ventana(PARCELAS[id], cx, cy), r = ocupado(id); const u = r ? unir(r, v) : v; encuadrar(id, r && (u[2] - u[0] > TOPE[0] || u[3] - u[1] > TOPE[1]) ? r : u); return id; }
 /** ¿Vive alguien en ella? */
 const habitada = id => juego.partida.crece.inquilina?.parcela === id || juego.partida.personajes.some(q => q.casa === id);
 /** Al acabar: se queda con lo justo, o desaparece si no hay nada. Devuelve si sigue existiendo. */

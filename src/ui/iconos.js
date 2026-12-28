@@ -11,6 +11,7 @@ export const ICONOS = {
   cana: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 18 3" stroke="#a9764f" stroke-width="2.400" stroke-linecap="round"/><path d="M18 3c3 4 2 9 1 12" fill="none" stroke="#75616f" stroke-width="1.200"/><circle cx="19" cy="17" r="2.600" fill="#e2604f"/><path d="M16.500 17a2.600 2.600 0 0 1 5 0z" fill="#fff"/><circle cx="8" cy="17.500" r="2" fill="#6fa6cc"/></svg>',
   hacha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21 15 6" stroke="#b98a62" stroke-width="2.600" stroke-linecap="round"/><path d="M12.500 5.500 18 3c3 2 4 5 3 9l-6-3z" fill="#b9c6d4"/><path d="M18 3c3 2 4 5 3 9" fill="none" stroke="#eef4f8" stroke-width="1.600"/></svg>',
   construir: s('<path d="M3 11.500 12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5.500h4V20"/>'),
+  quitar: s('<path d="M4.500 7h15"/><path d="M9 7V4.500h6V7"/><path d="M6.500 7l1 13h9l1-13"/><path d="M10.300 11v5.500M13.700 11v5.500"/>'),
   deshacer: s('<path d="M4 5v5h5"/><path d="M4.600 10A8 8 0 1 1 4.200 14.500"/>'),
   camara: s('<path d="M4 7.500h3.500L9 5h6l1.500 2.500H20A1.500 1.500 0 0 1 21.500 9v9a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 18V9A1.500 1.500 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.800"/>'),
   album: s('<rect x="3" y="6" width="15" height="14" rx="2"/><path d="M7 6V4h14v13h-3M3 17l4.500-4.500 3.500 3.500 2-2 5 4"/>'),

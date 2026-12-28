@@ -86,3 +86,5 @@
 .movil.de-pie #decorar:not(.obra) { padding-bottom: 16px; } .movil.de-pie #decorar:not(.obra) .hoja { height: auto; min-height: 142px; max-height: 42vh; padding-bottom: 5px; overscroll-behavior: contain; }
 .movil.de-pie #decorar:not(.obra) .superficie { flex-flow: column-reverse; align-items: stretch; gap: 8px; } .movil.de-pie #decorar:not(.obra) .superficie .celda { touch-action: pan-x pan-y; }
 .movil.de-pie #decorar:not(.obra) .superficie > .colores { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 7px; } .movil.de-pie #decorar:not(.obra) .superficie > .colores .color { flex: none; }
+/* Con el botón de quitar, los mandos de construir siguen en una sola fila */
+.movil.de-pie #decorar.obra .mandos { gap: 4px; } .movil.de-pie #decorar.obra .mandos .boton { width: 41px; } .movil.de-pie #decorar.obra .mandos .boton.principal { width: auto; padding-inline: 12px; } .movil .obra .pieza { gap: 6px 8px; } .movil .obra .pieza .boton { padding-inline: 12px; font-size: 15px; } .movil .obra .pieza strong { font-size: 17px; } .movil .dejarlo { display: none; }
