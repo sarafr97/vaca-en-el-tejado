@@ -43,8 +43,8 @@ export function abrirTaller() {
   pintar(); abrirVentana({ titulo: 'Banco de trabajo', clase: 'puesto banco', contenido: el('div', { class: 'cuerpo-tienda' }, el('p', { class: 'nota' }, 'Aquí conviertes la madera, la arcilla y la arena en materiales más finos. También lo tienes a mano al construir.'), cuerpo) });
 }
 
-/** mira: dónde mirar al abrir, en casillas del mapa (si no, donde está quien juega). elegida: pieza que sale ya elegida, [capa, clave]. */
-export function construir(escena, id, mira, elegida) {
+/** mira: dónde mirar al abrir, en casillas del mapa (si no, donde está quien juega). elegida: pieza que sale ya elegida, [capa, clave]. fuera: quitarla nada más abrir. */
+export function construir(escena, id, mira, elegida, fuera) {
   if (escena.obras.modo) return; if (escena.obras.arriba) id = `${escena.obras.arriba}+`; const obras = escena.obras, P = O.parcela(id), suelto = S.esSuelto(id), aqui = suelto ? (mira || [escena.jug.x / 32, escena.jug.y / 32]).map((v, i) => v - (i ? P.y : P.x)) : [P.ancho / 2, P.fondo / 2], cam = escena.cam, giro0 = cam.giro, OX = P.x - 24, OZ = P.y - 21, pasos = [];
   let h = null, sel = null, selP = null, mano = null, trazo = null, sombra = null, claveSombra = '', guia = null, enRect = false, pinta = { que: 'muro', c: PINTURAS[6], todo: false }, quita = 'todo', ocupado = false, abierto = true, cursor = null; const O_ = () => O.obra(id), base = () => (O.esAlta(id) ? ALTO_MURO : 0), hogar = () => obras.hechas[id].g; // se trabaja en una planta cada vez
 
@@ -73,8 +73,10 @@ export function construir(escena, id, mira, elegida) {
       if (mejor || !s) continue; const x = s.x + 24 - Q.x, y = s.z + 21 - Q.y, c = `${Math.floor(x)},${Math.floor(y)}`, m = o.muebles.find(m => { const [w, f] = O.medidas(m); return x > m.x && x < m.x + w && y > m.y && y < m.y + f; }); if (m || o.suelo[c]) mejor = { id: k2, x: s.x + 24, y: s.z + 21, q: m ? null : ['suelo', c] };
     } return mejor;
   }
-  function pasarA(r) {
-    const Q = PARCELAS[r.id], x = Q.x, y = Q.y; cerrar(); if (!PARCELAS[r.id]) return; obras.empezarEn(r.id, r.x, r.y); const dx = Math.round(x - Q.x), dy = Math.round(y - Q.y); let q = r.q; if (q) { const l = O.partes(q[1]), n = l.length - 2; q = [q[0], [...l.slice(0, n), l[n] + dx, l[n + 1] + dy].join()]; } construir(escena, r.id, [r.x, r.y], q);
+  /** ¿Se señala una pared o valla de otra obra? Si detrás solo hay suelo de esta, manda la valla, que está delante. */
+  const vallaDeOtra = (e, propia) => { if (propia && propia[0] !== 'suelo') return null; const r = deOtraObra(e); return r && (!propia || r.q?.[0] === 'muro') ? r : null; };
+  function pasarA(r, quita) {
+    const Q = PARCELAS[r.id], x = Q.x, y = Q.y; cerrar(); if (!PARCELAS[r.id]) return; obras.empezarEn(r.id, r.x, r.y); const dx = Math.round(x - Q.x), dy = Math.round(y - Q.y); let q = r.q; if (q) { const l = O.partes(q[1]), n = l.length - 2; q = [q[0], [...l.slice(0, n), l[n] + dx, l[n + 1] + dy].join()]; } construir(escena, r.id, [r.x, r.y], q, quita);
   }
   const alturaDe = () => (h?.capa === 'techo' || (h?.capa === 'adorno' && ADORNOS[h.id].en === 'techo') || (h?.capa === 'pintar' && pinta.que === 'techo') || (h?.capa === 'quitar' && quita === 'techo') ? ALTO_MURO : 0);
   const rect = (a, b) => { const l = []; for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) l.push([x, y]); return l; };
@@ -183,8 +185,9 @@ export function construir(escena, id, mira, elegida) {
   function arriba(e) {
     if (!dedos.delete(e.pointerId)) return; pinza = 0; const quieto = q => q && enLienzo(e) && e.type === 'pointerup' && Math.hypot(e.clientX - q[0], e.clientY - q[1]) < 8;
     if (mano?.quita) { const m = mano.quita; if (quieto(mano.ini)) { mano = null; if (MUEBLES[m.id].fijo) aviso('Eso no se puede quitar. La escalera se mueve desde «Muebles»'); else { sel = m; alBaul(); } } mano = null; return; }
-    if (quieto(mano?.toque)) { mano = null; const q = piezaBajo(e), r = !q && deOtraObra(e); if (q) escoger(q); else if (r) pasarA(r); else llevarPlano(suelo(e)); return; } if (mano) { soltarMano(e.type === 'pointercancel'); return; } if (e.type === 'pointercancel' || !h || e.button) { trazo = null; return; } const p = suelo(e, alturaDe());
-    if (h.capa === 'mueble') { if (enLienzo(e)) dejarMueble(e, p); return; } if (!trazo) return; const t = tocada(e, p); if (t && !trazo.tocadas.includes(t)) trazo.tocadas.push(t); const l = cambios(trazo.p0, p, trazo.tocadas), t0 = trazo; trazo = null; if (l.length) { aplicar(l); return; } sinSombra();
+    if (quieto(mano?.toque)) { mano = null; const q = piezaBajo(e), r = vallaDeOtra(e, q); if (r) pasarA(r); else if (q) escoger(q); else llevarPlano(suelo(e)); return; } if (mano) { soltarMano(e.type === 'pointercancel'); return; } if (e.type === 'pointercancel' || !h || e.button) { trazo = null; return; } const p = suelo(e, alturaDe());
+    if (h.capa === 'mueble') { if (enLienzo(e)) dejarMueble(e, p); return; } if (!trazo) return; const t = tocada(e, p); if (t && !trazo.tocadas.includes(t)) trazo.tocadas.push(t); const l = cambios(trazo.p0, p, trazo.tocadas), t0 = trazo; trazo = null;
+    if (h.capa === 'quitar' && l.length < 2) { const r = vallaDeOtra(e, l[0]); if (r) { sinSombra(); pasarA(r, true); return; } } if (l.length) { aplicar(l); return; } sinSombra();
     // Un toque sobre algo que ya está puesto: se elige, para poder quitarlo
     const toque = Math.hypot(p[0] - t0.p0[0], p[1] - t0.p0[1]) < 0.3, q = toque && ['muro', 'suelo', 'techo', 'hueco'].includes(h.capa) && piezaBajo(e), r = toque && !q && h.capa !== 'pintar' && deOtraObra(e); if (q && (q[0] === h.capa || h.capa === 'hueco' && O_().muro[q[1]]?.h)) { usar(null); escoger(q); } else if (r) pasarA(r); else pista(t0, p);
   }
@@ -260,5 +263,5 @@ export function construir(escena, id, mira, elegida) {
     if (ocupado) return; if (mano) soltarMano(true); elegir(null); abierto = false; sinSombra(); if (guia) soltar(guia); panel.remove(); OIDOS.forEach(([n, f]) => window.removeEventListener(n, f)); window.removeEventListener('keydown', teclas, true); window.removeEventListener('wheel', rueda, true); document.body.classList.remove('decorando');
     obras.modo = null; obras.vista = null; obras.bajar(); escena.panel = 0; cam.giro = giro0; cam.extra = 0; sesion.ventanas--; const arr = suelto && obras.acabarSuelta(O.baja(id)); if (!suelto) { obras.pintar(id); const j = escena.jug; [j.x, j.y] = cercaLibre(j.x, j.y); } else if (arr) aviso(arr === 'fuera' ? 'Te habías quedado dentro sin salida, así que te he sacado. Con un portón de valla o una puerta podrás entrar' : 'Ojo: has cerrado un sitio por el que pasa gente. Deja un hueco o pon un portón'); if (escena.yo) escena.yo.alto = undefined; escena.traer(); escena.encuadrar(giro0); escena.fundir(); obras.cerca = undefined; guardar(); avisar('fin');
   }
-  escena.parar(); escena.teclas.clear(); escena.recursos.dejar(); sesion.ventanas++; obras.modo = id; obras.conTecho = true; cam.extra = 0; cam.giro = 0; cam.ya = true; document.body.classList.add('decorando'); document.body.append(panel); verPisos(); OIDOS.forEach(([n, f]) => window.addEventListener(n, f)); window.addEventListener('keydown', teclas, true); window.addEventListener('wheel', rueda, { capture: true, passive: false }); rehacer(); escena.fundir(); if (elegida && O_()[elegida[0]][elegida[1]]) escoger(elegida);
+  escena.parar(); escena.teclas.clear(); escena.recursos.dejar(); sesion.ventanas++; obras.modo = id; obras.conTecho = true; cam.extra = 0; cam.giro = 0; cam.ya = true; document.body.classList.add('decorando'); document.body.append(panel); verPisos(); OIDOS.forEach(([n, f]) => window.addEventListener(n, f)); window.addEventListener('keydown', teclas, true); window.addEventListener('wheel', rueda, { capture: true, passive: false }); rehacer(); escena.fundir(); if (elegida && O_()[elegida[0]][elegida[1]]) { if (fuera) { [...hojas.cab.children][nombres.findIndex(([t]) => t === 'Quitar')].click(); aplicar([[...elegida, undefined]], true); } else escoger(elegida); } else if (fuera) aviso('Es de otra obra tuya. Tócalo otra vez para quitarlo');
 }
