@@ -76,7 +76,7 @@ function montar() {
     pista(); if (!sesion.jugando) return; hud.tic();
     if ((acumulado += ms / 1000) > SEGUNDOS_AUTOGUARDADO) { acumulado = 0; guardar(); }
   });
-  inicio(); vigilarGraficos(); mundo.arrancar();
+  mundo.precarga.calentar().then(() => { inicio(); vigilarGraficos(); mundo.arrancar(); }); // con el aviso de carga puesto
 }
 /** Si el móvil corta los gráficos por falta de memoria: se guarda, se avisa y se recuperan solos; si no vuelven, se abre de nuevo por donde se iba. */
 const VUELTA = 'brisalta.vuelta', memoria = { lee: () => { try { return JSON.parse(sessionStorage.getItem(VUELTA)); } catch { return null; } }, pon: v => { try { sessionStorage.setItem(VUELTA, JSON.stringify(v)); } catch { /* sin memoria de sesión */ } } };

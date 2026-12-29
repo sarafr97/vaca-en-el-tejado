@@ -26,7 +26,8 @@ export class Luz {
     this.casas = new T.MeshLambertMaterial({ color: '#a9d2de', emissive: '#ffce7a', emissiveIntensity: 0 }); this.local = this.casas.clone(); this.propias = material({ vertices: false, calado: true, color: '#a9d2de', emissive: '#ffce7a', emissiveIntensity: 0 }); this.lamparas = new T.MeshLambertMaterial({ color: '#ffe9b8', emissive: '#ffce7a', emissiveIntensity: 0 }); this.fondo = new T.Color('#6a5468');
   }
   marco(r) { this.r = r; Object.assign(this.sol.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: Math.max(90, r * 2.6) }); this.sol.shadow.camera.updateProjectionMatrix(); }
-  calidad(n) { this.sol.castShadow = n > 0; this.faroles.forEach((l, i) => { l.visible = i < (pantalla.movil ? [2, 3, 5] : [3, 5, 6])[n]; }); }
+  /** En el móvil las luces son siempre las mismas: cambiar cuántas hay obliga a la gráfica a rehacer todos sus programas. */
+  calidad(n) { this.sol.castShadow = n > 0; this.faroles.forEach((l, i) => { l.visible = i < (pantalla.movil ? 3 : [3, 5, 6][n]); }); }
   /** foco: punto al que se mira; luces: [{ x, y, z, fuerza }]; dentro: si se está en un interior; abierto: si el local tiene negocio. */
   actualizar(dt, minuto, foco, luces, { dentro = false, cueva = false, farol = null, abierto = false, nubes = 0 } = {}) {
     const h = horaSolar(minuto), i = Math.max(1, PRE.findIndex(k => k.h > h)), a = PRE[i - 1], b = PRE[i], t = (h - a.h) / (b.h - a.h), n = this.noche = cueva ? 1 : luzEn(minuto).noche, { sol, relleno } = this;

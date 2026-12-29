@@ -60,12 +60,12 @@ export class Vecinos {
   enInterior(casa) { const l = this.aqui.filter(o => o.en === casa && o.dentro); for (const o of l) { const s = casa === o.V.hogar ? o.V.dentro : TRAS_MOSTRADOR; o.x = IX + (s[0] + 0.5) * T; o.y = IY + (s[1] + 0.5) * T; o.ang = 0; o.cuerpo.alto = 0; o.andando = false; o.atiende = casa !== o.V.hogar; } this.visibles = l; return l; }
   actualizar(dt) {
     if (!juego.partida) return; if (this.sucio) { this.sucio = false; for (const o of this.aqui) o.quiere = juego.partida.vecinos[o.id].visto ? (activas(o.id).some(lista) ? 'lista' : ofrece(o.id) || duda(o.id) ? 'quiere' : null) : 'quiere'; }
-    this.vestir(); if (!enPausa() && !this.e.lugar) for (const o of this.aqui) this.vivir(o, dt); this.pintar(dt);
+    this.vestir(); this.buscando = false; if (!enPausa() && !this.e.lugar) for (const o of this.aqui) this.vivir(o, dt); this.pintar(dt);
   }
   /** Cambia de ropa a quien le toque: al empezar otra estación y en las tardes de fiesta. */
   vestir() {
-    const k = `${fecha().estacion.id}${gala()}`; if (k === this.ropa) return; this.ropa = k;
-    for (const o of this.lista) { const a = o.cuerpo, p = o.cuerpo = new Persona(aspectoDe(o.id), o.V.escala); p.g.rotation.y = p.giro = a.giro; p.alto = a.alto; p.g.visible = a.g.visible; a.quitar(); this.e.gente.add(p.g); }
+    const k = `${fecha().estacion.id}${gala()}`; if (k !== this.ropa) { this.porVestir = [...this.lista]; if (this.ropa) this.ropa = k; } if (!this.porVestir?.length) return;
+    for (const o of this.ropa ? this.porVestir.splice(0, 1) : this.porVestir.splice(0)) { /* en marcha, uno por cuadro */ const a = o.cuerpo, p = o.cuerpo = new Persona(aspectoDe(o.id), o.V.escala); p.g.rotation.y = p.giro = a.giro; p.alto = a.alto; p.g.visible = a.g.visible; a.quitar(); this.e.gente.add(p.g); } this.ropa = k;
   }
   /** ¡Abejas! Carreras de un lado a otro hasta que alguien se las lleve. */
   huir(o, dt) {
@@ -75,7 +75,7 @@ export class Vecinos {
   vivir(o, dt) {
     if (this.e.sucesos.asustados && !o.dentro) { this.huir(o, dt); return; }
     const d = this.destino(o), k = this.clave(d), j = this.e.jug, cerca = Math.hypot(j.x - o.x, j.y - o.y);
-    if (k !== o.clave) { o.clave = k; o.dentro = false; o.en = null; o.ruta = buscarRuta(o.x, o.y, ...(d.casa ? this.puertaDe(o, d) : [d.x, d.y])); if (!o.ruta.length) o.llego = true; }
+    if (k !== o.clave && !this.buscando) { this.buscando = true; /* a las horas en punto cambian de sitio casi todos: de uno en uno, cada cual en su cuadro */ o.clave = k; o.dentro = false; o.en = null; o.ruta = buscarRuta(o.x, o.y, ...(d.casa ? this.puertaDe(o, d) : [d.x, d.y])); if (!o.ruta.length) o.llego = true; }
     o.andando = false; if (this.e.objetivo === o || (cerca < 40 && !d.casa)) { if (cerca < 60) this.mira(o, j.x, j.y); return; }
     if (o.ruta.length) {
       const [x, y] = o.ruta[0], q = Math.hypot(x - o.x, y - o.y), paso = VEL * o.V.escala * dt * (o.id === 'teo' ? 1.5 : 1);

@@ -60,12 +60,12 @@ export function montarHud(menu, alPersonaje, alCalendario, fotos) {
 
 /** Bocadillo "E · Leer" sobre lo que se puede usar. */
 export function montarPista(escena) {
-  const texto = el('span'), n = document.getElementById('pista'); n.append(el('kbd', {}, 'E'), texto);
+  const texto = el('span'), n = document.getElementById('pista'); let escrito = null, ancho = 0; /* medir en cada cuadro obligaba a recolocar la página */ n.append(el('kbd', {}, 'E'), texto);
   n.addEventListener('click', () => escena.foco && escena.usar(escena.foco));
   return () => {
     let f = sesion.jugando && !sesion.ventanas && escena.foco; if (pantalla.movil && f && !f.nombre && !f.verbo?.includes(':')) f = null; n.hidden = !f; if (!f) return;
-    const dicho = pantalla.movil ? f.nombre || f.verbo : f.nombre ? `${f.verbo}: ${f.nombre}` : f.verbo; if (texto.textContent !== dicho) texto.textContent = dicho;
-    const p = escena.aPantalla(f, f.globo ? 0.3 : 0.2), borde = pantalla.movil ? n.offsetWidth / 2 + 8 : 90, x = Math.max(borde, Math.min(innerWidth - borde, p.x)), y = Math.max(pantalla.movil && !pantalla.dePie ? 70 : 120, Math.min(innerHeight - (pantalla.movil && !pantalla.dePie ? 60 : 130), p.y));
+    const dicho = pantalla.movil ? f.nombre || f.verbo : f.nombre ? `${f.verbo}: ${f.nombre}` : f.verbo; if (escrito !== dicho) { escrito = texto.textContent = dicho; ancho = n.offsetWidth; }
+    const p = escena.aPantalla(f, f.globo ? 0.3 : 0.2), borde = pantalla.movil ? ancho / 2 + 8 : 90, x = Math.max(borde, Math.min(innerWidth - borde, p.x)), y = Math.max(pantalla.movil && !pantalla.dePie ? 70 : 120, Math.min(innerHeight - (pantalla.movil && !pantalla.dePie ? 60 : 130), p.y));
     n.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   };
 }

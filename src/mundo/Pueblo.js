@@ -29,8 +29,12 @@ export class Pueblo {
   }
   /** Rehace todo según lo que esté levantado. Sin partida, el pueblo sale como al principio. */
   pintar() {
-    this.sucio = false; const e = this.e.estacion, r = azarCon(19), o = new Obra(), luz = new Obra(), carteles = new Obra(); this.haces?.userData.suelta(); soltar(this.g); this.g = new T.Group(); this.e.fuera.add(this.g); this.luces = [];
+    this.sucio = false; const e = this.e.estacion, r = azarCon(19), carteles = new Obra(); this.haces?.userData.suelta(); this.fijo?.removeFromParent(); soltar(this.g); this.g = new T.Group(); this.e.fuera.add(this.g); this.luces = [];
+    // Lo que solo cambia con la estación o al terminar una obra se guarda hecho
+    const clave = [e.id, ...['playa', 'bosque', 'cueva', 'faro', 'empedrar'].map(q => +levantada(q))].join(); if (this.clave !== clave) { this.clave = clave; const o = new Obra(), luz = new Obra(), r = azarCon(19); if (this.fijo) soltar(this.fijo); this.fijo = new T.Group();
     pasoPlaya(o, luz, levantada('playa'), e, r); pasoBosque(o, luz, levantada('bosque'), e, r); bocaCueva(o, luz, levantada('cueva'), e, r); faro(o, luz, X3(FARO.x * C), Z3(FARO.y * C), levantada('faro'), e, r);
+    this.fijo.add(o.malla(MAT), luz.malla(this.e.luz.lamparas, { da: false }));
+    if (levantada('empedrar')) this.fijo.add(empedrado(SENDAS.filter((_, i) => !CAMINOS[i].monte), (x, z) => !enPlaza((x + 24) * C, (z + 21) * C, -4) && alRio(x, z) > 2.3 && z < 22.6, e)); }
     for (const [id, c] of Object.entries(this.carteles)) { c.oculto = !disponible(id); const cartel = juego.partida && !c.oculto && !EDIFICIOS.some(b => b.obra === id && b.tipo === 'casa'); if (cartel) cartelObra(carteles, X3(c.x), Z3(c.y) - 0.1); bloquear(c.x - 14, c.y - 8, 28, 8, cartel ? 1 : 0, PUEBLO); } // los solares de casas solo llevan cuerda: se usan igual, sin cartel
     // Hasta terminar el puente y los muelles, ahí hay agua
     const agua = (x, y, w, h, hecho, moja) => { for (let b = y * C; b < (y + h) * C; b += 8) for (let a = x * C; a < (x + w) * C; a += 8) if (moja(a + 4, b + 4)) bloquear(Math.floor((a + 4) / 16) * 16, Math.floor((b + 4) / 16) * 16, 16, 16, hecho ? 0 : 1, PUEBLO); };
@@ -42,13 +46,12 @@ export class Pueblo {
     }
     this.boca.oculto = !levantada('cueva'); const p = juego.partida; this.botella.oculto = !(p && p.dia > p.crece.botella + 2);
     if (!this.botella.oculto) carteles.en({ x: X3(this.botella.x), y: pisada(X3(this.botella.x), Z3(this.botella.y)) + 0.09, z: Z3(this.botella.y), rz: 1.35, ry: 0.6 }, () => { carteles.pon(G.torno([[0, -0.2], [0.09, -0.2], [0.1, -0.16], [0.1, 0.06], [0.04, 0.15], [0.04, 0.24], [0, 0.24]], 18), '#8fd0b8', {}, 0.1); carteles.pon(G.tubo(0.035, 0.03, 0.08, 10), '#c79a77', { y: 0.27 }, 0); carteles.pon(G.caja(0.14, 0.12, 0.215, 0.03), '#fff6e0', { y: -0.05 }, 0); });
-    this.g.add(o.malla(MAT), luz.malla(this.e.luz.lamparas, { da: false }), carteles.malla(MAT_VETA));
-    if (levantada('empedrar')) this.g.add(empedrado(SENDAS.filter((_, i) => !CAMINOS[i].monte), (x, z) => !enPlaza((x + 24) * C, (z + 21) * C, -4) && alRio(x, z) > 2.3 && z < 22.6, e));
+    this.g.add(this.fijo, carteles.malla(MAT_VETA));
     if (levantada('playa')) this.luces.push({ x: -0.9, y: 1.7, z: 23, fuerza: 0.6 }, { x: 1.2, y: 1.7, z: 23, fuerza: 0.6 }); if (levantada('bosque')) this.luces.push({ x: 35.7, y: 1.6, z: 2.1, fuerza: 0.9 }, ...DECORACION.filter(d => d.tipo === 'setasLuna' || d.nombre === 'Tronco con luces').map(d => ({ x: d.x - 24, y: 0.8, z: d.y - 20.6, fuerza: 0.6, k: '#8fdcff' }))); if (levantada('cueva')) this.luces.push({ x: 48, y: 1.7, z: -15.9, fuerza: 0.8 });
     this.haces = null; if (levantada('faro')) { this.haces = hacesFaro(); this.haces.position.set(X3(FARO.x * C), 5.4, Z3(FARO.y * C)); this.g.add(this.haces); this.luces.push({ x: 14, y: 3, z: 36.6, fuerza: 1 }); }
   }
   actualizar() {
-    if (this.sucio && !this.e.lugar) { this.pintar(); this.e.unirLuces(); }
+    if (this.sucio && !this.e.lugar && this.e.turno()) { this.pintar(); this.e.unirLuces(); }
     if (this.haces) { const n = this.e.noche || 0; this.haces.rotation.y = U.tiempo.value * 0.35; this.haces.userData.m.opacity = n * 0.5; this.haces.visible = n > 0.05; }
     const t = U.tiempo.value; for (const m of this.e.terreno.userData.olas) { const q = (t * 0.13 + m.userData.f) % 1; m.position.z = 1 - q * 1.35; m.material.opacity = Math.sin(q * Math.PI) ** 0.8 * 0.85; }
   }

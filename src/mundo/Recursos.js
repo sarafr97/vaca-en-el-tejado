@@ -88,7 +88,7 @@ export class Recursos {
   }
   bloquearTronco(o, v) { const [w, h] = DECORADO[o.nombre].choque; if (w) bloquear(o.x - w / 2, o.y - h, w, h, v, PUEBLO); }
   pintar() {
-    this.pendiente = false; this.vivas = null; this.tocones.clear(); this.vetas.clear(); this.e.cueva.vetas.clear(); this.arboles = this.e.modelos[1].userData.arboles; this.geoT ??= tocon().geometria(); const p = juego.partida, e = this.e.estacion; this.geoV = {}; this.tapar(); this.pendiente = false; for (const o of this.matas) this.situar(o, o.tapado ? 0 : 1);
+    this.pendiente = false; this.vivas = null; this.tocones.clear(); this.vetas.clear(); this.e.cueva.vetas.clear(); this.arboles = this.e.modelos[1].userData.arboles; this.geoT ??= tocon().geometria(); const p = juego.partida, e = this.e.estacion; if (this.nevado !== !!e.nieve) { this.nevado = !!e.nieve; Object.values(this.geoV || {}).forEach(g => g.dispose()); this.geoV = {}; } /* las rocas son las mismas de un día para otro */ this.tapar(); this.pendiente = false; for (const o of this.matas) this.situar(o, o.tapado ? 0 : 1);
     for (const o of this.cosas) {
       const d = this.dias(o), vuelve = o.tipo === 'arbol' ? DIAS_ARBOL.entero : VETAS[o.tipo].dias; if (d != null && d >= vuelve) delete p.recursos[o.clave]; const falta = d != null && d < vuelve; o.oculto = falta || !!o.tapado; if (o.tapado) { if (o.tipo === 'arbol') this.situar(o, 0); else this.choque(o, 0); continue; }
       if (o.tipo === 'arbol') { this.situar(o, !falta ? 1 : d >= DIAS_ARBOL.brote ? 0.38 : 0); if (falta && d < DIAS_ARBOL.brote) this.ponerTocon(o); }
@@ -109,7 +109,7 @@ export class Recursos {
   }
   dejar() { if (!this.faena) return; this.faena = null; this.e.yo?.empuna(null); if (this.e.yo) this.e.yo.golpe = 0; }
   actualizar(dt, parado) {
-    if (this.pendiente && !this.e.lugar) this.pintar(); const f = this.faena; if (!f) return; const j = this.e.jug, o = f.o; if (Math.hypot(j.x - f.x, j.y - f.y) > 5 || (this.e.lugar || null) !== (o.lugar || null) || !juego.partida) { this.dejar(); return; } if (parado) return;
+    if (this.pendiente && !this.e.lugar && this.e.turno()) this.pintar(); const f = this.faena; if (!f) return; const j = this.e.jug, o = f.o; if (Math.hypot(j.x - f.x, j.y - f.y) > 5 || (this.e.lugar || null) !== (o.lugar || null) || !juego.partida) { this.dejar(); return; } if (parado) return;
     const antes = f.t; f.t += dt / RITMO; this.e.yo.golpe = f.t % 1; this.e.mirarHacia(o.x - j.x, o.y - 6 - j.y || 0.01); if (antes < IMPACTO && f.t >= IMPACTO && f.quedan > 0) this.golpe(f); if (f.t >= 1) { f.t -= 1; if (f.quedan <= 0) this.dejar(); }
   }
   /** Un golpe de quien está en f.x, f.y. Con el último devuelve lo que ha salido. */

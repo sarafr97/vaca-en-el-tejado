@@ -2,12 +2,11 @@
 export const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const mezclaNum = (a, b, t) => a + (b - a) * t;
 
-const aRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const aHex = r => '#' + r.map(v => Math.round(limitar(v, 0, 255)).toString(16).padStart(2, '0')).join('');
 /** Mezcla dos colores hexadecimales: t=0 da el primero, t=1 el segundo. */
 export function mezclar(a, b, t) {
-  const x = aRgb(a), y = aRgb(b);
-  return aHex(x.map((v, i) => mezclaNum(v, y[i], t)));
+  // Se llama miles de veces al montar cada modelo: sin listas de por medio
+  const x = parseInt(a.slice(1, 7), 16), y = parseInt(b.slice(1, 7), 16), q = d => { const v = x >> d & 255; return Math.round(limitar(v + ((y >> d & 255) - v) * t, 0, 255)); };
+  return '#' + (0x1000000 + (q(16) << 16 | q(8) << 8 | q(0))).toString(16).slice(1);
 }
 export const oscurecer = (c, t = 0.15) => mezclar(c, '#5a3350', t);
 export const aclarar = (c, t = 0.2) => mezclar(c, '#fff8ea', t);

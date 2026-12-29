@@ -27,8 +27,9 @@ export function bloquear(x, y, w, h, valor = 1, r = R) { // rectángulo en unida
   }
 }
 const libreCelda = (c, f) => c >= 0 && f >= 0 && c < R.C && f < R.F && !R.ocupado[f * R.C + c] && !(R.obras && R.obras[f * R.C + c]);
+const celdaX = x => Math.floor((x - R.x0) / CELDA), celdaY = y => Math.floor((y - R.y0) / CELDA);
 /** ¿Cabe un personaje con los pies en este punto? */
-export const libre = (x, y) => [[-6, -5], [6, -5], [-6, 1], [6, 1]].every(([a, b]) => libreCelda(Math.floor((x + a - R.x0) / CELDA), Math.floor((y + b - R.y0) / CELDA)));
+export const libre = (x, y) => { const a = celdaX(x - 6), b = celdaX(x + 6), c = celdaY(y - 5), d = celdaY(y + 1); return libreCelda(a, c) && libreCelda(b, c) && libreCelda(a, d) && libreCelda(b, d); };
 
 /** Punto libre más cercano: evita quedarse atrapado al cargar o dentro de un objeto. */
 export function cercaLibre(x, y) {
@@ -38,25 +39,35 @@ export function cercaLibre(x, y) {
 }
 const recto = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5); for (let i = 0; i <= n; i++) if (!libre(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; };
 
+// Las cuentas de los caminos se hacen siempre en las mismas tablas: con un mapa tan grande, estrenarlas en cada búsqueda daba tirones
+let g = new Float32Array(0), de = new Int32Array(0), vez = new Uint32Array(0), ahora = 0, mv = new Float64Array(4096), mn = new Int32Array(4096), mt = 0;
+function tablas(n) { if (g.length < n) { g = new Float32Array(n); de = new Int32Array(n); vez = new Uint32Array(n); ahora = 0; } ahora++; mt = 0; }
+function mete(v, n) {
+  if (mt === mv.length) { const a = new Float64Array(mt * 2), b = new Int32Array(mt * 2); a.set(mv); b.set(mn); mv = a; mn = b; }
+  let i = mt++; while (i) { const p = (i - 1) >> 1; if (!(mv[p] > v)) break; mv[i] = mv[p]; mn[i] = mn[p]; i = p; } mv[i] = v; mn[i] = n;
+}
+/** Quita el primero del montón (hay que leerlo antes). */
+function saca() {
+  const v = mv[--mt], n = mn[mt]; if (!mt) return; let i = 0; for (;;) { let k = 2 * i + 1; if (k >= mt) break; if (k + 1 < mt && mv[k + 1] < mv[k]) k++; if (!(mv[k] < v)) break; mv[i] = mv[k]; mn[i] = mn[k]; i = k; } mv[i] = v; mn[i] = n;
+}
 /** Camino hasta el destino o, si no se puede llegar, hasta el punto más próximo. */
 export function buscarRuta(x0, y0, x1, y1) {
-  const { C, F } = R, cel = (x, y) => [Math.max(0, Math.min(C - 1, Math.floor((x - R.x0) / CELDA))), Math.max(0, Math.min(F - 1, Math.floor((y - R.y0 - 2) / CELDA)))];
-  const [ic, jf] = cel(x0, y0), [gc, gf] = cel(x1, y1), ini = jf * C + ic, h = (c, f) => { const a = Math.abs(c - gc), b = Math.abs(f - gf); return Math.max(a, b) + 0.414 * Math.min(a, b); };
-  const g = new Float32Array(C * F).fill(Infinity), de = new Int32Array(C * F).fill(-1), monton = [[h(ic, jf), ini]];
-  const mete = e => { let i = monton.push(e) - 1; while (i && monton[(i - 1) >> 1][0] > monton[i][0]) { const p = (i - 1) >> 1; [monton[p], monton[i]] = [monton[i], monton[p]]; i = p; } };
-  const saca = () => { const r = monton[0], u = monton.pop(); if (monton.length) { monton[0] = u; for (let i = 0; ;) { let m = i; for (const k of [2 * i + 1, 2 * i + 2]) if (k < monton.length && monton[k][0] < monton[m][0]) m = k; if (m === i) break; [monton[m], monton[i]] = [monton[i], monton[m]]; i = m; } } return r; };
-  g[ini] = 0; let mejor = ini, hm = h(ic, jf);
-  while (monton.length) {
-    const [fv, n] = saca(), c = n % C, f = (n - c) / C, hh = h(c, f);
+  const { C, F } = R, celX = x => Math.max(0, Math.min(C - 1, celdaX(x))), celY = y => Math.max(0, Math.min(F - 1, celdaY(y - 2)));
+  const ic = celX(x0), jf = celY(y0), gc = celX(x1), gf = celY(y1), ini = jf * C + ic, h = (c, f) => { const a = Math.abs(c - gc), b = Math.abs(f - gf); return a > b ? a + 0.414 * b : b + 0.414 * a; };
+  // Si el destino está tapado, lo más cerca que se puede llegar es la casilla libre más próxima: al pisarla ya no hay que mirar el resto del mapa
+  let tope = 0; if (!libreCelda(gc, gf)) { tope = Infinity; for (let r = 1; r < 14 && r < tope; r++) for (let a = -r; a <= r; a++) for (const [c, f] of [[gc + a, gf - r], [gc + a, gf + r], [gc - r, gf + a], [gc + r, gf + a]]) if (libreCelda(c, f)) tope = Math.min(tope, h(c, f)); if (tope === Infinity) tope = 0; }
+  tablas(C * F); mete(h(ic, jf), ini); g[ini] = 0; de[ini] = -1; vez[ini] = ahora; let mejor = ini, hm = h(ic, jf);
+  while (mt) {
+    const fv = mv[0], n = mn[0]; saca(); const c = n % C, f = (n - c) / C, hh = h(c, f);
     if (fv > g[n] + hh + 0.01) continue;
-    if (hh < hm) { hm = hh; mejor = n; } if (hh === 0) break;
+    if (hh < hm) { hm = hh; mejor = n; } if (hh <= tope) break;
     for (let dc = -1; dc <= 1; dc++) for (let df = -1; df <= 1; df++) {
       if (!dc && !df || !libreCelda(c + dc, f + df) || (dc && df && !(libreCelda(c + dc, f) && libreCelda(c, f + df)))) continue;
       const m = (f + df) * C + c + dc, k = g[n] + (dc && df ? 1.414 : 1);
-      if (k < g[m] - 0.001) { g[m] = k; de[m] = n; mete([k + h(c + dc, f + df), m]); }
+      if (vez[m] !== ahora || k < g[m] - 0.001) { vez[m] = ahora; g[m] = k; de[m] = n; mete(k + h(c + dc, f + df), m); }
     }
   }
-  const pts = []; for (let n = mejor; n !== ini && n >= 0; n = de[n]) pts.unshift([R.x0 + (n % C + 0.5) * CELDA, R.y0 + (Math.floor(n / C) + 0.5) * CELDA + 2]);
+  const pts = []; for (let n = mejor; n !== ini && n >= 0; n = de[n]) pts.push([R.x0 + (n % C + 0.5) * CELDA, R.y0 + (Math.floor(n / C) + 0.5) * CELDA + 2]); pts.reverse();
   if (hm === 0 && libre(x1, y1)) { if (pts.length) pts.pop(); pts.push([x1, y1]); }
   // Endereza el camino saltando puntos con paso libre
   const sal = []; let a = [x0, y0], i = 0;

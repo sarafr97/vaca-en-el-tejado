@@ -19,6 +19,7 @@ import { crearCosas, crearGuirnaldas, crearMesaLarga } from '../tres/cosas.js';
 import { crearAire } from '../tres/aire.js';
 import { Persona } from '../tres/gente.js';
 import { Motor } from './Motor.js';
+import { Precarga } from './Precarga.js';
 import { Camara, ZOOM } from './Camara.js';
 import { Luz } from './Luz.js';
 import { despejado, enRio, enPlaza, enCalle, enCaminoDeAntes, enCaminoViejo, enGranja, enHuerta, enCaminoMonte, enCaminoPueblo, enSolarPueblo, parcelaEn, RIO_PUNTOS } from './zonas.js';
@@ -76,9 +77,9 @@ export class EscenaMundo {
     this.montarPueblo(); this.obras = new Obras(this); this.pueblo = new Pueblo(this); this.montarBosque(); this.zonas = new Zonas(this); this.sembrarZonas(); this.barca = new Barca(this); this.estacion = estacion; this.cueva = new Cueva(this); this.recursos = new Recursos(this); PUEBLO.viejo = null; this.tren = new Tren(this); this.construir();
     this.jug = { x: M.LLEGADA.x * C, y: M.LLEGADA.y * C, dir: 'abajo', ang: 0, andando: false }; this.pos = { x: 0, z: 0 };
     this.huerta = new Huerta(this); this.interactivos.push(...this.huerta.parcelas); this.exteriores = this.interactivos; this.tiempoQueHace = new Tiempo(this); this.fiestas = new Fiestas(this);
-    this.campo = new Campo(this); this.vecinos = new Vecinos(this); this.animales = new Animales(this); this.gatos = new Gatos(this); this.sala = new Interior(this); this.clientes = new Clientes(this); this.ambiente = new Ambiente(this); this.sucesos = new Sucesos(this); this.fauna = new Fauna(this); this.equipo = new Equipo(this); this.fotos = new Fotos(this); this.comercios = new Comercios(this);
+    this.campo = new Campo(this); this.vecinos = new Vecinos(this); this.animales = new Animales(this); this.gatos = new Gatos(this); this.sala = new Interior(this); this.clientes = new Clientes(this); this.ambiente = new Ambiente(this); this.sucesos = new Sucesos(this); this.fauna = new Fauna(this); this.equipo = new Equipo(this); this.fotos = new Fotos(this); this.comercios = new Comercios(this); this.precarga = new Precarga(this);
     this.montarSenales(); this.montarControles();
-    this.motor.alCambiar = n => { this.luz.calidad(n); this.hierba(); }; this.motor.poner(pantalla.movil ? 1 : 2);
+    this.motor.alCambiar = n => { this.luz.calidad(n); this.hierba(); }; this.motor.preparar = n => this.precarga.otroNivel(q => this.luz.calidad(q), n, this.motor.nivel); this.motor.poner(pantalla.movil ? 1 : 2);
     const rotular = () => { for (const id of LOCALES) this.exteriores.find(i => i.id === id).nombre = nombreLocal(id); this.rotular(); }; al('negocio', rotular); al('tutorial', rotular);
     al('dia', () => { this.pintarFiesta(); if (!this.lugar) this.gatos.colocar(); }); for (const q of ['correo', 'dia']) al(q, () => this.mirarBuzon()); al('riegaLluvia', () => this.huerta.pintar()); al('apariencia', () => this.vestir());
   }
@@ -315,13 +316,15 @@ export class EscenaMundo {
   avanzarEfectos(dt) { const l = this.efectos; this.efectos = []; /* un final puede encadenar otro efecto */ const quedan = l.filter(e => { e.t += dt; if (e.t < 0) return true; const q = Math.min(1, e.t / e.dur); e.f(q); if (q < 1) return true; e.fin?.(); return false; }); this.efectos.unshift(...quedan); }
   arrancar() { let ultimo = 0, cuadro = 0; const m = this.motor, ventanas = document.getElementById('ventanas'), bucle = ms => { if (this.parado) return; requestAnimationFrame(bucle); const d = ultimo ? ms - ultimo : 16; ultimo = ms; m.encajar(); this.paso(Math.min(d, 60)); 
     // En el móvil, detrás de una ventana grande basta con refrescar el pueblo de vez en cuando: menos batería y la cocina va más suelta
-    if (pantalla.movil && ventanas.lastElementChild?.matches('.fondo:not(.bajo)') && ++cuadro % 12) { m.t = m.n = 0; return; } m.pintar(); if (!document.hidden) m.medir(d); }; requestAnimationFrame(bucle); }
+    const v = pantalla.movil && ventanas.lastElementChild; if (v && v.matches('.fondo:not(.bajo)') && ++cuadro % (v.querySelector('.cocina') ? 12 : 2)) { m.t = m.n = 0; return; } if (!this.lugar) this.precarga.antes(); m.pintar(); this.precarga.despues(); if (!document.hidden) m.medir(d); }; requestAnimationFrame(bucle); }
   paso(ms) {
-    const dt = ms / 1000; this.tiempo += dt; if (!this.motor.quieto) U.tiempo.value = this.tiempo; this.oyentes.preupdate?.forEach(f => f(this, ms));
+    const dt = ms / 1000; this.tiempo += dt; this.ocupado = false; if (!this.motor.quieto) U.tiempo.value = this.tiempo; this.oyentes.preupdate?.forEach(f => f(this, ms));
     if (!enPausa()) { avanzar(dt); this.enPlanta(() => this.mover(dt)); this.hablaCon = null; } this.recursos.actualizar(dt, enPausa()); this.obras.actualizar(dt); this.pueblo.actualizar(dt); this.zonas.actualizar(dt); this.barca.actualizar(dt); this.tren.actualizar(dt); this.fiestas.actualizar(); this.tiempoQueHace.actualizar(dt);
     if (sesion.jugando) { this.animar(dt); this.vecinos.actualizar(dt); this.equipo.actualizar(dt); this.animales.actualizar(dt); this.gatos.actualizar(dt); this.sucesos.actualizar(dt); this.fauna.actualizar(dt); this.comercios.actualizar(dt); } this.clientes.actualizar(dt); this.avanzarEfectos(dt); this.camara(dt); this.paisaje(dt); this.iluminar(dt);
     this.oyentes.postupdate?.forEach(f => f(this, ms));
   }
+  /** Lo que lleva su rato rehacer pide turno: una cosa por cuadro, y así no se juntan todas al cambiar de día. */
+  turno() { if (this.ocupado) return false; return this.ocupado = true; }
   mover(dt) {
     const j = this.jug, k = this.teclas; if (this.trepa) { j.andando = false; return; } const foto = this.fotos.on; if (foto) { this.fotos.giro -= (k.has('giraD') - k.has('giraI')) * dt * 1.6; this.cam.giro = this.fotos.giro; } else this.cam.giro += (k.has('giraD') - k.has('giraI')) * dt * 2;
     let dx = k.has('derecha') - k.has('izquierda'), dy = k.has('abajo') - k.has('arriba'), tope = Infinity; const pal = this.palanca; if (pal) { dx = pal.x; dy = pal.y; } const teclas = dx || dy; if (this.tren.on) { this.tren.viajar(dt, !!teclas); j.andando = false; return; } const corre = pal ? pal.corre : this.correr, brio = pal && !pal.corre ? Math.min(1, Math.hypot(dx, dy)) : 1;

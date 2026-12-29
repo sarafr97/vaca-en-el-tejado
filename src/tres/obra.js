@@ -48,6 +48,9 @@ export function copaLigera(m) {
   if (!m.geometry.userData.menudo) return m; const c = new T.Vector3();
   m.onBeforeRender = (_r, _o, cam, g) => { const e = m.boundingSphere || g.boundingSphere, d = e ? c.copy(e.center).applyMatrix4(m.matrixWorld).distanceTo(cam.position) - e.radius * 0.5 : 0; parte(g, limitar(1.3 - d / 42, 0.3, 1)); }; m.onAfterRender = (_r, _o, _c, g) => entera(g); return sombraLigera(m);
 }
+/** Un color y su versión en sombra, ya en números. Se recuerdan: los modelos repiten mucho los mismos. */
+const tintes = new Map();
+function tinte(q) { let c = tintes.get(q); if (!c) { C1.set(q); C2.set(oscurecer(q, 0.55)); if (tintes.size > 20000) tintes.clear(); tintes.set(q, c = [C1.r, C1.g, C1.b, C2.r - C1.r, C2.g - C1.g, C2.b - C1.b]); } return c; }
 export class Obra {
   /** tono: si se pone, cambia cada color según el punto en el que cae: (color, x, y, z) => color. */
   constructor() { this.tono = null; this.p = []; this.n = []; this.c = []; this.i = []; this.menudo = []; this.base = new T.Matrix4(); }
@@ -59,11 +62,11 @@ export class Obra {
     const p = geo.attributes.position, n = geo.attributes.normal, i0 = this.p.length / 3;
     if (!geo.boundingBox) geo.computeBoundingBox();
     const y0 = geo.boundingBox.min.y, alto = geo.boundingBox.max.y - y0 || 1, fn = typeof color === 'function' || !!this.tono;
-    if (!fn) { C1.set(color); C2.set(oscurecer(color, 0.55)); }
+    let tn = fn ? null : tinte(color);
     for (let k = 0; k < p.count; k++) {
-      if (fn) { let q = typeof color === 'function' ? color(p.getX(k), p.getY(k), p.getZ(k)) : color; if (this.tono) { V.fromBufferAttribute(p, k).applyMatrix4(M); q = this.tono(q, V.x, V.y, V.z); } C1.set(q); C2.set(oscurecer(q, 0.55)); }
+      if (fn) { let q = typeof color === 'function' ? color(p.getX(k), p.getY(k), p.getZ(k)) : color; if (this.tono) { V.fromBufferAttribute(p, k).applyMatrix4(M); q = this.tono(q, V.x, V.y, V.z); } tn = tinte(q); }
       const t = (1 - (p.getY(k) - y0) / alto) * sombra;
-      this.c.push(C1.r + (C2.r - C1.r) * t, C1.g + (C2.g - C1.g) * t, C1.b + (C2.b - C1.b) * t);
+      this.c.push(tn[0] + tn[3] * t, tn[1] + tn[4] * t, tn[2] + tn[5] * t);
       V.fromBufferAttribute(p, k).applyMatrix4(M); this.p.push(V.x, V.y, V.z);
       V.fromBufferAttribute(n, k).applyMatrix3(N3).normalize(); this.n.push(V.x, V.y, V.z);
     }
