@@ -1,6 +1,6 @@
 // Pescar: esperar, clic cuando pica y recoger el sedal manteniendo pulsado. El pez nunca se escapa.
 import { PECES } from '../datos/silvestre.js';
-import { juego, fecha, levantada, personaje, sesion } from '../nucleo/estado.js';
+import { juego, fecha, aMano, personaje, sesion } from '../nucleo/estado.js';
 import { dar, precioVenta } from '../nucleo/inventario.js';
 import { contar } from '../nucleo/amistad.js';
 import { luzEn } from '../nucleo/reloj.js';
@@ -15,7 +15,7 @@ import { abrirVentana } from './ventana.js';
 
 const W = 860, H = 440, AGUA = 176;
 function quienPica(lugar) {
-  const est = fecha().estacion.id, noche = luzEn(juego.partida.minuto).noche > 0.5, l = Object.entries(PECES).filter(([, p]) => (p.lugar || 'rio') === lugar && (!p.obra || levantada(p.obra)) && p.estaciones.includes(est) && (p.horas === 'siempre' || (p.horas === 'noche') === noche));
+  const est = fecha().estacion.id, noche = luzEn(juego.partida.minuto).noche > 0.5, l = Object.entries(PECES).filter(([, p]) => (p.lugar || 'rio') === lugar && (!p.obra || aMano(p.obra)) && p.estaciones.includes(est) && (p.horas === 'siempre' || (p.horas === 'noche') === noche));
   let n = Math.random() * l.reduce((s, [, p]) => s + p.raro, 0); return (l.find(([, p]) => (n -= p.raro) <= 0) || l[0])[0];
 }
 function paisaje(c, t, est, noche, lugar) {

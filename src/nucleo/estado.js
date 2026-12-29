@@ -11,7 +11,7 @@ import { crearFiestas } from '../datos/fiestas.js';
 import { ESTACIONES, DIAS_SEMANA } from '../datos/estaciones.js';
 
 /** Zonas de fuera: hacia dónde mira cada estatua, si se abrió la trampilla, teselas puestas, cometa elegida, lo recogido en barca y la petanca. */
-export const crearZonas = () => ({ estatuas: [1, 3, 0, 2], cofre: false, mosaico: 0, cometa: null, flota: { dia: 0, hechos: [] }, petanca: { jugadas: 0, ganadas: 0, premio: 0 } });
+export const crearZonas = () => ({ estatuas: [1, 3, 0, 2], cofre: false, vistas: [], mosaico: 0, cometa: null, flota: { dia: 0, hechos: [] }, petanca: { jugadas: 0, ganadas: 0, premio: 0 } });
 export const juego = { partida: null };
 // ventanas: cuántas ventanas hay abiertas. Con alguna abierta, el tiempo se para.
 // local: tu último local pisado; es el que atiende quien juega.
@@ -59,6 +59,11 @@ export const crearAlbum = () => ({ fotos: [], sellos: {}, hitos: [] });
 export const crearSucesos = () => ({ hoy: null, vistos: {}, sorteo: 0, primera: false, ultimo: null, oveja: null, perro: null, meteoritos: [], cayeron: 0, mapa: null, chubasco: null, hitos: [] });
 /** ¿Está terminada una obra del pueblo? (datos/pueblo.js) */
 export const levantada = id => { const p = juego.partida; if (!p) return false; if (id === 'toldos') return p.comercios.abre != null; const c = p.comercios.lotes[id]; return c ? c.hecha : p.crece.hechas[id] != null; };
+/** Zonas a las que se llega andando sin hacer ninguna obra. Su obra arregla el camino (arco, faroles, andar más deprisa, viaje desde el mapa); lo que hay en ellas se puede usar siempre. */
+export const LIBRES = ['playa', 'bosque', 'molino', 'puente', 'olivar', 'vinedo', 'sierra', 'salinas', 'dehesa'];
+export const aMano = id => (LIBRES.includes(id) ? !!juego.partida : levantada(id));
+/** ¿Se ha estado ya en esta zona? En el mapa del menú deja de estar tapada. */
+export const vista = id => levantada(id) || !!juego.partida?.zonas.vistas.includes(id);
 /** ¿Vive ya en el pueblo? Los nuevos llegan la mañana siguiente a tener casa. */
 export function llegado(id) {
   const V = VECINOS[id], p = juego.partida; if (!V.llega) return true; if (!p) return false;

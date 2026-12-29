@@ -6,12 +6,13 @@ import { CAMINOS, DECORACION, EDIFICIOS, HUERTA, MUELLE, PLAZA, PUENTE, RIO, ori
 import { GRANJA, DIVISION } from '../datos/animales.js';
 import { PARCELAS } from '../datos/construir.js';
 import { cumbres } from './cumbres.js';
-import { BALSAS, CANTERA, CASCADA, ISLA, ISLOTE, LAGO, LAVANDA, medidaIsla, medidaLago, MOSAICO, MUELLES, PETANCA, PUENTE_LAGO, sueloZona, TEATRO, TRIGAL, VINAS } from '../datos/zonas.js';
+import { tapia } from './linde.js';
+import { BALSAS, CANTERA, CASCADA, ISLA, ISLOTE, LAGO, LAVANDA, medidaIsla, medidaLago, MOSAICO, MUELLES, PETANCA, PUENTE_LAGO, sueloZona, TEATRO, tierra, TRIGAL, VINAS } from '../datos/zonas.js';
 
 const c2 = ([x, y]) => [x - 24, y - 21], RX = PLAZA.rx, RZ = PLAZA.ry, ANCHO = RIO.ancho;
 /** Zonas llanas por las que se anda: el pueblo con el bosque hondo, y la playa. */
 export const LLANOS = [{ x0: -24, x1: 58, z0: -21, z1: 23 }, { x0: -24, x1: 19.5, z0: 22, z1: 45 }, { x0: -23, x1: 56, z0: -49, z1: -20 }, { x0: -52.5, x1: -23, z0: -16, z1: 18 },
-  { x0: 56, x1: 94, z0: -21, z1: 23 }, { x0: 56, x1: 94, z0: -49, z1: -20 }, { x0: 23, x1: 74, z0: 22, z1: 40 }, { x0: -52.5, x1: -23, z0: 18, z1: 40 }, { x0: -52.5, x1: -23, z0: -49, z1: -15 }], CX = 24, CZ = -4;
+  { x0: 56, x1: 94, z0: -21, z1: 23 }, { x0: 56, x1: 94, z0: -49, z1: -20 }, { x0: 23, x1: 94, z0: 22, z1: 40 }, { x0: -52.5, x1: -23, z0: 18, z1: 40 }, { x0: -52.5, x1: -23, z0: -49, z1: -15 }], CX = 24, CZ = -4;
 export const orilla3 = x => orilla(x + 24) - 21, MAR = -0.31;
 const muestras = (p, n) => new T.CatmullRomCurve3(p.map(([x, z]) => new T.Vector3(x, 0, z)), false, 'catmullrom', 0.5).getSpacedPoints(n).map(v => [v.x, v.z]);
 export const CAUCE = muestras([[41, -46], [42.6, -22], ...RIO.puntos, [45, 62], [42, 88]].map(c2), 220);
@@ -60,7 +61,7 @@ function pintura(e, x0, z0, w, h, k) {
   const l = document.createElement('canvas'); l.width = w * k; l.height = h * k; const c = l.getContext('2d'), r = azarCon(7), W = l.width, A = l.height, X = v => (v - x0) * k, Z = v => (v - z0) * k;
   c.fillStyle = e.hierba; c.fillRect(0, 0, W, A);
   // El bosque hondo es más oscuro y tiene hojas caídas
-  const hondo = (x, z) => x > 36 && x < 60 && z > -22, conHondo = x0 + w > 33 && x0 < 62 && z0 + h > -20; if (conHondo) { const g = c.createLinearGradient(X(33), 0, X(39), 0), q = mezclar(e.hierbaOscura, '#2f6157', e.nieve ? 0.12 : 0.42); g.addColorStop(0, q + '00'); c.fillStyle = g; g.addColorStop(1, q + 'd0'); const g2 = c.createLinearGradient(X(57), 0, X(62), 0); g2.addColorStop(0, q + 'd0'); g2.addColorStop(1, q + '00'); const y = Math.max(0, Z(-21.5)), x1 = Math.round(X(57)); c.fillRect(X(33), y, x1 - X(33), A); c.fillStyle = g2; c.fillRect(x1, y, X(62) - x1, A); }
+  const hondo = (x, z) => x > 36 && x < 60 && z > -22, conHondo = x0 + w > 33 && x0 < 62 && z0 + h > -20; if (conHondo) { const g = c.createLinearGradient(X(33), 0, X(39), 0), q = mezclar(e.hierbaOscura, '#2f6157', e.nieve ? 0.12 : 0.42); g.addColorStop(0, q + '00'); c.fillStyle = g; g.addColorStop(1, q + 'd0'); const g2 = c.createLinearGradient(X(57), 0, X(62), 0); g2.addColorStop(0, q + 'd0'); g2.addColorStop(1, q + '00'); const x1 = Math.round(X(57)), tira = (y, n) => { c.fillStyle = g; c.fillRect(X(33), y, x1 - X(33), n); c.fillStyle = g2; c.fillRect(x1, y, X(62) - x1, n); }, a = Math.round(Z(-22)), b = Math.round(Z(-16)); for (let y = a, s = Math.max(1, Math.round(k / 6)); y < b; y += s) { c.globalAlpha = (y - a) / (b - a); tira(y, Math.min(s, b - y)); } c.globalAlpha = 1; tira(b, A); } // al norte se aclara poco a poco: ya no hay nada que tape la junta
   for (const [mx, mz, ma, clara] of lasManchas()) { const x = X(mx), y = Z(mz), a = ma * k; if (x < -a || y < -a || x > W + a || y > A + a) continue; const g = c.createRadialGradient(x, y, 0, x, y, a), q = clara ? hondo(mx, mz) ? mezclar(e.hierba, e.hierbaOscura, 0.4) : e.hierbaClara : e.hierbaOscura; g.addColorStop(0, q + '66'); g.addColorStop(1, q + '00'); c.fillStyle = g; c.fillRect(x - a, y - a, a * 2, a * 2); }
   const linea = (p, a, q) => { c.strokeStyle = q; c.lineWidth = a * k; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); c.stroke(); };
   linea(CAUCE, ANCHO + 1.5, mezclar(e.caminoBorde, e.hierba, 0.35)); linea(CAUCE, ANCHO + 0.7, e.caminoBorde); linea(CAUCE, ANCHO - 0.6, mezclar(e.agua, '#4d7f8c', 0.4));
@@ -197,7 +198,7 @@ export function crearTerreno(e) {
   o.en({ x: P.x, z: P.z }, () => { const L = PUENTE.ancho, h = x => arcoPuente(x + P.x), w = PUENTE.alto; for (let i = 0; i < 24; i++) { const x = -L / 2 + 0.15 + i * (L - 0.3) / 23; o.pon(G.caja(0.27, 0.1, w, 0.03), i % 3 ? '#c99b72' : '#d8ad84', { x, y: h(x), rz: Math.atan2(h(x + 0.05) - h(x - 0.05), 0.1) }); } for (const l of [-1, 1]) for (let i = 0; i < 6; i++) { const x = -L / 2 + 0.3 + i * (L - 0.6) / 5, y = h(x); o.pon(G.caja(0.16, 0.95, 0.16, 0.05), '#a97c5b', { x, y: y + 0.35, z: l * w / 2 }); o.pon(G.bola(8), '#e3bd93', { x, y: y + 0.86, z: l * w / 2, s: 0.11 }); if (i < 5) { const x2 = x + (L - 0.6) / 5, yb = h(x2), q = Math.hypot(x2 - x, yb - y); for (const a of [0.38, 0.68]) o.pon(G.caja(1, 0.09, 0.08, 0.03), '#c99b72', { x: (x + x2) / 2, y: (y + yb) / 2 + a, z: l * w / 2, rz: Math.atan2(yb - y, x2 - x), sx: q }); } } });
   // Muelle
   o.en({ x: Q.x, z: Q.z }, () => { const L = MUELLE.ancho, w = MUELLE.alto; for (let i = 0; i < 13; i++) o.pon(G.caja(L / 13 - 0.03, 0.08, w, 0.025), i % 3 ? '#c99b72' : '#d8ad84', { x: -L / 2 + (i + 0.5) * L / 13, y: 0.05 }); for (const l of [-1, 1]) for (const x of [-0.2, 0.9, L / 2 - 0.1]) { o.pon(G.tubo(0.09, 0.1, 1.5, 9), '#a97c5b', { x, y: -0.3, z: l * w / 2 }, 0.4); o.pon(G.aro(0.1, 0.025, 12), '#efe0c2', { x, y: 0.3, z: l * w / 2, rx: Math.PI / 2 }); } });
-  valla(o); g.add(...partir(o.malla(material({ calado: true }))));
+  valla(o); const piedra = material({ calado: true }); g.add(...partir(o.malla(piedra)), ...tapia(e, piedra, x => orilla3(x) + 0.6));
 
   // Lago
   { const f = new T.Shape(); for (let i = 0; i <= 80; i++) { const a = i / 80 * Math.PI * 2, ux = Math.cos(a) * LAGO.rx, uy = Math.sin(a) * LAGO.ry, q = 1.05 / medidaLago(LAGO.x + ux, LAGO.y + uy); f[i ? 'lineTo' : 'moveTo'](ux * q, -uy * q); } const m = new T.Mesh(new T.ShapeGeometry(f, 4).rotateX(-Math.PI / 2), material({ color: mezclar(e.agua, '#3f9cc4', 0.5), vertices: false, hojas: true, agua: { clara, escala: 0.8, ritmo: 0.7 } })); m.position.set(LAGO.x - 24, -0.3, LAGO.y - 21); m.receiveShadow = true; g.add(m); }
@@ -220,6 +221,8 @@ export function crearTerreno(e) {
     }
     const v = azarCon(619); for (let i = 0, k = 0; i < 4500 && k < 900; i++) { const x = -51.6 + v() * 27, z = -48.4 + v() * 32; if (ruido(x * 0.6, z * 0.6) + v() * 0.5 < 0.55 || sobra(x, z)) continue; matas.push([x, -0.01, z, v() * 6, 0.7 + v() * 0.7, v(), v()]); k++; }
     for (let i = 0, k = 0; i < 1500 && k < 150; i++) { const x = -51.6 + v() * 27, z = -48.4 + v() * 32; if (ruido(x * 0.4 + 9, z * 0.4) < 0.48 || sobra(x, z)) continue; flores.push([x, z, v()]); k++; }
+    // Las franjas que antes separaban una zona de otra: hierba y flores, para que no se note la costura
+    { const c = azarCon(823); for (let i = 0, k = 0, f = 0; i < 40000 && k < 1500; i++) { const x = -51.6 + c() * 144.4, z = -48.4 + c() * 88; if (x > -24.2 && x < 58 && z > -19.8 && z < 22.6 || sueloZona(x + 24, z + 21) || z > 38 || !tierra(x + 24, z + 21) || z > bordeArena(x) - 0.3 || ruido(x * 0.6, z * 0.6) + c() * 0.5 < 0.55 || !libreDeTodo(x, z, 0.1)) continue; matas.push([x, -0.01, z, c() * 6, 0.7 + c() * 0.8, c(), c()]); k++; if (k % 7 === 0 && f < 200) { flores.push([x + 0.4, z, c()]); f++; } } }
     for (let i = 0; i < 260; i++) { const a = w() * 6.28, q = Math.sqrt(w()) * 0.55; matas.push([ISLA.x - 24 + Math.cos(a) * ISLA.rx * q, -0.01, ISLA.y - 21 + Math.sin(a) * ISLA.ry * q, w() * 6, 0.9 + w(), w(), w()]); }
   }
   const mata = new Obra(); for (let i = 0; i < 5; i++) { const a = i * 1.26, q = 0.05, h = 0.17 + (i % 3) * 0.05, x = Math.cos(a) * q, z = Math.sin(a) * q; mata.p.push(x - 0.022, 0, z, x + 0.022, 0, z, x * 2.4, h, z * 2.4); mata.n.push(0, 1, 0, 0, 1, 0, 0, 1, 0); mata.c.push(0.84, 0.88, 0.8, 0.84, 0.88, 0.8, 1.06, 1.06, 0.98); mata.i.push(i * 3, i * 3 + 1, i * 3 + 2); }

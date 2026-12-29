@@ -3,7 +3,7 @@ import * as T from '../../lib/three.module.min.js';
 import { CASILLA as C } from '../config.js';
 import { ZONAS } from '../datos/zonas.js';
 import { SILVESTRE } from '../datos/silvestre.js';
-import { juego, fecha, levantada } from '../nucleo/estado.js';
+import { juego, fecha, aMano } from '../nucleo/estado.js';
 import { dar } from '../nucleo/inventario.js';
 import { al, avisar } from '../nucleo/eventos.js';
 import { azarCon, elegir } from '../nucleo/util.js';
@@ -23,7 +23,7 @@ export class Campo {
     this.vaciar(); this.pendiente = false; const p = juego.partida; if (!p) return; if (p.campo.dia !== p.dia) p.campo = { dia: p.dia, hechos: [] };
     const azar = azarCon(p.dia * 613 + 11), est = fecha().estacion.id, sitios = []; let i = 0;
     for (const [id, s] of Object.entries(SILVESTRE)) if (s.estaciones.includes(est)) for (let k = 0; k < s.n; k++) {
-      if (s.obra && !levantada(s.obra)) { i++; continue; } const llega = this.lejos[s.obra] || this.llega;
+      if (s.obra && !aMano(s.obra)) { i++; continue; } const llega = this.lejos[s.obra] || this.llega;
       let x, y, bien = false; for (let v = 0; v < 60 && !bien; v++) { const z = elegir(s.zonas, azar); x = (z[0] + azar() * z[2]) * C; y = (z[1] + azar() * z[3]) * C; bien = llega(x, y) && !enSolarPueblo(x, y, 8) && !enHuerta(x, y, 30) && !enGranja(x, y, 12) && !enPlaza(x, y, 10) && !parcelaEn(x, y, 12) && !(s.obra in ZONAS && enCamino(x, y, 4)) && !this.e.recursos.cosas.some(o => Math.hypot(o.x - x, o.y - y) < 34) && !this.e.exteriores.some(o => !o.persona && Math.hypot(o.x - x, o.y - y) < 50) && !sitios.some(([a, b]) => Math.hypot(a - x, b - y) < 46); }
       const n = i++; if (!bien) continue; sitios.push([x, y]); const giro = azar() * 6.28; if (p.campo.hechos.includes(n)) continue;
       const modelo = new T.Mesh(this.geos[id] ??= silvestre(id).geometria(), VERDE), destello = senal('chispa'); modelo.position.set(X3(x), y > 44 * C ? pisada(X3(x), Z3(y)) : 0, Z3(y)); modelo.rotation.y = giro; modelo.scale.setScalar(1.15); modelo.castShadow = modelo.receiveShadow = true; destello.position.set(X3(x) + 0.12, 0.5, Z3(y)); this.e.fuera.add(modelo, destello);

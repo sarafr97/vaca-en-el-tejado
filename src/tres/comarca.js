@@ -75,11 +75,11 @@ export function cerdo(k = '#5f5360', k2 = '#7d6f7c') {
 
 // ---------- Los pasos ----------
 const PASO = { vinedo: [0.2, 48.25, Math.PI / 2], sierra: [82.6, 25.2, Math.PI / 2], salinas: [74.9, 43.7, 0], dehesa: [80.4, -9.3, Math.PI / 2], toldos: [-0.4, 2.7, Math.PI / 2] };
-/** Dos pilares con un arco de madera y un farol; mientras está cerrado, rocas y troncos caídos. */
+/** Dos pilares con un arco de madera y un farol; mientras no se arregla el camino, solo los pilares. */
 export function pasoComarca(o, luz, id, abierto, e, r) {
   const [x, y, ry] = PASO[id], piedra = id === 'sierra' ? ROCA : PIEDRAS; o.en({ x: x - 24, z: y - 21, ry }, () => {
     for (const l of [-1, 1]) { for (let j = 0; j < 5; j++) o.pon(G.caja(0.5 - j * 0.02, 0.3, 0.5 - j * 0.02, 0.07), pick(piedra, r), { x: l * 1.45, y: 0.15 + j * 0.29, ry: (r() - 0.5) * 0.2 }); o.pon(G.caja(0.56, 0.1, 0.56, 0.03), nevada(e, PIEDRAS[2], 0.9), { x: l * 1.45, y: 1.5 }); }
-    if (!abierto) { if (id === 'sierra') { penasco(o, -0.5, 0, 0.62, e, r); penasco(o, 0.6, 0.15, 0.5, e, r); } else { for (const [a, b, h, g] of [[0, 0, 0.2, 0.12], [0.1, 0.34, 0.2, -0.15], [0, 0.15, 0.52, 0.3]]) { o.pon(G.tubo(0.17, 0.2, 2.5, 11), VIGA, { x: a, y: h, z: b, rz: Math.PI / 2, ry: g, orden: 'YXZ' }, 0.4); for (const l of [-1, 1]) o.pon(G.tubo(0.15, 0.15, 0.03, 11), '#ecd0a6', { x: a + l * 1.25 * Math.cos(g), y: h, z: b - l * 1.25 * Math.sin(g), rz: Math.PI / 2, ry: g, orden: 'YXZ' }, 0); } } return; }
+    if (!abierto) return;
     for (const l of [-1, 1]) o.pon(G.caja(0.13, 1.1, 0.13, 0.03), VIGA, { x: l * 1.45, y: 2.05 }); o.pon(G.caja(3.4, 0.15, 0.17, 0.03), MADERA, { y: 2.6 }); o.pon(G.caja(1.5, 0.4, 0.07, 0.04), CLARA, { y: 2.3 });
     luz.base = o.base; for (const l of [-1.05, 1.05]) { luz.pon(G.caja(0.15, 0.2, 0.15, 0.03), '#ffffff', { x: l, y: 2.3 }, 0); o.pon(G.tubo(0.02, 0.14, 0.09, 6), HIERRO, { x: l, y: 2.44 }); o.pon(G.caja(0.17, 0.03, 0.17, 0.01), HIERRO, { x: l, y: 2.19 }); }
   });

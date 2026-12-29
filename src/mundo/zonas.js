@@ -20,6 +20,8 @@ export const enCaminoViejo = (x, y, margen = 0) => CAMINOS_M.some(k => !k.calle 
 export const enCalle = (x, y, margen = 0) => CAMINOS_M.some(k => k.calle && dist(x, y, k.m) < k.ancho / 2 + margen);
 /** Solo los que se pueden empedrar, y la plaza. */
 export const enCaminoPueblo = (x, y) => enPlaza(x, y) || CAMINOS_M.some(k => !k.monte && dist(x, y, k.m) < k.ancho / 2 + 4);
+/** Los de fuera del pueblo. */
+export const enCaminoMonte = (x, y) => CAMINOS_M.some(k => k.monte && dist(x, y, k.m) < k.ancho / 2 + 4);
 export const enHuerta = (x, y, margen = 0) => x > HUERTA.x * T - margen && x < (HUERTA.x + HUERTA.ancho) * T + margen && y > HUERTA.y * T - margen && y < (HUERTA.y + HUERTA.alto) * T + margen;
 export const enGranja = (x, y, margen = 0) => x > GRANJA.x * T - margen && x < (GRANJA.x + GRANJA.ancho) * T + margen && y > GRANJA.y * T - margen && y < (GRANJA.y + GRANJA.alto) * T + margen;
 /** Terreno donde el pueblo puede levantar un edificio: se deja libre desde el principio. */

@@ -18,7 +18,14 @@ export const ZONAS = {
   dehesa: { nombre: 'La dehesa', desde: [86, -9], caja: [82, -28, 36, 27], ir: [86.4, -8.8] },
   toldos: { nombre: 'Valdetoldos', desde: [-3, 1.6], caja: [-28.4, -28.4, 27.4, 32.4], ir: [-12.4, 1.2], abre: 'solo' }, // se abre solo, el tercer día (nucleo/comercios.js)
 };
-/** ¿Es suelo por el que se puede andar? Solo para lo que queda fuera del pueblo de siempre. */
+/** Lo que tapa la niebla en el mapa del menú hasta que se pasa por allí: [zona, x, y, ancho, alto]. */
+export const NIEBLA = [['molino', -1, -30, 42, 29], ['puente', 41, -30, 41, 29], ['olivar', -30, 4, 29, 35], ['bosque', 63, -1, 19, 44], ['vinedo', -30, 40, 31, 15], ['sierra', 83, 0, 37, 43], ['salinas', 47, 45, 73, 10], ['dehesa', 83, -30, 37, 29], ['playa', 2, 47, 44, 9], ['playa', -30, 56, 150, 36], ['embarcadero', 2, 71, 28, 21], ['toldos', -30, -30, 29, 34]];
+export const zonasEn = (x, y) => NIEBLA.filter(([, a, b, w, h]) => x > a && x < a + w && y > b && y < b + h && !(y > 56 && y < 71)).map(q => q[0]);
+/** Hasta dónde llega el mapa. Se ve: hay una tapia de piedra al oeste, al norte y al este, y el mar al sur (tres/linde.js). */
+export const LINDE = { x0: -28.5, x1: 118, y0: -28.3 };
+/** ¿Es tierra firme por la que se puede andar? Todo el mapa es una sola pieza: solo cortan el lago, el mar y la tapia. El río y los edificios van aparte. */
+export const tierra = (x, y) => (y > 60 ? medidaIsla(x, y) < 0.92 : x > LINDE.x0 && x < LINDE.x1 && y > LINDE.y0 && y < orilla(x) - 0.1 && (y >= 0 || medidaLago(x, y) > 1.05));
+/** Las zonas sueltas que había antes de abrir el mapa. Solo se usa al sembrar hierba, árboles y rocas, para que sigan donde estaban. */
 export function sueloZona(x, y) {
   if (y > 60) return medidaIsla(x, y) < 0.92; const w = Math.sin(x * 0.55) * 0.7, v = Math.sin(y * 0.6) * 0.8;
   if (x > 82 && y < 44) return x > 83.6 + v && x < 117 + v && (y < 0 ? y < -1 && y > -27.4 + w : y > 1.8 && y < 42.6 + w);

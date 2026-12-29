@@ -1,7 +1,7 @@
 // Dónde se puede construir por libre: mira el suelo casilla a casilla y deja en paz caminos, agua, edificios, sitios de la gente y árboles en pie.
-import { ANCHO_MAPA, CASILLA as C } from '../config.js';
+import { CASILLA as C } from '../config.js';
 import { EDIFICIOS, LLEGADA, orilla } from '../datos/mapa.js';
-import { FAROLAS_ZONA, FUENTES, LAVANDA, PARQUE, TRIGAL, AMARRES } from '../datos/zonas.js';
+import { FAROLAS_ZONA, FUENTES, LAVANDA, LINDE, PARQUE, TRIGAL, AMARRES } from '../datos/zonas.js';
 import { FIESTAS, MONTONES } from '../datos/fiestas.js';
 import { LUGARES, TESOROS } from '../datos/sucesos.js';
 import { VECINOS } from '../datos/vecinos.js';
@@ -37,9 +37,9 @@ export function mirarClaro(e, id) {
   const cerca = (x, y, m) => x > P.x - m && x < P.x + w + m && y > P.y - m && y < P.y + f + m, l = reservados().filter(q => cerca(q[0], q[1], 5)), usos = e.exteriores.filter(i => i.zona && !i.persona && cerca(i.x / C, i.y / C, 5));
   const cosas = e.cosas.map(c => ({ ...c, a: c.x + 24, b: c.z + 21 })).filter(c => cerca(c.a, c.b, 3) && !quitables.has(c.clave));
   const mira = (x, y) => {
-    const a = P.x + x + 0.5, b = P.y + y + 0.5, px = a * C, py = b * C; if (ajenas.has(`${x},${y}`) || a < -29 || a > ANCHO_MAPA - 1 ) return 0; const libres = [[-8, -8], [8, -8], [-8, 8], [8, 8]].filter(([i, j]) => llega(px + i, py + j)).length; if (!libres) return 0;
+    const a = P.x + x + 0.5, b = P.y + y + 0.5, px = a * C, py = b * C; if (ajenas.has(`${x},${y}`) || a < LINDE.x0 + 0.6 || a > LINDE.x1 - 0.6 || b < LINDE.y0 + 0.6) return 0; const libres = [[-8, -8], [8, -8], [-8, 8], [8, 8]].filter(([i, j]) => llega(px + i, py + j)).length; if (!libres) return 0;
     if (enCamino(px, py, 11) || enPlaza(px, py, 16) || enHuerta(px, py, 28) || enGranja(px, py, 22) || enRio(px, py, 24) || enSolarPueblo(px, py, 26) || b < 60 && b > orilla(a) - 1.4 || Math.abs(altura(a - 24, b - 21)) > 0.05) return 0;
-    if (FIJAS.some(k => { const Q = PARCELAS[k]; return a > Q.x - 0.8 && a < Q.x + Q.ancho + 0.8 && b > Q.y - 0.8 && b < Q.y + Q.fondo + 0.8 || Math.hypot(a - Q.cartel[0], b - Q.cartel[1] - 0.4) < 1.3; }) || e.zonas.ocupa(a, b, 0.7) || enRect(a, b, TRIGAL, 0.6) || enRect(a, b, LAVANDA, 0.6) || Math.abs(a - PARQUE.x) < PARQUE.ancho / 2 + 0.8 && b > PARQUE.y - 2.4 && b < PARQUE.y + PARQUE.alto + 0.8) return 0;
+    if (FIJAS.some(k => { const Q = PARCELAS[k]; return a > Q.x - 0.8 && a < Q.x + Q.ancho + 0.8 && b > Q.y - 0.8 && b < Q.y + Q.fondo + 0.8 || Math.hypot(a - Q.cartel[0], b - Q.cartel[1] - 0.4) < 1.3; }) || e.zonas.ocupa(a, b, 0.7, 37) || enRect(a, b, TRIGAL, 0.6) || enRect(a, b, LAVANDA, 0.6) || Math.abs(a - PARQUE.x) < PARQUE.ancho / 2 + 0.8 && b > PARQUE.y - 2.4 && b < PARQUE.y + PARQUE.alto + 0.8) return 0;
     if (l.some(q => Math.hypot(q[0] - a, q[1] - b) < q[2])) return 0;
     if (usos.some(i => { const [ux, uy, uw, uh] = i.zona; return px > ux - 18 && px < ux + uw + 18 && py > uy - 18 && py < uy + uh + 46; })) return 0;
     let n = 2; for (const c of cosas) { const d = Math.hypot(c.a - a, c.b - b); if (d < (HUELLA[c.tipo] ?? 0.85)) return 0; if (c.tipo === 'alcornoque' && d < 2.1) n = 1; }

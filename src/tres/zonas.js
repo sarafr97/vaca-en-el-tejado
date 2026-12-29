@@ -153,11 +153,11 @@ export function barcaRemos() {
 
 // ---------- Pasos a las zonas ----------
 export function pasoMolino(o, luz, abierto, e, r) {
-  o.en({ x: 5.25, z: -21.2 }, () => { if (!abierto) { for (const [x, z, s] of [[-0.9, 0, 0.62], [0.1, 0.15, 0.7], [1, -0.05, 0.6]]) roca(o, x, z, s, e, r); for (const [y, g] of [[0.7, 0.12], [1.05, -0.1]]) o.pon(G.caja(2.7, 0.16, 0.09, 0.03), MADERA, { y, z: 0.62, rz: g }); return; }
+  o.en({ x: 5.25, z: -21.2 }, () => { if (!abierto) return;
     for (const l of [-1, 1]) { o.en({ x: l * 1.5 }, () => { o.pon(G.caja(0.46, 1.9, 0.46, 0.08), '#fff6e6', { y: 0.95 }, 0.2); for (let i = 0; i < 4; i++) o.pon(G.caja(0.52, 0.2, 0.52, 0.06), pick(PIEDRAS, r), { y: 0.1 + i * 0.21 }); o.pon(G.caja(0.62, 0.1, 0.62, 0.03), '#d98f72', { y: 1.95 }); }); farolillo(o, luz, l * 1.5, 1.35, 0.32); } o.pon(G.caja(3.5, 0.16, 0.2, 0.05), VIGA, { y: 2.12 }); o.en({ y: 2.75, z: 0.05 }, () => { o.pon(G.tubo(0.08, 0.08, 0.14, 12), VIGA, { rx: Math.PI / 2 }); for (let i = 0; i < 4; i++) o.en({ rz: i * Math.PI / 2 + 0.4 }, () => { o.pon(G.caja(0.04, 0.6, 0.04, 0.01), VIGA, { y: 0.3 }); o.pon(G.caja(0.17, 0.42, 0.02, 0), i % 2 ? '#fffaf0' : '#f08f7c', { x: 0.1, y: 0.36 }, 0); }); }); });
 }
 export function pasoOlivar(o, luz, abierto, e, r) {
-  o.en({ x: -24.5, z: -2.5, ry: Math.PI / 2 }, () => { if (!abierto) { for (let i = 0; i < 13; i++) o.pon(G.caja(0.62, 0.42, 0.5, 0.08), pick(MARMOL, r), { x: -1.3 + r() * 2.6, y: 0.18 + (i > 7 ? 0.38 : 0), z: (r() - 0.5) * 0.9, ry: r() * 6, rz: (r() - 0.5) * 0.4 }); o.pon(new T.CylinderGeometry(0.23, 0.24, 2.4, 20), MARMOL[0], { y: 0.85, z: 0.1, rz: Math.PI / 2 - 0.14 }); return; }
+  o.en({ x: -24.5, z: -2.5, ry: Math.PI / 2 }, () => { if (!abierto) return;
     for (const l of [-1, 1]) PONER_ZONA.columna(o, l * 1.62, 0.18, e, r, { h: 0.8 }); o.pon(G.caja(4.1, 0.3, 0.6, 0.05), MARMOL[2], { y: 2.95 }); o.pon(G.caja(4.3, 0.1, 0.72, 0.03), e.nieve ? '#ffffff' : MARMOL[1], { y: 3.14 }); for (const l of [-1, 1]) farolillo(o, luz, l * 1.2, 2.5, 0); });
 }
 /** Llama de la fogata, que tiembla. */

@@ -10,7 +10,7 @@ import { FIESTAS } from '../datos/fiestas.js';
 import { LUGARES } from '../datos/sucesos.js';
 import { RECUERDOS } from '../datos/album.js';
 import { VECINOS } from '../datos/vecinos.js';
-import { juego, levantada, sesion } from '../nucleo/estado.js';
+import { aMano, juego, levantada, sesion } from '../nucleo/estado.js';
 import { reunidos, sitios, fiestaHoy } from '../nucleo/fiestas.js';
 import { madura } from '../nucleo/huerta.js';
 import { nombrePieza } from '../nucleo/especiales.js';
@@ -70,14 +70,14 @@ export class Fotos {
     const lugar = (k, nombre, x, y, r, alto = r * 0.8, min = 0.2, mas) => pon(k, nombre, x - 24, Math.max(0, pisada(x - 24, y - 21)) + alto, y - 21, r, 1, min, { margen: 4, ...mas }), casa = (k, id, nombre) => { const b = EDIFICIOS.find(q => q.id === id); lugar(k, nombre || b.nombre, b.x, b.y - b.fondo / 2, 2.1, 1.7); };
     casa('l:casa', 'casa'); casa('l:local', 'local', nombreLocal()); casa('l:reloj', 'pueblo'); casa('l:refugio', 'refugio'); lugar('l:fuente', 'La fuente', 24, 21.3, 1.1, 0.9); lugar('l:huerta', 'La huerta', HUERTA.x + HUERTA.ancho / 2, HUERTA.y + HUERTA.alto / 2, 2, 0.3, 0.16); lugar('l:puente', 'El puente', PUENTE.x, PUENTE.y, 1.6, 0.5, 0.14); lugar('l:muelle', 'El muelle', MUELLE.x + 0.6, MUELLE.y, 1.2, 0.3, 0.12); lugar('l:ruina', 'La casa abandonada', LUGARES.ruina[0], LUGARES.ruina[1], 1.5, 1.2);
     for (const [k, P] of Object.entries(PARCELAS)) if (juego.partida.obras[k].hecha) lugar('l:obra', P.nombre, P.x + P.ancho / 2, P.y + P.fondo / 2, 2, 1.4);
-    if (levantada('playa')) { lugar('l:faro', 'El faro', FARO.x, FARO.y, 3, 3, 0.16); if (e.jug.y > 44 * C) for (const x of [10, 18, 26, 32]) lugar('l:mar', 'El mar', x, orilla(x) + 5, 2, -0.2, 0.07); } if (levantada('bosque')) lugar('l:abuelo', 'El roble abuelo', 70, 32, 2.6, 2.4);
-    if (levantada('molino')) { lugar('l:molino', 'El molino', 14, -17.6, 2.6, 3, 0.16); lugar('l:lavanda', 'El campo de lavanda', LAVANDA.x + LAVANDA.ancho / 2, LAVANDA.y + LAVANDA.alto / 2, 3, 0.3, 0.16); }
-    if (levantada('puente')) { for (const [x, y] of [[59, -14], [63, -15], [68, -13]]) lugar('l:lago', 'El lago', x, y, 2.4, 0, 0.1); lugar('l:cascada', 'La cascada', CASCADA.x, CASCADA.y, 2.2, 2.4, 0.12); }
-    if (levantada('olivar')) { lugar('l:teatro', 'El teatro romano', TEATRO.x, TEATRO.y - 2, 3.4, 1, 0.16); lugar('l:mosaico', 'El mosaico', MOSAICO.x, MOSAICO.y, 2, 0.1, 0.16); }
+    if (aMano('playa')) { lugar('l:faro', 'El faro', FARO.x, FARO.y, 3, 3, 0.16); if (e.jug.y > 44 * C) for (const x of [10, 18, 26, 32]) lugar('l:mar', 'El mar', x, orilla(x) + 5, 2, -0.2, 0.07); } if (aMano('bosque')) lugar('l:abuelo', 'El roble abuelo', 70, 32, 2.6, 2.4);
+    { if (levantada('molino')) lugar('l:molino', 'El molino', 14, -17.6, 2.6, 3, 0.16); lugar('l:lavanda', 'El campo de lavanda', LAVANDA.x + LAVANDA.ancho / 2, LAVANDA.y + LAVANDA.alto / 2, 3, 0.3, 0.16); }
+    if (aMano('puente')) { for (const [x, y] of [[59, -14], [63, -15], [68, -13]]) lugar('l:lago', 'El lago', x, y, 2.4, 0, 0.1); lugar('l:cascada', 'La cascada', CASCADA.x, CASCADA.y, 2.2, 2.4, 0.12); }
+    if (aMano('olivar')) { lugar('l:teatro', 'El teatro romano', TEATRO.x, TEATRO.y - 2, 3.4, 1, 0.16); lugar('l:mosaico', 'El mosaico', MOSAICO.x, MOSAICO.y, 2, 0.1, 0.16); }
     if (levantada('embarcadero')) { if (e.jug.y > 44 * C) lugar('l:isla', 'La isla', ISLA.x, ISLA.y, 4, 1.2, 0.12); for (const o of e.zonas.cabras) bicho('a:cabra', o.nombre, o, 0.5); }
-    if (levantada('vinedo')) lugar('l:vinedo', 'El viñedo', VINAS.x + VINAS.ancho / 2, 44, 3, 0.4, 0.14); if (levantada('sierra')) lugar('l:cantera', 'La cantera', CANTERA.x, CANTERA.y + 2, 3.4, 1.4, 0.14);
-    if (levantada('salinas')) { for (const x of [82, 87, 92]) lugar('l:salinas', 'Las salinas', x, 48.4, 2.6, 0.1, 0.1); for (const m of e.zonas.flamencos) pon('a:flamenco', 'Un flamenco', m.position.x, 0.7, m.position.z, 0.5, 3, 0.035); }
-    if (levantada('dehesa')) { for (const [x, y] of ALCORNOQUES) lugar('l:dehesa', 'La dehesa', x, y, 1.8, 1.8, 0.16); for (const o of e.zonas.cerdos) bicho('a:cerdo', o.nombre, o, 0.4); }
+    if (aMano('vinedo')) lugar('l:vinedo', 'El viñedo', VINAS.x + VINAS.ancho / 2, 44, 3, 0.4, 0.14); if (aMano('sierra')) lugar('l:cantera', 'La cantera', CANTERA.x, CANTERA.y + 2, 3.4, 1.4, 0.14);
+    if (aMano('salinas')) { for (const x of [82, 87, 92]) lugar('l:salinas', 'Las salinas', x, 48.4, 2.6, 0.1, 0.1); for (const m of e.zonas.flamencos) pon('a:flamenco', 'Un flamenco', m.position.x, 0.7, m.position.z, 0.5, 3, 0.035); }
+    if (aMano('dehesa')) { for (const [x, y] of ALCORNOQUES) lugar('l:dehesa', 'La dehesa', x, y, 1.8, 1.8, 0.16); for (const o of e.zonas.cerdos) bicho('a:cerdo', o.nombre, o, 0.4); }
     if (levantada('toldos') && e.jug.x < 4 * C && e.jug.y < 6 * C) for (const [x, y] of [[-14.1, -6.6], [-14.1, 0], [-14.1, -14]]) lugar('l:toldos', 'Valdetoldos', x, y, 2.6, 1.3, 0.16);
     juego.partida.huerta.forEach((q, i) => { if (madura(q)) { const s = e.huerta.parcelas[i]; pon('m:cosecha', 'La cosecha', X3(s.x), 0.3, Z3(s.y), 0.35, 1.5, 0.06); } });
     for (const s of e.huerta.parcelas) if (s.raro && s.raro !== 'raro') { const g = s.verde.position, big = s.raro === 'giga'; pon(big ? 'm:gigante' : 'm:mutacion', nombrePieza(juego.partida.huerta[s.parcela]), g.x, big ? 0.9 : 0.45, g.z, big ? 0.9 : 0.4, 5, 0.06); }

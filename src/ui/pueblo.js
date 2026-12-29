@@ -38,7 +38,7 @@ function casaLibre(alCambiar) {
 export function abrirPlano(mundo) {
   const hoja = el('div', { class: 'cuerpo obras-pueblo' }); let cerrar = null;
   const pintar = () => { const y = hoja.scrollTop, ids = Object.keys(OBRAS_PUEBLO), peso = id => (P.levantada(id) ? 2 : P.pendientes(id).length ? 1 : 0), fin = id => { cerrar(); estreno(id, mundo); };
-    hoja.replaceChildren(el('p', {}, `Cada obra abre un sitio nuevo o mejora el pueblo. Aporta materiales poco a poco: nada caduca. Terminadas: ${P.cuantasHechas()} de ${ids.length}.`), ...ids.filter(id => peso(id) === 0).map(id => tarjeta(id, pintar, fin)), casaLibre(pintar), ...ids.filter(id => peso(id)).sort((a, b) => peso(a) - peso(b)).map(id => tarjeta(id, pintar, fin))); hoja.scrollTop = y; };
+    hoja.replaceChildren(el('p', {}, `Cada obra mejora un camino o añade algo al pueblo. Aporta materiales poco a poco: nada caduca. Terminadas: ${P.cuantasHechas()} de ${ids.length}.`), ...ids.filter(id => peso(id) === 0).map(id => tarjeta(id, pintar, fin)), casaLibre(pintar), ...ids.filter(id => peso(id)).sort((a, b) => peso(a) - peso(b)).map(id => tarjeta(id, pintar, fin))); hoja.scrollTop = y; };
   pintar(); cerrar = abrirVentana({ titulo: 'Plano del pueblo', clase: 'puesto', contenido: hoja });
 }
 export function abrirObra(id, mundo) {

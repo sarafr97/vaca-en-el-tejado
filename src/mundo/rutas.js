@@ -5,6 +5,9 @@ export const nuevaRejilla = (x0, y0, w, h) => ({ x0, y0, C: Math.ceil(w / CELDA)
 export const PUEBLO = nuevaRejilla(MUNDO_X, MUNDO_Y, MUNDO_W - MUNDO_X, MUNDO_H - MUNDO_Y);
 /** Lo que tapan las obras sueltas va en una capa aparte: así, al cambiarlas, no se borra nada de lo que hay en el mapa. */
 PUEBLO.obras = new Uint8Array(PUEBLO.ocupado.length);
+/** Los límites que tenía el mapa antes de abrirlo. Solo mientras se siembra: así las rocas y las vetas salen en los sitios de siempre. Después se quita. */
+PUEBLO.viejo = new Uint8Array(PUEBLO.ocupado.length);
+export const LIMITES_VIEJOS = { ...PUEBLO, ocupado: PUEBLO.viejo };
 export const OBRAS_SUELTAS = { ...PUEBLO, ocupado: PUEBLO.obras };
 /** Por dónde puede ir la barca: el mar de la playa y el lago. */
 export const AGUA = nuevaRejilla(MUNDO_X, MUNDO_Y, MUNDO_W - MUNDO_X, MUNDO_H - MUNDO_Y); AGUA.ocupado.fill(1);
@@ -61,8 +64,8 @@ export function buscarRuta(x0, y0, x1, y1) {
   return sal;
 }
 /** Función que dice si a un punto del pueblo se puede llegar andando desde x,y. */
-export function alcanzables(x, y) { // el límite del pueblo está cerrado al montar el mapa, así que cada zona se mira por separado
-  const { C, F, ocupado, x0, y0 } = PUEBLO, visto = new Uint8Array(C * F), cola = [Math.floor((y - y0) / CELDA) * C + Math.floor((x - x0) / CELDA)]; visto[cola[0]] = 1;
-  while (cola.length) { const n = cola.pop(), c = n % C; for (const m of [c && n - 1, c < C - 1 && n + 1, n - C, n + C]) if (m > 0 && m < C * F && !visto[m] && !ocupado[m]) { visto[m] = 1; cola.push(m); } }
+export function alcanzables(x, y) {
+  const { C, F, ocupado, viejo, x0, y0 } = PUEBLO, visto = new Uint8Array(C * F), cola = [Math.floor((y - y0) / CELDA) * C + Math.floor((x - x0) / CELDA)]; visto[cola[0]] = 1;
+  while (cola.length) { const n = cola.pop(), c = n % C; for (const m of [c && n - 1, c < C - 1 && n + 1, n - C, n + C]) if (m > 0 && m < C * F && !visto[m] && !ocupado[m] && !viejo?.[m]) { visto[m] = 1; cola.push(m); } }
   const bien = (c, f) => c > 0 && f > 0 && c < C - 1 && f < F - 1 && visto[f * C + c]; return (a, b) => { const c = Math.floor((a - x0) / CELDA), f = Math.floor((b - y0) / CELDA); return [-1, 0, 1].every(i => [-1, 0, 1].every(k => bien(c + i, f + k))); };
 }

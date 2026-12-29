@@ -26,8 +26,8 @@ export class Recursos {
   constructor(escena) {
     this.e = escena; this.cosas = []; this.tocones = new T.Group(); this.vetas = new T.Group(); escena.fuera.add(this.tocones, this.vetas); this.faena = null;
     for (const c of escena.cosas) if (TALABLE.includes(c.tipo)) { const x = (c.x + 24) * C, y = (c.z + 21) * C; c.clave = clave(x, y); this.cosas.push({ clave: c.clave, tipo: 'arbol', accion: 'faena', verbo: 'Talar', nombre: c.tipo, x, y, zona: [x - 9, y - 12, 18, 12], alto3: 1.5, caja: [x - 14, y - 20, 28, 24, 2.1], alcance: 26, pesa: 9 }); }
-    // Lo que no se tala, pero se quita si se construye encima. Las zarzas que cierran el bosque hondo se quedan: si no, se podría entrar sin abrirlo.
-    this.matas = []; for (const c of escena.cosas) if (MATAS.includes(c.tipo)) { const a = c.x + 24, b = c.z + 21; if (c.tipo === 'arbusto' && a > 58.4 && a < 60.8) continue; c.clave = `m${clave(a * C, b * C)}`; this.matas.push({ clave: c.clave, tipo: 'mata', nombre: c.tipo, x: a * C, y: b * C }); }
+    // Lo que no se tala, pero se quita si se construye encima.
+    this.matas = []; for (const c of escena.cosas) if (MATAS.includes(c.tipo)) { const a = c.x + 24, b = c.z + 21; c.clave = `m${clave(a * C, b * C)}`; this.matas.push({ clave: c.clave, tipo: 'mata', nombre: c.tipo, x: a * C, y: b * C }); }
     this.sembrarVetas(); this.sembrarZonas(); this.sembrarComarca(); al('dia', () => { this.pendiente = true; });
   }
   /** Sitios fijos para las rocas: siempre los mismos, lejos de caminos y edificios. */

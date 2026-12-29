@@ -7,7 +7,7 @@ export const PUEBLO_W = 60, PUEBLO_H = 44;
 /** Línea donde empieza el mar, según la x. El saliente es la punta del faro. */
 export const orilla = x => 54 + 1.1 * Math.sin(x * 0.25) + 0.5 * Math.sin(x * 0.11 + 1) + 4.2 * Math.exp(-(((x - 38) / 3.2) ** 2));
 export const DESEMBOCADURA = [[45.4, 47], [45.2, 52], [45, 58]];
-// Pasos: hueco que queda abierto en el límite del pueblo cuando se termina la obra [x, y, ancho, alto]
+// Donde estuvieron los pasos cerrados. Ya no cortan nada (salvo el río en 'puente'): solo sirven para sembrar rocas y plantas donde siempre [x, y, ancho, alto]
 export const PASOS = { playa: [22.75, 43.5, 2.75, 0.5], bosque: [59.5, 21.75, 0.5, 2.75], molino: [28, -1, 2.5, 2.25], puente: [39, -13.25, 6.75, 2.5], olivar: [-1, 17, 1.25, 3], embarcadero: [6.75, 54, 1.5, 6], vinedo: [-2.5, 47, 4, 2.5], sierra: [81.5, 24, 4, 2.5], salinas: [73.5, 42.75, 2.5, 3], dehesa: [77.5, -10.5, 7.5, 2.5], toldos: [-1, 1.25, 1.25, 3] };
 export const PUENTE = { x: 43.6, y: 20, ancho: 7, alto: 2.6 };
 export const MUELLE = { x: 38.2, y: 32, ancho: 3.8, alto: 1.6 };
@@ -108,7 +108,7 @@ export const DECORACION = [
   ...[[51.4, 27.4], [55.8, 31.4], [49.6, 24]].map(([x, y]) => ({ tipo: 'setas', x, y })),
   { tipo: 'cruces', id: 'cruces', x: 15.3, y: 24.6, nombre: 'Mesa de cruces', verbo: 'Cruzar plantas', accion: 'cruces' },
   { tipo: 'plano', id: 'plano', x: 25.9, y: 17, nombre: 'Plano del pueblo', verbo: 'Mirar', accion: 'plano' },
-  { tipo: 'taller', id: 'banco_trabajo', x: 28.9, y: 17.7, nombre: 'Banco de trabajo', verbo: 'Trabajar', accion: 'taller' },
+  { tipo: 'taller', id: 'banco_trabajo', x: 33.9, y: 18.5, nombre: 'Banco de trabajo', verbo: 'Trabajar', accion: 'taller' },
   // La playa
   ...[[10.6, 49.6], [18.4, 51], [29.6, 50.4]].map(([x, y], i) => ({ tipo: 'sombrilla', i, x, y })),
   { tipo: 'barcaArena', x: 13.6, y: 51.6, nombre: 'Barca varada', verbo: 'Mirar', texto: ['Se llama «Mañana». Alguien dice que saldrá a navegar con ella mañana. Lleva años diciéndolo.'] },
@@ -134,7 +134,7 @@ export const BOSQUES = [
   { x: 28, y: 42.6, ancho: 10, alto: 1.2, densidad: 0.3, tipos: ['arbusto'] },   // delante de la parcela del río, igual
   { x: 38.4, y: 40.6, ancho: 2.8, alto: 3.2, densidad: 0.3, tipos: ['roble', 'pino', 'arbusto'] },
   { x: 60.8, y: 1, ancho: 20.6, alto: 42.4, densidad: 0.19, tipos: ['roble', 'pino', 'abeto', 'abeto', 'arbusto'] },   // el bosque hondo
-  { x: 58.8, y: 1, ancho: 1.6, alto: 20, densidad: 1.2, tipos: ['arbusto'] }, { x: 58.8, y: 25, ancho: 1.6, alto: 18.4, densidad: 1.2, tipos: ['arbusto'] },   // zarzas que lo separan
+  { x: 58.8, y: 1, ancho: 1.6, alto: 20, densidad: 1.2, tipos: ['arbusto'], ralo: 6 }, { x: 58.8, y: 25, ancho: 1.6, alto: 18.4, densidad: 1.2, tipos: ['arbusto'], ralo: 6 },   // antes, una muralla de zarzas; ralo: solo se planta una de cada seis
   { x: 1, y: 44.6, ancho: 20, alto: 1.4, densidad: 0.16, tipos: ['pino', 'arbusto'] }, { x: 27.6, y: 44.6, ancho: 14, alto: 1.4, densidad: 0.16, tipos: ['arbusto'] },   // las dunas
 ];
 // Claros sin árboles dentro del bosque: x, y, radio

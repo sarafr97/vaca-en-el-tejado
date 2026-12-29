@@ -21,10 +21,10 @@ import { Persona } from '../tres/gente.js';
 import { Motor } from './Motor.js';
 import { Camara, ZOOM } from './Camara.js';
 import { Luz } from './Luz.js';
-import { enRio, enPlaza, enCalle, enCamino, enCaminoViejo, enGranja, enHuerta, enCaminoPueblo, enSolarPueblo, parcelaEn, RIO_PUNTOS } from './zonas.js';
+import { enRio, enPlaza, enCalle, enCamino, enCaminoViejo, enGranja, enHuerta, enCaminoMonte, enCaminoPueblo, enSolarPueblo, parcelaEn, RIO_PUNTOS } from './zonas.js';
 import { PRISA_EMPEDRADO } from '../datos/pueblo.js';
-import { AGUA, ALTA, bloquear, libre, cercaLibre, buscarRuta, usarRejilla, conRejilla, PUEBLO } from './rutas.js';
-import { ARBOLES_ZONA, BOSQUES_ZONA, ISLOTE, LAVANDA, PRISA_AGUA, medidaIsla, medidaLago, MUELLES, PARQUE, sueloZona, TRIGAL } from '../datos/zonas.js';
+import { AGUA, ALTA, bloquear, LIMITES_VIEJOS, libre, cercaLibre, buscarRuta, usarRejilla, conRejilla, PUEBLO } from './rutas.js';
+import { ARBOLES_ZONA, BOSQUES_ZONA, ISLOTE, LAVANDA, PRISA_AGUA, medidaIsla, medidaLago, MUELLES, PARQUE, sueloZona, tierra, TRIGAL, zonasEn } from '../datos/zonas.js';
 import { Zonas } from './Lugares.js';
 import { Barca } from './Barca.js';
 import { crearMolino } from '../tres/zonas.js';
@@ -53,8 +53,10 @@ import { fiestaHoy } from '../nucleo/fiestas.js';
 import { aspectoCasa, escaleraDe, sube, tramo } from '../nucleo/casa.js';
 import { ALTO_ESCALERA } from '../tres/muebles.js';
 import { suena } from '../nucleo/sonido.js';
+import { hayObra } from '../nucleo/solares.js';
 import { pantalla } from '../nucleo/pantalla.js';
 
+const SITIOS_BANCO = [[33.9, 18.5], [31.3, 15.7], [35.4, 24.4]];
 const C = K.CASILLA, ARBOLES = ['roble', 'pino', 'cipres', 'frutal', 'arbusto', 'abeto', 'olivo', 'sauce', 'palmera', 'alcornoque'], FAROLES_PLAZA = [[17.4, 22.6], [30.6, 22.6], [20.6, 16.4], [27.4, 16.4]].map(([x, y]) => [x - 24, y - 21]);
 export const ANGULO = { abajo: 0, derecha: Math.PI / 2, arriba: Math.PI, izquierda: -Math.PI / 2 };
 /** De una dirección cualquiera, la más parecida de las cuatro. */
@@ -70,7 +72,7 @@ export class EscenaMundo {
     this.events = { on: (n, f) => (this.oyentes[n] ??= []).push(f) };
     this.motor = new Motor(padre); this.lienzo = this.motor.lienzo; const e = this.motor.escena; this.aire = crearAire(e, this.motor.quieto); this.luz = new Luz(this.motor, this.aire); this.cam = new Camara(this.motor);
     this.fuera = new T.Group(); this.dentro = new T.Group(); this.gente = new T.Group(); this.senales = new T.Group(); e.add(this.fuera, this.dentro, this.gente, this.senales);
-    this.montarPueblo(); this.obras = new Obras(this); this.pueblo = new Pueblo(this); this.montarBosque(); this.zonas = new Zonas(this); this.sembrarZonas(); this.barca = new Barca(this); this.estacion = estacion; this.cueva = new Cueva(this); this.recursos = new Recursos(this); this.construir();
+    this.montarPueblo(); this.obras = new Obras(this); this.pueblo = new Pueblo(this); this.montarBosque(); this.zonas = new Zonas(this); this.sembrarZonas(); this.barca = new Barca(this); this.estacion = estacion; this.cueva = new Cueva(this); this.recursos = new Recursos(this); PUEBLO.viejo = null; this.construir();
     this.jug = { x: M.LLEGADA.x * C, y: M.LLEGADA.y * C, dir: 'abajo', ang: 0, andando: false }; this.pos = { x: 0, z: 0 };
     this.huerta = new Huerta(this); this.interactivos.push(...this.huerta.parcelas); this.exteriores = this.interactivos; this.tiempoQueHace = new Tiempo(this); this.fiestas = new Fiestas(this);
     this.campo = new Campo(this); this.vecinos = new Vecinos(this); this.animales = new Animales(this); this.gatos = new Gatos(this); this.sala = new Interior(this); this.clientes = new Clientes(this); this.ambiente = new Ambiente(this); this.sucesos = new Sucesos(this); this.fauna = new Fauna(this); this.equipo = new Equipo(this); this.fotos = new Fotos(this); this.comercios = new Comercios(this);
@@ -86,17 +88,14 @@ export class EscenaMundo {
     for (let y = K.MUNDO_Y; y < K.MUNDO_H; y += K.CELDA) for (let x = RIO_PUNTOS[0][0] - 300; x < RIO_PUNTOS[0][0] + 300; x += K.CELDA) if (enRio(x + 8, y + 8, 2)) bloquear(x, y, K.CELDA, K.CELDA);
     for (const z of [M.PUENTE, M.MUELLE]) bloquear((z.x - z.ancho / 2) * C, (z.y - z.alto / 2) * C, z.ancho * C, z.alto * C, 0);
     const p = M.PUENTE; [-1, 1].forEach(s => bloquear((p.x - p.ancho / 2) * C, (p.y + s * p.alto / 2) * C - (s < 0 ? 4 : 10), p.ancho * C, 14));
-    bloquear(0, 0, K.MUNDO_W, C * 1.2);
-    // El límite del pueblo está cerrado hasta que se abren los pasos (mundo/Pueblo.js). En la playa, el mar y las colinas
-    bloquear(0, M.PUEBLO_H * C - 14, K.MUNDO_W, 14); bloquear(81.75 * C, 0, 0.25 * C + 8, M.PUEBLO_H * C); bloquear(M.PUEBLO_W * C - 16, 0, 16, M.PUEBLO_H * C);
-    for (let y = M.PUEBLO_H * C; y < 60 * C; y += K.CELDA) for (let x = 0; x < K.MUNDO_W; x += K.CELDA) if ((x < C || x + 8 > 43.2 * C || y + 8 > (M.orilla((x + 8) / C) - 0.1) * C || enRio(x + 8, y + 8, 2)) && !(x > 46 * C && sueloZona((x + 8) / C, (y + 8) / C))) bloquear(x, y, K.CELDA, K.CELDA);
-    // Fuera del pueblo de siempre solo se anda por las zonas; por el mar y el lago, en barca
+    // Todo el mapa es una sola pieza: solo cortan el agua y la tapia del borde. Por el mar y el lago, en barca
     for (let y = K.MUNDO_Y; y < K.MUNDO_H; y += K.CELDA) for (let x = K.MUNDO_X; x < K.MUNDO_W; x += K.CELDA) {
-      const a = (x + 8) / C, b = (y + 8) / C, fuera = a < 0 || b < 0 || b > 60 || a > 82 && b < 44; if (fuera && (!sueloZona(a, b) || b < 0 && enRio(x + 8, y + 8, 2))) bloquear(x, y, K.CELDA, K.CELDA);
+      const a = (x + 8) / C, b = (y + 8) / C; if (!tierra(a, b)) bloquear(x, y, K.CELDA, K.CELDA);
       if (b < 0 ? medidaLago(a, b) < 0.93 && Math.hypot(a - ISLOTE.x, b - ISLOTE.y) > ISLOTE.r + 0.7 : b > 50 && b > M.orilla(a) + 1 && b < 91.5 && a > -8 && a < 46 && medidaIsla(a, b) > 1.12 && !(a > 34 && a < 42 && b < 60.5)) bloquear(x, y, K.CELDA, K.CELDA, 0, AGUA);
     }
-    for (const z of MUELLES) { const q = [(z.x - z.ancho / 2) * C, (z.y - z.alto / 2) * C, z.ancho * C, z.alto * C]; bloquear(...q, 0); bloquear(q[0] - 14, q[1] - 14, q[2] + 28, q[3] + 28, 1, AGUA); }
-    for (const [x, y, w, h] of Object.values(M.PASOS)) bloquear(x * C, y * C, w * C, h * C); // se abren al terminar cada obra
+    this.limitesViejos();
+    for (const z of MUELLES) { const q = [(z.x - z.ancho / 2) * C, (z.y - z.alto / 2) * C, z.ancho * C, z.alto * C]; bloquear(...q, 0); bloquear(...q, 0, LIMITES_VIEJOS); bloquear(q[0] - 14, q[1] - 14, q[2] + 28, q[3] + 28, 1, AGUA); }
+    for (const [x, y, w, h] of Object.values(M.PASOS)) bloquear(x * C, y * C, w * C, h * C, 1, LIMITES_VIEJOS);
     for (const b of M.EDIFICIOS) { const x = b.x * C, y = b.y * C, w = b.ancho * C, f = b.fondo * C; if (!b.obra) bloquear(x - w / 2, y - f, w, f); this.interactivos.push({ ...b, oculto: !!b.obra, verbo: 'Puerta', x, y, zona: [x - 15, y - 4, 30, 4], alto3: 2.1, caja: [x - w / 2, y - f, w, f + 4, 3.6] }); }
     for (const d of M.DECORACION) {
       const x = d.x * C, y = d.y * C; this.colocar(d.tipo, x, y); if (!d.texto && !d.accion) continue; const [w, h] = DECORADO[d.tipo].choque, fuente = d.tipo === 'fuente';
@@ -106,6 +105,12 @@ export class EscenaMundo {
     const { x: hx, y: hy, ancho: w, alto: h } = M.HUERTA;
     for (let i = 0; i < w; i++) for (const y of [hy, hy + h]) if (y !== hy || i < 4 || i > 5) bloquear((hx + i) * C, y * C - 8, C, 8);
     for (let j = 1; j <= h; j++) for (const x of [hx, hx + w]) bloquear(x * C - 4, (hy + j) * C - 35, 8, 32);
+  }
+  /** Cómo estaba partido el mapa antes de abrirlo. Solo para sembrar igual que siempre (ver LIMITES_VIEJOS). */
+  limitesViejos() {
+    const v = (x, y, w, h) => bloquear(x, y, w, h, 1, LIMITES_VIEJOS); v(0, 0, K.MUNDO_W, C * 1.2); v(0, M.PUEBLO_H * C - 14, K.MUNDO_W, 14); v(81.75 * C, 0, 0.25 * C + 8, M.PUEBLO_H * C); v(M.PUEBLO_W * C - 16, 0, 16, M.PUEBLO_H * C);
+    for (let y = M.PUEBLO_H * C; y < 60 * C; y += K.CELDA) for (let x = 0; x < K.MUNDO_W; x += K.CELDA) if ((x < C || x + 8 > 43.2 * C || y + 8 > (M.orilla((x + 8) / C) - 0.1) * C) && !(x > 46 * C && sueloZona((x + 8) / C, (y + 8) / C))) v(x, y, K.CELDA, K.CELDA);
+    for (let y = K.MUNDO_Y; y < K.MUNDO_H; y += K.CELDA) for (let x = K.MUNDO_X; x < K.MUNDO_W; x += K.CELDA) { const a = (x + 8) / C, b = (y + 8) / C; if ((a < 0 || b < 0 || b > 60 || a > 82 && b < 44) && !sueloZona(a, b)) v(x, y, K.CELDA, K.CELDA); }
   }
   colocar(tipo, x, y) {
     if (tipo === 'fuente') { for (let a = -2; a <= 2; a += 0.5) for (let b = -2; b <= 2; b += 0.5) if (Math.hypot(a + 0.25, b + 0.25) < 1.75) bloquear(x + a * C, y - 0.7 * C + b * C, 16, 16); }
@@ -121,7 +126,7 @@ export class EscenaMundo {
     const COPA = { roble: 1.5, pino: 1.6, abeto: 1.2, arbusto: 0.75 }, roza = (tipo, x, y) => M.EDIFICIOS.some(b => Math.abs(x / C - b.x) < b.ancho / 2 + 0.35 + COPA[tipo] && y / C < b.y + 0.36 + COPA[tipo] && y / C > b.y - b.fondo - 0.36 - COPA[tipo]); // la copa no se mete en el tejado
     for (const b of M.BOSQUES) for (let i = 0; i < b.ancho * b.alto * b.densidad * 3; i++) {
       const x = (b.x + azar() * b.ancho) * C, y = (b.y + azar() * b.alto) * C, tipo = elegir(b.tipos, azar); azar();
-      if (!estorba(x, y)) { puestos.push([x, y]); if (!junto(x, y) && !enCalle(x, y, 26) && !roza(tipo, x, y) && (tipo === 'arbusto' || !tapa(x, y))) this.colocar(tipo, x, y); }
+      if (!estorba(x, y)) { puestos.push([x, y]); if (junto(x, y) || enCalle(x, y, 26) || roza(tipo, x, y) || tipo !== 'arbusto' && tapa(x, y)) continue; if (b.ralo && i % b.ralo) { const [w, h] = DECORADO[tipo].choque; bloquear(x - w / 2, y - h, w, h, 1, LIMITES_VIEJOS); } else this.colocar(tipo, x, y); }
     }
   }
 
@@ -203,10 +208,15 @@ export class EscenaMundo {
   // ---------- Quien juega ----------
   vestir() { const p = this.yo; this.yo = new Persona(personaje().apariencia); if (p) { this.yo.g.rotation.y = this.yo.giro = p.giro; this.yo.g.visible = p.g.visible; p.quitar(); } this.gente.add(this.yo.g); }
   verJugador(v) { if (this.yo) this.yo.g.visible = v; }
+  /** El banco de trabajo va en el césped de la Casa del Pueblo. Si quien juega ya había construido ahí, se pone en otro sitio. */
+  ponerBanco() {
+    const i = this.exteriores.find(q => q.id === 'banco_trabajo'), c = this.cosas.find(q => q.tipo === 'taller'), [x, y] = (SITIOS_BANCO.find(([a, b]) => !hayObra(a, b - 0.4, 1.3)) || SITIOS_BANCO[0]).map(v => v * C); if (i.x === x && i.y === y) return;
+    const [w, h] = DECORADO.taller.choque; bloquear(i.x - w / 2, i.y - h, w, h, 0, PUEBLO); bloquear(x - w / 2, y - h, w, h, 1, PUEBLO); Object.assign(i, { x, y, zona: [x - w / 2, y - h, w, h] }); Object.assign(c, { x: X3(x), z: Z3(y) }); this.construir();
+  }
   /** Pone en escena al personaje activo de la partida cargada. */
   empezar() {
     sesion.local = 'local'; this.comercios.empezar(); const dentro = juego.partida.lugar, p = personaje(); this.obras.bajar(); this.barca.on = false; this.barca.yo.visible = false; this.montado = null; this.vestir(); if (this.lugar) this.salir(false); else usarRejilla(PUEBLO); this.recursos.pintar(); this.obras.pintarTodo(); this.pueblo.pintar(); this.zonas.choques(); this.zonas.pintar(); this.barca.sembrar(); this.fiestas.pintar(); this.unirLuces(); this.gatos.colocar();
-    [p.x, p.y] = cercaLibre(p.x, p.y); Object.assign(this.jug, { x: p.x, y: p.y }); this.mirar(p.dir); this.yo.g.rotation.y = this.jug.ang; this.motor.ajustar(juego.partida.ajustes.graficos);
+    this.ponerBanco(); [p.x, p.y] = cercaLibre(p.x, p.y); Object.assign(this.jug, { x: p.x, y: p.y }); this.mirar(p.dir); this.yo.g.rotation.y = this.jug.ang; this.motor.ajustar(juego.partida.ajustes.graficos);
     this.parar(); this.teclas.clear(); this.cambiarEstacion(); this.encuadrar();
     M.EDIFICIOS.forEach(b => this.pintarEdificio(b)); this.alasCasa(); this.huerta.pintar(); this.campo.sembrar(); this.vecinos.sucio = true; this.vecinos.colocar(); this.animales.empezar(); this.pintarFiesta(); this.equipo.empezar(); this.sucesos.empezar(); this.mirarBuzon();
     if (dentro) this.entrar(dentro, false);
@@ -308,7 +318,7 @@ export class EscenaMundo {
     let dx = k.has('derecha') - k.has('izquierda'), dy = k.has('abajo') - k.has('arriba'), tope = Infinity; const pal = this.palanca; if (pal) { dx = pal.x; dy = pal.y; } const teclas = dx || dy, corre = pal ? pal.corre : this.correr, brio = pal && !pal.corre ? Math.min(1, Math.hypot(dx, dy)) : 1;
     if (teclas) { const g = this.cam.giro, c = Math.cos(g), s = Math.sin(g); if (this.cam.d < 7.5 && !foto && !this.lugar && !this.girando) this.cam.giro -= dx * dt * 1.1; [dx, dy] = [dx * c + dy * s, dy * c - dx * s]; } // las teclas siguen a la cámara
     else if (this.ruta.length) { [dx, dy] = [this.ruta[0][0] - j.x, this.ruta[0][1] - j.y]; tope = Math.hypot(dx, dy); }
-    if (teclas) this.montado = null; const enBarca = !!this.barca.on, cabe = enBarca ? (a, b) => this.barca.cabe(a, b) : libre, prisa = enBarca ? 0.95 : this.lugar ? 1 : (levantada('empedrar') && enCaminoPueblo(j.x, j.y) ? PRISA_EMPEDRADO : 1) * (this.fresco > 0 ? PRISA_AGUA : 1); if (this.fresco > 0) this.fresco -= dt;
+    if (teclas) this.montado = null; const enBarca = !!this.barca.on, cabe = enBarca ? (a, b) => this.barca.cabe(a, b) : libre, prisa = enBarca ? 0.95 : this.lugar ? 1 : (levantada('empedrar') && enCaminoPueblo(j.x, j.y) || zonasEn(j.x / C, j.y / C).some(levantada) && enCaminoMonte(j.x, j.y) ? PRISA_EMPEDRADO : 1) * (this.fresco > 0 ? PRISA_AGUA : 1); if (this.fresco > 0) this.fresco -= dt;
     const n = Math.hypot(dx, dy), x0 = j.x, y0 = j.y;
     if (n > 0.01) { const paso = Math.min(tope, (corre ? K.VEL_CORRER : K.VEL_ANDAR) * brio * prisa * dt), mx = dx / n * paso, my = dy / n * paso; if (cabe(j.x + mx, j.y)) j.x += mx; if (cabe(j.x, j.y + my)) j.y += my; if (teclas && !enBarca) this.arrimar(x0, y0, mx, my, paso); this.mirarHacia(dx, dy); }
     const hecho = Math.hypot(j.x - x0, j.y - y0); j.andando = hecho > 0.05; if (j.andando) { if (!this.lugar && !enBarca) { const q = personaje(); q.x = j.x; q.y = j.y; } avisar('andar', hecho); }

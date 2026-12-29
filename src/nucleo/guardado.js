@@ -20,7 +20,7 @@ import { OBRAS_PUEBLO } from '../datos/pueblo.js';
 import { ADORNOS_ARBOL, crearFiestas, FIESTAS, LUCES_ARBOL, MAX_ADORNOS, MONTONES, PETALOS, ROPA_FIESTA } from '../datos/fiestas.js';
 import { SUCESOS, TESOROS, HITOS } from '../datos/sucesos.js';
 import { CARTAS } from '../datos/correo.js';
-import { MOSAICO } from '../datos/zonas.js';
+import { MOSAICO, NIEBLA } from '../datos/zonas.js';
 import { PUNTOS_METEORITO } from './sucesos.js';
 import { HITOS_ALBUM, MAX_FOTOS, RECUERDOS } from '../datos/album.js';
 import { obraNueva } from './obras.js';
@@ -166,7 +166,7 @@ export function revisar(d) {
   }
   // Desde la versión 13: las zonas de fuera del pueblo
   const zo = d.zonas; if (zo && typeof zo === 'object') {
-    const v = n.zonas, l = (q, max) => (Array.isArray(q) ? q : []).filter(i => Number.isInteger(i) && i >= 0 && i < max); if (l(zo.estatuas, 4).length === 4) v.estatuas = l(zo.estatuas, 4); v.cofre = !!zo.cofre; v.mosaico = ent(zo.mosaico, 0, MOSAICO.teselas); v.cometa = Number.isInteger(zo.cometa) && zo.cometa >= 0 && zo.cometa < 4 ? zo.cometa : null;
+    const v = n.zonas, l = (q, max) => (Array.isArray(q) ? q : []).filter(i => Number.isInteger(i) && i >= 0 && i < max); if (l(zo.estatuas, 4).length === 4) v.estatuas = l(zo.estatuas, 4); v.cofre = !!zo.cofre; v.vistas = [...new Set(Array.isArray(zo.vistas) ? zo.vistas : [])].filter(id => NIEBLA.some(q => q[0] === id)); v.mosaico = ent(zo.mosaico, 0, MOSAICO.teselas); v.cometa = Number.isInteger(zo.cometa) && zo.cometa >= 0 && zo.cometa < 4 ? zo.cometa : null;
     v.flota = { dia: dia(zo.flota?.dia), hechos: l(zo.flota?.hechos, 20) }; v.petanca = { jugadas: ent(zo.petanca?.jugadas, 0, 1e6), ganadas: ent(zo.petanca?.ganadas, 0, 1e6), premio: dia(zo.petanca?.premio) };
   }
   n.farol = !!d.farol; n.tutorial = d.version === 1 ? TUTORIAL.findIndex(t => t.id === 'labrar') : Math.floor(num(d.tutorial, 0, -1, TUTORIAL.length - 1));

@@ -12,7 +12,7 @@ export const FIESTAS = {
   verano: {
     nombre: 'Noche de San Juan', dias: [5, 7], hora: 19, fin: 23.7, sitio: [20.4, 21.6], puesto: [29.4, 18.6], juego: [21.4, 25],
     si: 'playa', sitioSi: [25, 50.4], puestoSi: [21.2, 48.7], juegoSi: [28, 48.8],
-    lema: 'Una hoguera, farolillos y fuegos artificiales. Con la playa abierta, se celebra junto al mar.', actividad: 'fuegos', verbo: 'Lanzar fuegos artificiales', color: '#f4934f',
+    lema: 'Una hoguera, farolillos y fuegos artificiales. Con el camino a la playa arreglado, se celebra junto al mar.', actividad: 'fuegos', verbo: 'Lanzar fuegos artificiales', color: '#f4934f',
     empieza: 'Hoy empieza la Noche de San Juan. La hoguera se enciende al caer el sol',
     gente: { jacinta: [22.6, 23.9, 'izquierda'], teo: [18.9, 22.9, 'derecha'], bruna: [21.9, 20.2, 'izquierda'], amadeo: [22.4, 25.4, 'izquierda'], noor: [18.6, 21.2, 'derecha'], iker: [19.8, 19.8, 'abajo'], carmela: [27.8, 19.9, 'abajo'], salma: [20.2, 24.3, 'arriba'], nadia: [18.7, 24.4, 'derecha'], candela: [26.6, 24.4, 'izquierda'], fermin: [18.4, 25.6, 'derecha'] },
     genteSi: { jacinta: [27, 51, 'izquierda'], teo: [23.2, 51.4, 'derecha'], bruna: [23, 50.2, 'derecha'], amadeo: [27.2, 49.9, 'izquierda'], noor: [23.4, 49.1, 'derecha'], iker: [25, 52, 'arriba'], carmela: [21.4, 49.6, 'abajo'], salma: [26.4, 51.9, 'arriba'], nadia: [23.4, 47.9, 'abajo'], candela: [26.6, 48.8, 'izquierda'], fermin: [28.4, 50.6, 'izquierda'] },

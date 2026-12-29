@@ -2,8 +2,8 @@
 import * as T from '../../lib/three.module.min.js';
 import { CASILLA as C } from '../config.js';
 import { EDIFICIOS } from '../datos/mapa.js';
-import { ACUEDUCTO, BALSAS, CANTERA, COLUMPIO, COSAS_ZONA, FAROLAS_ZONA, FLAMENCOS, FUENTES, LUCES_ZONA, medidaIsla, MOSAICO, MUELLES, PARQUE, PENAS, PETANCA, TEATRO, VINAS, ZONAS } from '../datos/zonas.js';
-import { juego, levantada } from '../nucleo/estado.js';
+import { ACUEDUCTO, BALSAS, CANTERA, COLUMPIO, COSAS_ZONA, FAROLAS_ZONA, FLAMENCOS, FUENTES, LUCES_ZONA, medidaIsla, MOSAICO, MUELLES, PARQUE, PENAS, PETANCA, TEATRO, VINAS, ZONAS, zonasEn } from '../datos/zonas.js';
+import { aMano, juego, levantada, sesion } from '../nucleo/estado.js';
 import { al } from '../nucleo/eventos.js';
 import { azarCon } from '../nucleo/util.js';
 import { G, material, Obra, soltar, U, X3, Z3 } from '../tres/obra.js';
@@ -38,7 +38,7 @@ export class Zonas {
     for (const [a, b, w, h] of [[-P.ancho / 2, -P.alto / 2 - 0.1, P.ancho, 0.3], [P.ancho / 2 - 0.15, -P.alto / 2, 0.3, P.alto], [-0.3, -0.8, 1.7, 0.6], [1.2, 0.1, 1.7, 0.5], [0, 0.45, 1.4, 0.9]]) bloquear((P.x + a) * C, (P.y + b) * C, w * C, h * C, p, PUEBLO);
   }
   /** ¿Hay aquí algo que un árbol taparía o pisaría? */
-  ocupa(x, y, m) { const { x: tx, y: ty, r } = TEATRO; return Math.hypot(x - tx, y - ty) < r + m || y > ty && y < ty + 5 && Math.abs(x - tx) < 4 || Math.abs(x - ACUEDUCTO.x) < 1.4 && y > 6 || Math.abs(x - MOSAICO.x) < 5 + m && y > MOSAICO.y - 6 && y < MOSAICO.y + 9.5 || Math.abs(x - 69.5) < 6.5 && y < 0 && y > -6 || Math.abs(x - PETANCA.x) < 3.4 + m && y > PETANCA.y - 2 && y < PETANCA.y + 4.4 || y < 0 && Math.abs(x - 14) < 3 && y > -20 && y < -10
+  ocupa(x, y, m, fin = 99) { const { x: tx, y: ty, r } = TEATRO; return Math.hypot(x - tx, y - ty) < r + m || y > ty && y < ty + 5 && Math.abs(x - tx) < 4 || Math.abs(x - ACUEDUCTO.x) < 1.4 && y > 6 && y < fin || Math.abs(x - MOSAICO.x) < 5 + m && y > MOSAICO.y - 6 && y < MOSAICO.y + 9.5 || Math.abs(x - 69.5) < 6.5 && y < 0 && y > -6 || Math.abs(x - PETANCA.x) < 3.4 + m && y > PETANCA.y - 2 && y < PETANCA.y + 4.4 || y < 0 && Math.abs(x - 14) < 3 && y > -20 && y < -10
     || Math.abs(x - CANTERA.x) < CANTERA.ancho / 2 + m && y < CANTERA.y + CANTERA.fondo + 1.6 && y > 0 || PENAS.some(([a, b, s]) => Math.hypot(x - a, y - b) < s * 1.3 + m) || x > VINAS.x - m && x < VINAS.x + VINAS.ancho + m && y > 40.6 && y < 47 + m || x > 78.6 - m && x < 95.4 + m && y > 45 && y < 52.4; }
 
   construir() {
@@ -67,7 +67,7 @@ export class Zonas {
     // Ruinas: hacia dónde mira cada estatua, la trampilla y el mosaico
     const orden = ['pescador', 'molinera', 'pastora', 'viejo']; orden.forEach((id, i) => { this.estatuas[id].rotation.y = GIROS[z?.estatuas[i] ?? 0]; });
     for (const m of [this.tapa, this.suelo]) if (m) { m.traverse(q => { q.material?.map?.dispose(); }); soltar(m); } this.tapa = M.trampilla(!!z?.cofre); this.tapa.position.set(-41.6, 0, 4.6); this.suelo = M.mosaico(z?.mosaico || 0, MOSAICO.teselas); this.g.olivar.add(this.tapa, this.suelo);
-    for (const i of this.e.exteriores || this.e.interactivos) if (i.obraDe) i.oculto = !levantada(i.obraDe) || i.accion === 'cofre' && !!z?.cofre; this.trozos = null;
+    for (const i of this.e.exteriores || this.e.interactivos) if (i.obraDe) i.oculto = !(i.amarre ? levantada : aMano)(i.obraDe) || i.accion === 'cofre' && !!z?.cofre; this.trozos = null;
   }
   girar(id, a) { const m = this.estatuas[id], de = m.rotation.y, d = Math.atan2(Math.sin(GIROS[a] - de), Math.cos(GIROS[a] - de)); this.e.efecto(0.55, q => { m.rotation.y = de + d * q * q * (3 - 2 * q); }); }
   get sitioColumpio() { return { x: COLUMPIO.x * C, y: (COLUMPIO.y + 0.4) * C }; }
@@ -89,7 +89,7 @@ export class Zonas {
     const { casas } = this.e; let hecho = false; EDIFICIOS.forEach((b, i) => { if (!b.lejos) return; const d = this.e.lejosDe(b); if (!casas[i] && (todo || d < 46) && (prisa || !hecho) && (!b.obra || levantada(b.obra))) { this.e.pintarEdificio(b, true); hecho = true; } /* de una en una, para que no se note */ const g = casas[i]; if (!g) return; g.visible = todo || d < 38; if (g.visible) g.userData.puesta = true; else if (g.userData.puesta && d > 58) { g.userData.puesta = false; g.traverse(o => o.geometry?.dispose()); } });
   }
   actualizar(dt) {
-    const e = this.e; if (e.lugar || !this.g.molino) return; if ((this.t -= dt) < 0) { this.t = 0.3; this.repasar(); } const t = U.tiempo.value, i = e.casas.find(c => c?.userData.aspas); if (i) i.userData.aspas.rotation.z = -t * (0.5 + (e.tiempoQueHace?.ahora?.lluvia || 0) * 0.8);
+    const e = this.e; if (e.lugar || !this.g.molino) return; if ((this.t -= dt) < 0) { this.t = 0.3; this.repasar(); this.descubrir(); } const t = U.tiempo.value, i = e.casas.find(c => c?.userData.aspas); if (i) i.userData.aspas.rotation.z = -t * (0.5 + (e.tiempoQueHace?.ahora?.lluvia || 0) * 0.8);
     for (const m of this.ondas) { const q = (t * 0.35 + m.userData.t) % 1; m.scale.setScalar(0.3 + q * 1.1); m.material.opacity = Math.sin(q * Math.PI) * 0.7; }
     if (this.g.puente.visible) { this.tic(t); this.fuego.visible = (e.noche || 0) > 0.25; this.fuego.children.forEach((m, k) => { const s = 1 + Math.sin(t * (9 + k * 3) + k) * 0.13; m.scale.set(1 / s, s, 1 / s); m.rotation.z = Math.sin(t * 6 + k * 2) * 0.08; }); }
     if (this.toque > 0) { this.toque -= dt * 0.4; this.campana.rotation.x = Math.sin(this.toque * 26) * 0.5 * Math.max(0, this.toque); }
@@ -97,12 +97,14 @@ export class Zonas {
     if (this.g.embarcadero.visible) for (const c of this.cabras) this.pasear(c, dt, t); if (this.g.dehesa.visible) for (const c of this.cerdos) this.pasear(c, dt, t);
     if (this.g.salinas.visible) this.flamencos.forEach((m, i) => { m.rotation.y = m.userData.a + Math.sin(t * 0.35 + i * 1.9) * 0.5; m.rotation.x = Math.sin(t * 0.9 + i) * 0.03; }); this.volar(dt, t);
   }
+  /** Apunta por dónde se ha pasado: en el mapa del menú, esa zona deja de estar tapada. */
+  descubrir() { const z = juego.partida?.zonas, x = this.e.jug.x / C, y = this.e.jug.y / C; if (!z || !sesion.jugando) return; for (const id of zonasEn(x, y)) if (!z.vistas.includes(id)) z.vistas.push(id); }
   pasear(c, dt, t) {
     const quieto = c.mimo > 0; c.mimo = Math.max(0, (c.mimo || 0) - dt); if (!c.a && !quieto && (c.espera -= dt) < 0) { for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, d = (1 + Math.random() * 3) * C, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d; if ((c.prado ? x > 85 * C && x < 114 * C && y > -26 * C && y < -3 * C && !parcelaEn(x, y, 20) : medidaIsla(x / C, y / C) < 0.72) && enPueblo(() => libre(x, y) && libre((x + c.x) / 2, (y + c.y) / 2))) { c.a = [x, y]; break; } } c.espera = 2 + Math.random() * 5; }
     let v = 0; if (c.a && !quieto) { const dx = c.a[0] - c.x, dy = c.a[1] - c.y, d = Math.hypot(dx, dy), q = Math.min(d, 26 * dt); if (d < 2 || !enPueblo(() => libre(c.x + dx / d * q * 3, c.y + dy / d * q * 3))) c.a = null; else { c.x += dx / d * q; c.y += dy / d * q; c.ang = Math.atan2(dx, dy); v = 1; } }
     c.anda += (v - c.anda) * Math.min(1, dt * 8); c.zona[0] = c.x - 10; c.zona[1] = c.y - 8; const m = c.m; m.position.set(X3(c.x), pisada(X3(c.x), Z3(c.y)), Z3(c.y)); let g = c.ang - m.rotation.y; g = Math.atan2(Math.sin(g), Math.cos(g)); m.rotation.y += g * Math.min(1, dt * 5); m.userData.patas.forEach((p, i) => { p.rotation.x = Math.sin(t * 9 + (i % 3 ? 3.14 : 0)) * 0.45 * c.anda; }); if (quieto) m.position.y += Math.abs(Math.sin(t * 8)) * 0.06;
   }
-  get usables() { return [...(levantada('embarcadero') ? this.cabras : []), ...(levantada('dehesa') ? this.cerdos : [])]; }
+  get usables() { return [...(levantada('embarcadero') ? this.cabras : []), ...this.cerdos]; }
 
   // ---------- La cometa ----------
   volar(dt, t) {

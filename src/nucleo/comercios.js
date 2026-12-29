@@ -47,7 +47,7 @@ export function abrirToldos() {
 }
 export function amaneceComercios() {
   const p = juego.partida, k = K(); k.nuevas = []; const g = ventasDeAyudantes(); if (g) k.nuevas.push(`Lía ha vendido ${g} monedas en Valdetoldos`);
-  if (k.abre == null) { if (p.dia >= DIA_APERTURA) { abrirToldos(); k.nuevas.push('Se ha abierto el camino de Valdetoldos'); } return; }
+  if (k.abre == null) { if (p.dia >= DIA_APERTURA) { abrirToldos(); k.nuevas.push('Han abierto las primeras tiendas de Valdetoldos'); } return; }
   const id = enObra(); if (id && p.dia - k.lotes[id].dia >= NOCHES_OBRA) { k.lotes[id].hecha = true; k.nuevas.push(`${nombreDueno(k.lotes[id].quien)} abre hoy ${nombreTienda(id)} en Valdetoldos`); }
   const q = k.propuesta; if (q && !enObra() && (q.tipo || p.dia - q.dia >= NOCHES_DUDA)) { construir(q.quien, q.tipo || Object.keys(proyecto(q.quien).dudas)[p.dia % 2], !!q.tipo); k.propuesta = null; }
   proponer(); vestirLotes();
