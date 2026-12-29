@@ -63,6 +63,14 @@ const LETRERO = {
   colmenar: o => { for (let i = 0; i < 4; i++) o.pon(G.bola(12), i % 2 ? '#e0a13f' : '#f6c95a', { y: 0.6 + i * 0.065, z: 0.08, sx: 0.14 - i * 0.022, sy: 0.045, sz: 0.02 }, 0); o.pon(G.bola(8), '#5b4038', { y: 0.61, z: 0.1, sx: 0.03, sy: 0.03, sz: 0.01 }, 0); },
 };
 
+const pesebre = o => { for (const x of [-0.6, 0.6]) for (const l of [-1, 1]) o.pon(G.caja(0.08, 0.5, 0.08, 0.02), VIGA, { x, y: 0.22, z: l * 0.13, rx: -l * 0.3 }); o.pon(G.caja(1.44, 0.06, 0.42, 0.02), VIGA, { y: 0.28 }); for (const l of [-1, 1]) { o.pon(G.caja(1.5, 0.26, 0.05, 0.02), TABLA, { y: 0.4, z: l * 0.24, rx: l * 0.25 }); o.pon(G.caja(0.05, 0.26, 0.46, 0.02), CLARA, { x: l * 0.73, y: 0.4 }); } };
+/** Los mismos edificios, como piezas que se ponen al construir. Centrados en su hueco. */
+const VERANO = { nieve: false, flores: ['#f59db0', '#ffe08a', '#fffaf0'] };
+export const PIEZAS_GRANJA = {
+  gallinerito: (o, luz, n) => o.en({ z: 0.62 }, () => gallinero(o, luz, n, VERANO, azarCon(5))),
+  establito: (o, luz, n) => o.en({ z: 1.05 }, () => establo(o, luz, n, VERANO, azarCon(7))),
+  comederito: o => { pesebre(o); const r = azarCon(4); for (let i = 0; i < 40; i++) o.pon(G.caja(0.2, 0.02, 0.02, 0), PAJA[i % 3], { x: (r() - 0.5) * 1.2, y: 0.44 + r() * 0.1, z: (r() - 0.5) * 0.3, ry: r() * 3, rz: (r() - 0.5) * 0.8 }, 0); o.pon(G.bola(12), PAJA[1], { y: 0.42, sx: 0.66, sy: 0.08, sz: 0.2 }, 0.2); },
+};
 /** Todo lo fijo de la granja. niveles: { gallinero, establo, colmenar }. mLuz: material de las ventanas. */
 export function crearGranja(e, niveles, mLuz) {
   const g = new T.Group(), o = new Obra(), luz = new Obra(), r = azarCon(31), X = x3(GRANJA.x), Z = z3(GRANJA.y), W = GRANJA.ancho, D = GRANJA.alto;
@@ -75,7 +83,7 @@ export function crearGranja(e, niveles, mLuz) {
   for (const cara of [1, -1]) o.en({ x: (e0 + e1) / 2, y: 1.6, z: Z + 0.02 + cara * 0.04 }, () => { o.pon(G.bola(10), '#d98f72', { y: -0.05, sx: 0.09, sy: 0.07, sz: 0.015 }, 0); [[-0.11, 0.03], [-0.04, 0.09], [0.04, 0.09], [0.11, 0.03]].forEach(([x, y]) => o.pon(G.bola(8), '#d98f72', { x, y, sx: 0.032, sy: 0.042, sz: 0.015 }, 0)); });
   for (const x of [e0 - 0.5, e1 + 0.1]) macizo(o, x, Z + 0.3, e, r);
   // Comedero con heno y bebedero
-  o.en({ x: x3(COMEDERO.x), z: z3(COMEDERO.y) - 0.25 }, () => { for (const x of [-0.6, 0.6]) for (const l of [-1, 1]) o.pon(G.caja(0.08, 0.5, 0.08, 0.02), VIGA, { x, y: 0.22, z: l * 0.13, rx: -l * 0.3 }); o.pon(G.caja(1.44, 0.06, 0.42, 0.02), VIGA, { y: 0.28 }); for (const l of [-1, 1]) { o.pon(G.caja(1.5, 0.26, 0.05, 0.02), TABLA, { y: 0.4, z: l * 0.24, rx: l * 0.25 }); o.pon(G.caja(0.05, 0.26, 0.46, 0.02), CLARA, { x: l * 0.73, y: 0.4 }); } });
+  o.en({ x: x3(COMEDERO.x), z: z3(COMEDERO.y) - 0.25 }, () => pesebre(o));
   o.en({ x: X + 0.75, z: zd - 0.55 }, () => { o.pon(G.caja(1.1, 0.34, 0.52, 0.06), '#cfc5c4', { y: 0.17 }, 0.3); o.pon(G.caja(0.94, 0.02, 0.38, 0), '#8ed0e2', { y: 0.335 }, 0); });
   // Edificios, o el sitio donde irán
   for (const [id, b] of Object.entries(EDIFICIOS_GRANJA)) o.en({ x: x3(b.x), z: z3(b.y) }, () => { const n = niveles[id]; if (!n) parcela(o, b, LETRERO[id]); else if (id === 'gallinero') gallinero(o, luz, n, e, r); else if (id === 'establo') establo(o, luz, n, e, r); else o.en({ z: 0.1 }, () => { o.pon(G.caja(0.08, 0.7, 0.08, 0.02), VIGA, { y: 0.35 }); o.pon(G.caja(0.72, 0.46, 0.06, 0.05), '#f7e6c9', { y: 0.72, z: 0.04 }); LETRERO.colmenar(o); }); });

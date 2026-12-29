@@ -17,7 +17,7 @@ import { ICONOS } from './iconos.js';
 
 const lista = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0];
 /** Tarjeta de una obra. alFin: qué hacer cuando con lo aportado se termina. */
-function tarjeta(id, alCambiar, alFin) {
+export function tarjeta(id, alCambiar, alFin) {
   const O = OBRAS_PUEBLO[id], hecha = P.levantada(id), antes = P.pendientes(id), puede = P.aportable(id), hay = Object.keys(puede).length > 0;
   const aportar = () => { const { n, fin } = P.aportar(id); if (!n) return; suena(fin ? 'cae' : 'talar'); if (fin) { alFin(id); return; } aviso(`Has aportado ${n} ${n === 1 ? 'pieza' : 'piezas'}`); guardar(); alCambiar(); };
   const cuesta = hecha || !O.usa.monedas ? 0 : P.falta(id, 'monedas'), materiales = !hecha && Object.keys(O.usa).some(m => m !== 'monedas' && P.falta(id, m) > 0), pagar = () => { const fin = P.pagarObra(id); if (fin === null) return; suena('moneda'); if (fin) { alFin(id); return; } aviso('Pagado. Faltan los materiales'); guardar(); alCambiar(); };
@@ -37,8 +37,8 @@ function casaLibre(alCambiar) {
 }
 export function abrirPlano(mundo) {
   const hoja = el('div', { class: 'cuerpo obras-pueblo' }); let cerrar = null;
-  const pintar = () => { const y = hoja.scrollTop, ids = Object.keys(OBRAS_PUEBLO), peso = id => (P.levantada(id) ? 2 : P.pendientes(id).length ? 1 : 0), fin = id => { cerrar(); estreno(id, mundo); };
-    hoja.replaceChildren(el('p', {}, `Cada obra mejora un camino o añade algo al pueblo. Aporta materiales poco a poco: nada caduca. Terminadas: ${P.cuantasHechas()} de ${ids.length}.`), ...ids.filter(id => peso(id) === 0).map(id => tarjeta(id, pintar, fin)), casaLibre(pintar), ...ids.filter(id => peso(id)).sort((a, b) => peso(a) - peso(b)).map(id => tarjeta(id, pintar, fin))); hoja.scrollTop = y; };
+  const pintar = () => { const y = hoja.scrollTop, ids = Object.keys(OBRAS_PUEBLO).filter(id => !OBRAS_PUEBLO[id].tren), peso = id => (P.levantada(id) ? 2 : P.pendientes(id).length ? 1 : 0), fin = id => { cerrar(); estreno(id, mundo); };
+    hoja.replaceChildren(el('p', {}, `Cada obra mejora un camino o añade algo al pueblo. Aporta materiales poco a poco: nada caduca. Terminadas: ${ids.filter(P.levantada).length} de ${ids.length}.`), ...ids.filter(id => peso(id) === 0).map(id => tarjeta(id, pintar, fin)), casaLibre(pintar), el('article', { class: 'obra-pueblo' }, el('div', { class: 'obra-titulo' }, el('h3', {}, 'Un tren para todo el mapa'), el('em', {}, `${Object.keys(OBRAS_PUEBLO).filter(id => OBRAS_PUEBLO[id].tren && P.levantada(id)).length} de ${Object.keys(OBRAS_PUEBLO).filter(id => OBRAS_PUEBLO[id].tren).length}`)), el('p', {}, 'Se construye pieza a pieza en su taller, al sur del pueblo, donde empieza la playa.')), ...ids.filter(id => peso(id)).sort((a, b) => peso(a) - peso(b)).map(id => tarjeta(id, pintar, fin))); hoja.scrollTop = y; };
   pintar(); cerrar = abrirVentana({ titulo: 'Plano del pueblo', clase: 'puesto', contenido: hoja });
 }
 export function abrirObra(id, mundo) {
@@ -47,10 +47,10 @@ export function abrirObra(id, mundo) {
 }
 
 /** Telón, martillazos y la cámara enseñando lo nuevo. */
-function estreno(id, mundo) {
+export function estreno(id, mundo) {
   const O = OBRAS_PUEBLO[id], t = document.getElementById('telon'); sesion.ventanas++; t.textContent = 'Manos a la obra...'; t.classList.add('ver'); [500, 900, 1300, 1700].forEach(ms => setTimeout(() => suena('talar'), ms));
   setTimeout(() => {
-    P.terminar(id); if (id === 'faro') contar('faro'); if (mundo.lugar) mundo.salir(false); mundo.parar(); mundo.estrenar(id); mundo.vista = { x: O.mira[0] - 24, z: O.mira[1] - 21, d: { empedrar: 21, faro: 19, molino: 17, embarcadero: 18, farolas: 20, parque: 11, fuentes: 10, petanca: 12 }[id] || 14 }; mundo.cam.ya = true; guardar();
+    P.terminar(id); if (id === 'faro') contar('faro'); if (mundo.lugar) mundo.salir(false); mundo.parar(); mundo.estrenar(id); mundo.vista = { x: O.mira[0] - 24, z: O.mira[1] - 21, d: { empedrar: 21, faro: 19, molino: 17, embarcadero: 18, farolas: 20, parque: 11, fuentes: 10, petanca: 12 }[id] || O.cerca || 14 }; mundo.cam.ya = true; guardar();
   }, 750);
   setTimeout(() => { t.classList.remove('ver'); suena('premio'); setTimeout(() => { t.textContent = ''; }, 600); }, 2100);
   setTimeout(() => {

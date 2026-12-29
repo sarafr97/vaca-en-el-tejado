@@ -1,5 +1,6 @@
 // Arranque: crea el mundo en 3D, conecta el mundo con la interfaz y gestiona la partida.
 import { SEGUNDOS_AUTOGUARDADO } from './config.js';
+import { cultivos } from './nucleo/bancales.js';
 import { juego, sesion, crearPartida, enPausa, personaje, fecha, levantada, vecinosAqui } from './nucleo/estado.js';
 import { al, avisar } from './nucleo/eventos.js';
 import { dormir } from './nucleo/reloj.js';
@@ -41,12 +42,13 @@ import { abrirHogar } from './ui/hogar.js';
 import { accionesZonas } from './ui/zonas.js';
 import { abrirBiblioteca, abrirComercio, abrirRegistro, abrirTallerBruna, aconsejar, comprarLocal, hablarPaseante, hablarTendero, montarComercios } from './ui/comercio.js';
 import { comprado, esLocal, negocio } from './nucleo/negocio.js';
+import { accionesTren, montarTren } from './ui/tren.js';
 import { DURA_AGUA } from './datos/zonas.js';
 import { SILVESTRE } from './datos/silvestre.js';
 import { contar } from './nucleo/amistad.js';
 import { ficha } from './nucleo/inventario.js';
 import { suena } from './nucleo/sonido.js';
-import { cartaCasas, cartaComarca, cartaCruces, cartaToldos, cartaMapa, regaloCamara } from './nucleo/correo.js';
+import { cartaCasas, cartaComarca, cartaCruces, cartaToldos, cartaTren, cartaMapa, regaloCamara } from './nucleo/correo.js';
 import { registrar } from './nucleo/solares.js';
 import { unirNombres, viven } from './nucleo/hogar.js';
 import { carino } from './nucleo/animales.js';
@@ -68,7 +70,7 @@ function montar() {
   ], fotos = [{ icono: 'camara', texto: 'Cámara', titulo: 'Hacer fotos (tecla F)', abrir: () => abrirCamara(mundo) }, { icono: 'album', texto: 'Álbum', titulo: 'Tus fotos y recuerdos', abrir: () => abrirAlbum(mundo) }], tuGente = () => { if (!enPausa() && !mundo.fotos.on) abrirEquipo(mundo); };
   hud = montarHud(opciones, tuGente, () => abrirCalendario(mundo), fotos); montarTactil(mundo, [...opciones, ...fotos], tuGente);
   window.addEventListener('keydown', e => { if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || enPausa() || mundo.fotos.on || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; e.preventDefault(); abrirCamara(mundo); });
-  pista = montarPista(mundo); tutorial = montarTutorial(mundo); montarNegocio(mundo); montarPueblo(mundo); montarFiestas(mundo); montarSucesos(mundo); montarCorreo(); montarEquipo(mundo); montarEspeciales(); montarComercios(); conComercios(id => abrirComercio(id, mundo), aconsejar); alCambiarFijos(() => mundo.sucesos.ponerFijos());
+  pista = montarPista(mundo); tutorial = montarTutorial(mundo); montarNegocio(mundo); montarPueblo(mundo); montarTren(); montarFiestas(mundo); montarSucesos(mundo); montarCorreo(); montarEquipo(mundo); montarEspeciales(); montarComercios(); conComercios(id => abrirComercio(id, mundo), aconsejar); alCambiarFijos(() => mundo.sucesos.ponerFijos());
   let acumulado = 0;
   mundo.events.on('postupdate', (_, ms) => {
     pista(); if (!sesion.jugando) return; hud.tic();
@@ -121,7 +123,7 @@ function traida(p) { if (!apartar()) { aviso('No queda sitio para otra partida. 
 function jugar(p) {
   juego.partida = p; registrar(); $('inicio').hidden = true; volver(p);
   mundo.empezar(); mundo.verJugador(true); sesion.jugando = true;
-  regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); cartaToldos(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
+  regaloCamara(); cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); cartaToldos(); cartaTren(); hud.mostrar(true); avisar('lugar', p.lugar); avisar('tutorial'); avisar('misiones'); guardar(); const sinNotas = p.novedad && p.crece.nota; contarNovedad(); if (sinNotas) proponer(mundo); // de una en una
 }
 /** Del baúl a casa: entra si hace falta y abre Decorar. */
 function colocarMuebles() {
@@ -135,7 +137,7 @@ function cambiarAspecto() {
 
 // ---------- Acciones del mundo ----------
 const ACCIONES = {
-  ...accionesZonas(() => mundo, noche),
+  ...accionesZonas(() => mundo, noche), ...accionesTren(() => mundo),
   cruces: () => abrirCruces(mundo), calendario: () => abrirCalendario(mundo), mercadillo: abrirMercadillo, fiesta: () => actividad(mundo), monton: i => hacerMuneco(i, mundo), gato: i => mundo.gatos.acariciar(i),
   plano: () => abrirPlano(mundo), taller: abrirTaller, obraPueblo: i => abrirObra(i.obraPueblo, mundo), cueva: () => mundo.entrar('cueva'), tiendaVecina: i => (i.tienda === 'pueblo' ? abrirTallerBruna() : /^c\d/.test(i.tienda) ? abrirComercio(i.tienda, mundo) : abrirTiendaVecina(i.tienda)),
   biblioteca: abrirBiblioteca, registro: abrirRegistro, tendero: i => hablarTendero(i, mundo), paseante: hablarPaseante,
@@ -151,6 +153,7 @@ const ACCIONES = {
   hogar: i => abrirHogar(mundo, i.obra),
   escalera: i => mundo.usarEscalera(i),
   piano: () => { suena('piano'); aviso(elegir(['Suena de maravilla, sobre todo la parte fácil', 'Una nota se ha escapado, pero nadie lo ha notado', 'En la calle alguien tararea'])); },
+  terma: () => hablar({ nombre: 'Agua caliente', paginas: ['El agua humea y huele un poco a cerilla. Dicen que quita el cansancio, el frío y las ganas de discutir.'], opciones: [{ texto: 'Al agua', principal: true, accion: () => { contar('terma'); banar(); } }, { texto: 'Ahora no' }] }),
   banar: () => hablar({ nombre: 'Bañera', paginas: ['Agua calentita, espuma y un pato que no opina. ¿Un baño de media hora?'], opciones: [{ texto: 'Al agua', principal: true, accion: banar }, { texto: 'Ahora no' }] }),
   dormir: () => hablar({ nombre: 'Cama', paginas: ['¿Dormir hasta mañana? Lo que hayas regado crecerá esta noche.'], opciones: [{ texto: 'Dormir', principal: true, accion: noche }, { texto: 'Ahora no' }] }),
 };
@@ -195,7 +198,7 @@ function noche() { // fundido, salto a la mañana y guardado
   const t = $('telon'); sesion.ventanas++; t.classList.add('ver');
   setTimeout(() => { dormir(); mundo.mirar('abajo'); mundo.encuadrar(); hud.tic(); guardar(); const f = fecha(); t.textContent = `${f.semana} ${f.diaEstacion}, ${f.estacion.nombre.toLowerCase()}`; }, 650);
   setTimeout(() => { t.classList.remove('ver'); sesion.ventanas--; setTimeout(() => { t.textContent = ''; }, 600);
-    avisar('dormir'); const n = juego.partida.huerta.filter(madura).length; if (n && !sesion.brotes) setTimeout(() => aviso(n === 1 ? 'Hay una planta lista para recoger' : `Hay ${n} plantas listas para recoger`), 700); }, 1900);
+    avisar('dormir'); const n = cultivos().filter(madura).length; if (n && !sesion.brotes) setTimeout(() => aviso(n === 1 ? 'Hay una planta lista para recoger' : `Hay ${n} plantas listas para recoger`), 700); }, 1900);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); });
 window.addEventListener('pagehide', () => { guardar(); subir(true); });

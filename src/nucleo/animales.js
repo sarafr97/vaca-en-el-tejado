@@ -39,15 +39,27 @@ export function hallar(m) {
 export const prisaClientes = () => Math.min(1, ...juego.partida.mascotas.filter(m => m.tipo === 'gato').map(m => [1, 1, 0.85, 0.76, 0.68, 0.6][carino(m)]));
 
 // ---------- Edificios de la granja ----------
-export const plazas = e => (granja()[e] ? EDIFICIOS_GRANJA[e].niveles[granja()[e] - 1].plazas : 0);
-export const deEdificio = e => granja().animales.filter(a => GANADO[a.tipo].casa === e);
-export const siguienteNivel = e => EDIFICIOS_GRANJA[e].niveles[granja()[e]] || null;
-export const sitioEn = e => plazas(e) - deEdificio(e).length - (granja().cria && GANADO[granja().cria].casa === e ? 1 : 0) - (e === 'establo' && juego.partida.sucesos.oveja?.a ? 1 : 0); // la que se llevó el OVNI vuelve
-export function construir(e) { const n = siguienteNivel(e); if (!n || !pagar(n.precio)) return false; granja()[e]++; avisar('granja'); contar('construir'); return true; }
+// Un edificio es 'gallinero', 'establo' o 'colmenar' (los de la granja de siempre) o uno construido en otro sitio: 'gallinero#clave'. Ese va como mueble de una obra, { id, k: su nombre, n: nivel }.
+export const MAX_GANADO = 36, tipoCasa = e => e.split('#')[0];
+/** Los construidos en otros sitios: { m, id: obra, e, tipo }. */
+export const casasFuera = () => Object.entries(juego.partida.obras).flatMap(([id, o]) => o.muebles.filter(m => m.k).map(m => ({ m, id, e: m.k, tipo: tipoCasa(m.k) })));
+const pieza = e => casasFuera().find(c => c.e === e)?.m;
+export const nivelDe = e => (e.includes('#') ? pieza(e)?.n || 0 : granja()[e]);
+export const casaDe = a => (a.casa && pieza(a.casa) ? a.casa : GANADO[a.tipo].casa);
+/** ¿Vive fuera de la granja de siempre? Esos pastan solos todo el día. */
+export const fuera = a => casaDe(a).includes('#');
+/** Edificios donde cabría un animal, para mudarlo. */
+export const otrasCasas = a => { const t = GANADO[a.tipo].casa; return [t, ...casasFuera().filter(c => c.tipo === t).map(c => c.e)].filter(e => e !== casaDe(a) && nivelDe(e) && sitioEn(e, true) > 0); };
+export function mudar(a, e) { if (e.includes('#')) a.casa = e; else delete a.casa; avisar('granja'); }
+export const plazas = e => (nivelDe(e) ? EDIFICIOS_GRANJA[tipoCasa(e)].niveles[nivelDe(e) - 1].plazas : 0);
+export const deEdificio = e => granja().animales.filter(a => casaDe(a) === e);
+export const siguienteNivel = e => (e.startsWith('colmenar#') ? null : EDIFICIOS_GRANJA[tipoCasa(e)].niveles[nivelDe(e)] || null);
+export const sitioEn = (e, muda) => (!muda && granja().animales.length >= MAX_GANADO ? 0 : 1) && plazas(e) - deEdificio(e).length - (granja().cria && (granja().criaEn || GANADO[granja().cria].casa) === e ? 1 : 0) - (e === 'establo' && juego.partida.sucesos.oveja?.a ? 1 : 0); // la que se llevó el OVNI vuelve
+export function construir(e) { const n = siguienteNivel(e); if (!n || !pagar(n.precio)) return false; if (e.includes('#')) pieza(e).n++; else granja()[e]++; avisar('granja'); contar('construir'); return true; }
 export function nuevo(tipo, v, extra) { const a = { id: id(), tipo, variedad: v, nombre: nombreLibre(tipo), caracter: elegir(Object.keys(CARACTERES)), f: 50, comio: 0, mimo: 0, pasto: 0, dias: 0, listo: 0, q: 2, corta: false, edad: null, ...extra }; granja().animales.push(a); return a; }
 /** Trae un animal ya crecido. La primera oveja viene con un telar. */
-export function traer(tipo, v) {
-  const G = GANADO[tipo]; if (sitioEn(G.casa) < 1 || !pagar(G.precio)) return null; const a = nuevo(tipo, v, { dias: G.cada - 1 }), g = granja();
+export function traer(tipo, v, e = GANADO[tipo].casa) {
+  const G = GANADO[tipo]; if (sitioEn(e) < 1 || !pagar(G.precio)) return null; const a = nuevo(tipo, v, { dias: G.cada - 1, ...(e.includes('#') && { casa: e }) }), g = granja();
   if (tipo === 'oveja' && !g.telar) { g.telar = true; juego.partida.baul.telar = (juego.partida.baul.telar || 0) + 1; avisar('telar'); } avisar('granja'); return a;
 }
 
@@ -69,20 +81,20 @@ export function coger(a) { const G = GANADO[a.tipo], r = { id: `${G.da}_${a.q}`,
 
 // ---------- Crías ----------
 export function parejas(tipo) { return granja().animales.filter(a => a.tipo === tipo && !esCria(a) && a.f >= FELIZ_CRIA); }
-export const puedeCriar = tipo => !GANADO[tipo].sinCrias && !granja().cria && parejas(tipo).length >= 2 && sitioEn(GANADO[tipo].casa) > 0;
-export function criar(tipo) { if (!puedeCriar(tipo)) return false; granja().cria = tipo; avisar('granja'); return true; }
+export const puedeCriar = (tipo, e = GANADO[tipo].casa) => !GANADO[tipo].sinCrias && !granja().cria && parejas(tipo).length >= 2 && sitioEn(e) > 0;
+export function criar(tipo, e = GANADO[tipo].casa) { if (!puedeCriar(tipo, e)) return false; granja().cria = tipo; granja().criaEn = e.includes('#') ? e : null; avisar('granja'); return true; }
 
 /** Al cambiar de día: ánimo, crecimiento, productos y nacimientos. */
 export function nocheAnimales() {
   const g = granja(), ayer = hoy() - 1;
   for (const a of g.animales) {
     const G = GANADO[a.tipo], pide = CARACTERES[a.caracter].prefiere, extra = q => (pide === q ? 1.6 : 1), abejas = a.tipo === 'abejas';
-    const come = a.comio === ayer, mimo = a.mimo === ayer, pasto = a.pasto === ayer; // pastar quita parte del hambre
+    const come = a.comio === ayer, mimo = a.mimo === ayer, pasto = a.pasto === ayer || fuera(a); // pastar quita parte del hambre
     a.f = limitar(Math.round(a.f - 6 + (abejas ? (mimo ? 20 : 0) : (come ? 11 * extra('comida') : pasto ? 0 : -7) + (mimo ? 8 * extra('mimo') : 0) + (pasto ? 8 * extra('prado') : 0))), 0, 100);
     if (esCria(a)) { if (++a.edad >= DIAS_CRIA) { a.edad = null; a.dias = 0; avisar('crecido', a); } continue; }
     a.corta = false; if (++a.dias >= G.cada * (a.f < 20 ? 2 : 1) && a.listo < 3) { a.listo++; a.dias = 0; a.q = calidad(a); }
   }
-  if (g.cria) { const t = g.cria, padres = parejas(t); g.cria = null; const l = padres.length ? padres : g.animales.filter(a => a.tipo === t); const a = nuevo(t, elegir(l).variedad, { edad: 0, f: 70 }); avisar('nacimiento', a); }
+  if (g.cria) { const t = g.cria, padres = parejas(t); g.cria = null; const l = padres.length ? padres : g.animales.filter(a => a.tipo === t); const a = nuevo(t, elegir(l).variedad, { edad: 0, f: 70, ...(g.criaEn && pieza(g.criaEn) && { casa: g.criaEn }) }); g.criaEn = null; avisar('nacimiento', a); }
   avisar('granja');
 }
 

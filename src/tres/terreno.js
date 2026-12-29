@@ -5,17 +5,19 @@ import { pantalla } from '../nucleo/pantalla.js';
 import { CAMINOS, DECORACION, EDIFICIOS, HUERTA, MUELLE, PLAZA, PUENTE, RIO, orilla } from '../datos/mapa.js';
 import { GRANJA, DIVISION } from '../datos/animales.js';
 import { PARCELAS } from '../datos/construir.js';
+import { enAnden, enVia, ESTACIONES_TREN, anden, PUENTES_VIA, VIA } from '../datos/tren.js';
 import { cumbres } from './cumbres.js';
 import { tapia } from './linde.js';
-import { BALSAS, CANTERA, CASCADA, ISLA, ISLOTE, LAGO, LAVANDA, medidaIsla, medidaLago, MOSAICO, MUELLES, PETANCA, PUENTE_LAGO, sueloZona, TEATRO, tierra, TRIGAL, VINAS } from '../datos/zonas.js';
+import { BALSAS, CANTERA, CASCADA, ISLA, ISLOTE, LAGO, LAVANDA, medidaIsla, medidaLago, MOSAICO, medidaPoza, MUELLES, PETANCA, POZAS, PUENTE_LAGO, PUENTE_NORTE, sueloZona, TEATRO, tierra, TRIGAL, VINAS } from '../datos/zonas.js';
 
 const c2 = ([x, y]) => [x - 24, y - 21], RX = PLAZA.rx, RZ = PLAZA.ry, ANCHO = RIO.ancho;
 /** Zonas llanas por las que se anda: el pueblo con el bosque hondo, y la playa. */
 export const LLANOS = [{ x0: -24, x1: 58, z0: -21, z1: 23 }, { x0: -24, x1: 19.5, z0: 22, z1: 45 }, { x0: -23, x1: 56, z0: -49, z1: -20 }, { x0: -52.5, x1: -23, z0: -16, z1: 18 },
-  { x0: 56, x1: 94, z0: -21, z1: 23 }, { x0: 56, x1: 94, z0: -49, z1: -20 }, { x0: 23, x1: 94, z0: 22, z1: 40 }, { x0: -52.5, x1: -23, z0: 18, z1: 40 }, { x0: -52.5, x1: -23, z0: -49, z1: -15 }], CX = 24, CZ = -4;
+  { x0: 56, x1: 94, z0: -21, z1: 23 }, { x0: 56, x1: 94, z0: -49, z1: -20 }, { x0: 23, x1: 94, z0: 22, z1: 40 }, { x0: -52.5, x1: -23, z0: 18, z1: 40 }, { x0: -52.5, x1: -23, z0: -49, z1: -15 },
+  { x0: -58.5, x1: 100, z0: -77.4, z1: -48 }, { x0: -58.5, x1: -52, z0: -77.4, z1: 40 }, { x0: 93, x1: 100, z0: -77.4, z1: 40 }], CX = 24, CZ = -27;
 export const orilla3 = x => orilla(x + 24) - 21, MAR = -0.31;
 const muestras = (p, n) => new T.CatmullRomCurve3(p.map(([x, z]) => new T.Vector3(x, 0, z)), false, 'catmullrom', 0.5).getSpacedPoints(n).map(v => [v.x, v.z]);
-export const CAUCE = muestras([[41, -46], [42.6, -22], ...RIO.puntos, [45, 62], [42, 88]].map(c2), 220);
+export const CAUCE = muestras([[39.4, -76], [40.4, -58], [41, -46], [42.6, -22], ...RIO.puntos, [45, 62], [42, 88]].map(c2), 270);
 export const SENDAS = CAMINOS.map(k => ({ ancho: k.ancho, p: muestras((k.puntos[0][1] >= 46 ? [[24, 47.6], ...k.puntos] : k.puntos).map(c2), 44) }));
 function distancia(x, z, pts) {
   let m = 1e9;
@@ -24,6 +26,7 @@ function distancia(x, z, pts) {
 }
 export const alRio = (x, z) => distancia(x, z, CAUCE);
 const H = { x: HUERTA.x - 24, z: HUERTA.y - 21, ancho: HUERTA.ancho, fondo: HUERTA.alto }, P = { x: PUENTE.x - 24, z: PUENTE.y - 21 }, Q = { x: MUELLE.x - 24, z: MUELLE.y - 21 };
+const enRail = (x, z, m = 0) => enVia(x + 24, z + 21, 1.1 + m) || enAnden(x + 24, z + 21, 0.2 + m), enPoza = (x, z, m = 0) => z < -53 && medidaPoza(x + 24, z + 21) < 1.25 + m * 0.3;
 const enPlaza = (x, z, m = 0) => (x / (RX + m)) ** 2 + (z / (RZ + m)) ** 2 < 1;
 const enSenda = (x, z, m = 0) => SENDAS.some(s => distancia(x, z, s.p) < s.ancho / 2 + m);
 const enHuerta = (x, z, m = 0) => x > H.x - m && x < H.x + H.ancho + m && z > H.z - m && z < H.z + H.fondo + m;
@@ -31,7 +34,7 @@ const enCasa = (x, z, m = 0) => EDIFICIOS.some(b => Math.abs(x + 24 - b.x) < b.a
 const J = { x: GRANJA.x - 24, z: GRANJA.y - 21, ancho: GRANJA.ancho, fondo: DIVISION.y - GRANJA.y }; // la parte de la granja sin hierba
 const enCorral = (x, z, m = 0) => x > J.x - m && x < J.x + J.ancho + m && z > J.z - m && z < J.z + J.fondo + m;
 const SOLARES = Object.values(PARCELAS).map(p => ({ x: p.x - 24, z: p.y - 21, ancho: p.ancho, fondo: p.fondo })), enSolar = (x, z, m) => SOLARES.some(s => x > s.x - m && x < s.x + s.ancho + m && z > s.z - m && z < s.z + s.fondo + m);
-export const libreDeTodo = (x, z, m = 0) => !enSolar(x, z, Math.min(m, 0.1)) && !enCorral(x, z, m) && !enPlaza(x, z, m) && !enHuerta(x, z, m) && !enCasa(x, z, m) && alRio(x, z) > ANCHO / 2 + 0.35 + m && !enSenda(x, z, m);
+export const libreDeTodo = (x, z, m = 0) => !enSolar(x, z, Math.min(m, 0.1)) && !enCorral(x, z, m) && !enPlaza(x, z, m) && !enHuerta(x, z, m) && !enCasa(x, z, m) && alRio(x, z) > ANCHO / 2 + 0.35 + m && !enSenda(x, z, m) && !enRail(x, z, m) && !enPoza(x, z, m);
 
 /** Altura del terreno: llano en el pueblo, hundido en el río y con colinas alrededor. */
 export function altura(x, z) {
@@ -40,11 +43,16 @@ export function altura(x, z) {
   const monte = suave(0, 24, f) * (3 + ruido(x * 0.09 + 5, z * 0.09) * 5) * suave(2.5, 12, d) * (1 - suave(-12, 1, s)), cauce = 0.95 * (1 - suave(ANCHO / 2 - 0.5, ANCHO / 2 + 0.45, d));
   return monte - Math.max(cauce, lago < 1.1 ? 1.1 * (1 - suave(0.93, 1.03, lago)) : 0, s > -3 ? 0.32 * suave(-2.6, 0.1, s) + 1.5 * suave(0, 8, s) : 0);
 }
+/** Andenes que ya están construidos (mundo/Tren.js). */
+export const ANDENES = new Set();
 const L2 = { x: PUENTE_LAGO.x - 24, z: PUENTE_LAGO.y - 21 };
 export const arcoPiedra = x => 0.06 + 0.75 * Math.max(0, Math.cos(limitar((x - L2.x) / PUENTE_LAGO.ancho, -0.5, 0.5) * Math.PI)) ** 0.9;
 const arcoPuente = x => 0.05 + 0.42 * Math.max(0, Math.cos(limitar((x - P.x) / PUENTE.ancho, -0.5, 0.5) * Math.PI)) ** 0.8;
 /** Altura a la que se pisa: puente, muelle, plaza o tierra. */
 export function pisada(x, z) {
+  if (z < -50 && Math.abs(x + 24 - PUENTE_NORTE.x) < PUENTE_NORTE.ancho / 2 && Math.abs(z + 21 - PUENTE_NORTE.y) < PUENTE_NORTE.alto / 2 + 0.2) return 0.14;
+  for (const [a, b, w, h] of PUENTES_VIA) if (x + 24 > a && x + 24 < a + w && z + 21 > b && z + 21 < b + h && enVia(x + 24, z + 21, 1.2)) return 0.12;
+  if (ANDENES.size) for (const E of ESTACIONES_TREN) if (ANDENES.has(E.id)) { const [a, b, w, h] = anden(E), X = x + 24, Y = z + 21, m = E.lado === 'sur' ? [0.45, 0] : [0, 0.45]; if (X > a - m[0] && X < a + w + m[0] && Y > b - m[1] && Y < b + h + m[1]) return X > a && X < a + w && Y > b && Y < b + h ? 0.22 : 0.11; }
   if (Math.abs(x - P.x) < PUENTE.ancho / 2 && Math.abs(z - P.z) < PUENTE.alto / 2) return arcoPuente(x) + 0.05;
   if (Math.abs(x - Q.x) < MUELLE.ancho / 2 && Math.abs(z - Q.z) < MUELLE.alto / 2) return 0.1;
   if (Math.abs(x - L2.x) < PUENTE_LAGO.ancho / 2 && Math.abs(z - L2.z) < PUENTE_LAGO.alto / 2) return arcoPiedra(x);
@@ -53,8 +61,8 @@ export function pisada(x, z) {
 }
 
 // Manchas de tono de la hierba, en coordenadas del mundo: así no se nota la junta entre las baldosas del suelo
-const LW = 262, LF = 190; // lo que mide el suelo de lejos
-let manchas; const lasManchas = () => manchas ??= (() => { const r = azarCon(7), l = []; for (let i = 0; i < 8000; i++) l.push([CX - LW / 2 + r() * LW, CZ - LF / 2 + r() * LF, 0.8 + r() * 3, r() > 0.5]); return l; })();
+const LW = 262, LF = 236; // lo que mide el suelo de lejos
+let manchas; const lasManchas = () => manchas ??= (() => { const r = azarCon(7), l = []; for (let i = 0; i < 10000; i++) l.push([CX - LW / 2 + r() * LW, CZ - LF / 2 + r() * LF, 0.8 + r() * 3, r() > 0.5]); return l; })();
 const bordeArena = x => 24.1 + ruido(x * 0.35, 3) * 1.7 + 5 * (1 - suave(-27.5, -24.5, x)); // en el viñedo, la hierba llega casi al agua
 /** Pinta el color del suelo de un rectángulo del mundo. */
 function pintura(e, x0, z0, w, h, k) {
@@ -77,7 +85,9 @@ function pintura(e, x0, z0, w, h, k) {
     c.fillStyle = mezclar(e.agua, '#4d9aa8', 0.35); c.beginPath(); c.moveTo(X(x0 - 3), A + 9); costa.forEach(([x, z]) => c.lineTo(X(x), Z(z + 0.5))); c.lineTo(X(x0 + w + 3), A + 9); c.fill();
     c.save(); c.beginPath(); costa.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Z(z + 0.6))); c.lineTo(X(x0 + w + 3), Z(23.4)); c.lineTo(X(x0 - 3), Z(23.4)); c.clip(); linea(CAUCE, ANCHO + 1.1, M); linea(CAUCE, ANCHO - 0.6, mezclar(e.agua, '#4d7f8c', 0.4)); c.restore();
   }
-  pintarZonas(c, e, { x0, z0, w, h, k, X, Z, linea });
+  pintarZonas(c, e, { x0, z0, w, h, k, X, Z, linea }); pintarNorte(c, e, { x0, z0, w, h, k, X, Z });
+  // Por donde va el tren: una explanada de tierra, con los andenes marcados
+  { const p = VIA.map(c2); p.push(p[0]); c.save(); linea(p, 2.5, e.caminoBorde + '99'); linea(p, 2.1, mezclar(e.caminoBorde, e.camino, 0.45)); c.fillStyle = e.camino; for (const E of ESTACIONES_TREN) { const [a, b, an, al] = anden(E); c.beginPath(); c.roundRect(X(a - 24.3), Z(b - 21.2), (an + 0.6) * k, (al + 0.6) * k, 0.3 * k); c.fill(); } c.restore(); }
   c.fillStyle = e.nieve ? '#d6c4b4' : '#cda488'; c.beginPath(); c.roundRect(X(H.x), Z(H.z), H.ancho * k, H.fondo * k, 0.5 * k); c.fill();
   for (let i = 0; i < 260; i++) { c.fillStyle = r() > 0.5 ? '#b98d7044' : '#e6c8ac66'; c.beginPath(); c.ellipse(X(H.x + 0.2 + r() * (H.ancho - 0.4)), Z(H.z + 0.2 + r() * (H.fondo - 0.4)), (0.04 + r() * 0.1) * k, (0.03 + r() * 0.05) * k, 0, 0, 7); c.fill(); }
   // Corral: tierra pisada con briznas de paja
@@ -151,12 +161,33 @@ function pintarZonas(c, e, { x0, z0, w, h, k, X, Z, linea }) {
     if (k > 10) for (let i = 0; i < 900; i++) { const a = r() * 6.28, q = 0.5 + r() * 0.45; mota(ISLA.x - 24 + Math.cos(a) * ISLA.rx * q, ISLA.y - 21 + Math.sin(a) * ISLA.ry * q, 0.02 + r() * 0.04, 0.015 + r() * 0.03, i % 2 ? '#d3b27f88' : '#fffaf0aa'); }
   }
 }
+/** El almendral, las termas y la mina. */
+function pintarNorte(c, e, { x0, z0, w, h, k, X, Z }) {
+  const toca = (a, b, an, al) => a < x0 + w && a + an > x0 && b < z0 + h && b + al > z0; if (z0 > -52) return;
+  const r0 = azarCon(71), blando = (r, x, z, a, q, o) => { const g = c.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), a * k); g.addColorStop(0, q + o); g.addColorStop(1, q + '00'); c.fillStyle = g; c.fillRect(X(x - a), Z(z - a), a * 2 * k, a * 2 * k); }, mota = (r, x, z, a, b, q) => { c.fillStyle = q; c.beginPath(); c.ellipse(X(x), Z(z), a * k, b * k, r() * 3, 0, 7); c.fill(); };
+  if (toca(-59, -79, 74, 30)) { // el almendral: hierba clara y, cuando toca, una alfombra de pétalos
+    const flor = ['invierno', 'primavera'].includes(e.id); for (let i = 0; i < 130; i++) blando(r0, -56 + r0() * 68, -76 + r0() * 24, 1.6 + r0() * 3, i % 3 ? e.hierbaClara : e.nieve ? '#ffffff' : '#f2dc8c', i % 3 ? '66' : '33');
+    const r = azarCon(72); if (flor) for (let i = 0; i < 2600; i++) { const x = -48 + r() * 54, z = -75 + r() * 15; mota(r, x, z, 0.03 + r() * 0.05, 0.025 + r() * 0.03, i % 3 ? '#ffe3ec' : '#f7bcd0'); }
+  }
+  if (toca(19, -79, 40, 30)) { // las termas: tierra rojiza y cercos claros alrededor de cada poza
+    const r = azarCon(73); for (let i = 0; i < 70; i++) blando(r, 21 + r() * 34, -76 + r() * 24, 1.4 + r() * 2.6, i % 3 ? e.hierbaOscura : '#c9b6a4', i % 3 ? '44' : '66');
+    for (const p of POZAS) for (const [m, q] of [[1.75, '#d8b99a'], [1.5, '#e2c7ab'], [1.32, '#ead9c4'], [1.16, '#f3e8da']]) { c.fillStyle = q; c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, s = m * (1 + 0.05 * Math.sin(a * 5 + p.x) + 0.03 * Math.sin(a * 9)); c[i ? 'lineTo' : 'moveTo'](X(p.x - 24 + Math.cos(a) * p.rx * s), Z(p.y - 21 + Math.sin(a) * p.ry * s)); } c.fill(); }
+  }
+  if (toca(59, -79, 43, 30)) { // la mina: roca gris y polvo de carbón
+    const r = azarCon(74); for (let i = 0; i < 150; i++) blando(r, 61 + r() * 38, -76 + r() * 25, 1.4 + r() * 2.8, i % 4 ? e.nieve ? '#f1eef1' : '#b5adab' : e.hierbaClara, i % 4 ? '88' : '55'); for (let i = 0; i < 26; i++) blando(r, 74 + r() * 14, -72 + r() * 9, 1 + r() * 1.8, '#5d5660', '66');
+    if (k > 10) for (let i = 0; i < 1000; i++) mota(r, 62 + r() * 36, -76 + r() * 25, 0.03 + r() * 0.08, 0.025 + r() * 0.05, ['#6f687288', '#d9d2d2aa', '#8f8a9466'][i % 3]);
+  }
+  SENDAS.filter((_, i) => CAMINOS[i].nuevo).forEach(s => { for (const [a, q] of [[0.2, e.caminoBorde], [0, e.camino], [-s.ancho * 0.55, aclarar(e.camino, 0.35)]]) { c.strokeStyle = q; c.lineWidth = (s.ancho + a) * k; c.lineCap = c.lineJoin = 'round'; c.beginPath(); s.p.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); c.stroke(); } });
+}
 const plano = (cx, cz, w, h, nx, nz, f) => { const g = new T.PlaneGeometry(w, h, nx, nz).rotateX(-Math.PI / 2).translate(cx, 0, cz), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f(p.getX(i), p.getZ(i))); g.computeVertexNormals(); return g; };
 // Lo que no cambia con la estación se calcula una vez
 // Baldosas del suelo de cerca: [centro x, centro z, ancho, fondo, trozos en x, en z, píxeles por casilla]
 const BALDOSAS = [[6, 1, 64, 48, 170, 128, 36], [49, 1, 22, 48, 58, 128, 30], [6, 34, 64, 18, 170, 48, 30],
   [-5, -38, 42, 30, 100, 78, 26], [38, -38, 44, 30, 116, 84, 26], [-41, 1, 30, 48, 76, 118, 26], [-8, 61, 28, 24, 92, 80, 28],
-  [78, 1, 36, 48, 60, 80, 24], [78, -38, 36, 30, 60, 50, 24], [66, 33, 56, 16, 112, 40, 24], [-41, 33, 30, 16, 60, 40, 24], [-41, -38, 30, 30, 60, 50, 24]];
+  [78, 1, 36, 48, 60, 80, 24], [78, -38, 36, 30, 60, 50, 24], [66, 33, 56, 16, 112, 40, 24], [-41, 33, 30, 16, 60, 40, 24], [-41, -38, 30, 30, 60, 50, 24],
+  // El norte, y las tiras del este y el oeste por donde va el tren
+  [-44, -67.5, 32, 29, 40, 36, 22], [-12, -67.5, 32, 29, 40, 36, 22], [20, -67.5, 32, 29, 80, 72, 24], [52, -67.5, 32, 29, 40, 36, 24], [85, -67.5, 34, 29, 42, 36, 22],
+  [-58, -30, 4, 46, 8, 60, 22], [-58, 17, 4, 48, 8, 60, 22], [99, -30, 6, 46, 8, 60, 22], [99, 17, 6, 48, 8, 60, 22]];
 const baldosaDe = (x, z) => BALDOSAS.some(([a, b, w, h]) => Math.abs(x - a) <= w / 2 && Math.abs(z - b) <= h / 2), enBaldosa = (x, z, m) => [[-m, -m], [m, -m], [-m, m], [m, m]].every(([a, b]) => baldosaDe(x + a, z + b));
 let formas, matas, flores;
 /** El mar: una cinta que sigue la orilla, clara en el borde y honda a lo lejos. */
@@ -223,11 +254,13 @@ export function crearTerreno(e) {
     for (let i = 0, k = 0; i < 1500 && k < 150; i++) { const x = -51.6 + v() * 27, z = -48.4 + v() * 32; if (ruido(x * 0.4 + 9, z * 0.4) < 0.48 || sobra(x, z)) continue; flores.push([x, z, v()]); k++; }
     // Las franjas que antes separaban una zona de otra: hierba y flores, para que no se note la costura
     { const c = azarCon(823); for (let i = 0, k = 0, f = 0; i < 40000 && k < 1500; i++) { const x = -51.6 + c() * 144.4, z = -48.4 + c() * 88; if (x > -24.2 && x < 58 && z > -19.8 && z < 22.6 || sueloZona(x + 24, z + 21) || z > 38 || !tierra(x + 24, z + 21) || z > bordeArena(x) - 0.3 || ruido(x * 0.6, z * 0.6) + c() * 0.5 < 0.55 || !libreDeTodo(x, z, 0.1)) continue; matas.push([x, -0.01, z, c() * 6, 0.7 + c() * 0.8, c(), c()]); k++; if (k % 7 === 0 && f < 200) { flores.push([x + 0.4, z, c()]); f++; } } }
+    { const c = azarCon(827), z0 = -77, franja = (n, nf, X, Z, an, al, f) => { for (let i = 0, k = 0; i < n * 6 && k < n; i++) { const x = X + c() * an, z = Z + c() * al; if (ruido(x * 0.6, z * 0.6) + c() * 0.5 < f || !libreDeTodo(x, z, 0.1)) continue; matas.push([x, -0.01, z, c() * 6, 0.7 + c() * 0.8, c(), c()]); k++; } for (let i = 0, k = 0; i < nf * 6 && k < nf; i++) { const x = X + c() * an, z = Z + c() * al; if (ruido(x * 0.4 + 9, z * 0.4) < 0.5 || !libreDeTodo(x, z, 0.1)) continue; flores.push([x, z, c()]); k++; } };
+      franja(2700, 420, -58, z0, 73, 28, 0.52); franja(1300, 120, 20, z0, 38, 28, 0.55); franja(900, 90, 59, z0, 40, 28, 0.66); franja(260, 30, -58, -48, 5.4, 82, 0.55); franja(260, 30, 93.6, -48, 6, 82, 0.6); }
     for (let i = 0; i < 260; i++) { const a = w() * 6.28, q = Math.sqrt(w()) * 0.55; matas.push([ISLA.x - 24 + Math.cos(a) * ISLA.rx * q, -0.01, ISLA.y - 21 + Math.sin(a) * ISLA.ry * q, w() * 6, 0.9 + w(), w(), w()]); }
   }
   const mata = new Obra(); for (let i = 0; i < 5; i++) { const a = i * 1.26, q = 0.05, h = 0.17 + (i % 3) * 0.05, x = Math.cos(a) * q, z = Math.sin(a) * q; mata.p.push(x - 0.022, 0, z, x + 0.022, 0, z, x * 2.4, h, z * 2.4); mata.n.push(0, 1, 0, 0, 1, 0, 0, 1, 0); mata.c.push(0.84, 0.88, 0.8, 0.84, 0.88, 0.8, 1.06, 1.06, 0.98); mata.i.push(i * 3, i * 3 + 1, i * 3 + 2); }
   const gm = mata.geometria(), mm = material({ hojas: true, viento: 0.12 }), M = new T.Object3D(), col = new T.Color(); g.userData.hierba = []; g.userData.flores = [];
-  for (const grupo of trocear(matas, m => [m[0], m[2]])) { const im = new T.InstancedMesh(gm, mm, grupo.length); grupo.forEach((m, i) => { M.position.set(m[0], m[1], m[2]); M.rotation.y = m[3]; M.scale.setScalar(m[4]); M.updateMatrix(); im.setMatrixAt(i, M.matrix); im.setColorAt(i, col.set(m[0] > 58.5 && m[2] < -20 ? mezclar(e.nieve ? '#ece6d8' : '#e0c97c', e.hierba, m[5] * 0.6) : m[0] > 58.5 && m[2] < 23.5 ? mezclar(e.nieve ? '#e6e8ea' : '#a9b59a', e.hierba, m[5] * 0.6) : m[0] < -24.5 && m[2] < 31 && m[2] > -16.5 ? mezclar(e.nieve ? '#e4e0d4' : '#cfc58a', e.hierba, m[5] * 0.7) : m[2] > bordeArena(m[0]) ? mezclar('#c9c48a', '#9fb57c', m[5]) : hondo(m[0], m[2]) ? mezclar(e.hierbaOscura, e.nieve ? '#dfe9e4' : '#4d8a6c', m[6]) : mezclar(e.hierba, m[5] > 0.45 ? e.hierbaClara : e.hierbaOscura, m[6] * 0.8))); }); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.todas = grupo.length; im.userData.sitios = grupo; im.userData.lejos = 46; g.add(im); g.userData.hierba.push(im); }
+  for (const grupo of trocear(matas, m => [m[0], m[2]])) { const im = new T.InstancedMesh(gm, mm, grupo.length); grupo.forEach((m, i) => { M.position.set(m[0], m[1], m[2]); M.rotation.y = m[3]; M.scale.setScalar(m[4]); M.updateMatrix(); im.setMatrixAt(i, M.matrix); im.setColorAt(i, col.set(m[0] > 58.5 && m[2] < -51 ? mezclar(e.nieve ? '#e6e8ea' : '#a3ad92', e.hierba, m[5] * 0.6) : m[2] < -51 ? mezclar(e.hierba, m[5] > 0.45 ? e.hierbaClara : e.hierbaOscura, m[6] * 0.8) : m[0] > 58.5 && m[2] < -20 ? mezclar(e.nieve ? '#ece6d8' : '#e0c97c', e.hierba, m[5] * 0.6) : m[0] > 58.5 && m[2] < 23.5 ? mezclar(e.nieve ? '#e6e8ea' : '#a9b59a', e.hierba, m[5] * 0.6) : m[0] < -24.5 && m[2] < 31 && m[2] > -16.5 ? mezclar(e.nieve ? '#e4e0d4' : '#cfc58a', e.hierba, m[5] * 0.7) : m[2] > bordeArena(m[0]) ? mezclar('#c9c48a', '#9fb57c', m[5]) : hondo(m[0], m[2]) ? mezclar(e.hierbaOscura, e.nieve ? '#dfe9e4' : '#4d8a6c', m[6]) : mezclar(e.hierba, m[5] > 0.45 ? e.hierbaClara : e.hierbaOscura, m[6] * 0.8))); }); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.todas = grupo.length; im.userData.sitios = grupo; im.userData.lejos = 46; g.add(im); g.userData.hierba.push(im); }
   const mf = material({ hojas: true, viento: 0.08 }); for (const grupo of trocear(e.nieve ? flores.filter((_, i) => i % 8 === 0) : flores, f => f)) { const f = new Obra(), ini = [0]; grupo.forEach(([x, z, q]) => { flor(f, x, 0, z, e.flores[Math.floor(q * e.flores.length)], e, r); ini.push(f.p.length / 3); }); const m = f.malla(mf, { da: false }); m.userData.flores = { sitios: grupo, ini }; g.userData.flores.push(m); m.geometry.computeBoundingSphere(); m.userData.lejos = 40; g.add(m); }
   return g;
 }

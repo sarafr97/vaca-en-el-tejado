@@ -34,7 +34,7 @@ export function montarTactil(escena, opciones, alPersonaje, fijas = ['Mochila', 
 
   // ---------- Botón de acción: lo mismo que la tecla E. En la huerta se puede mantener ----------
   const dice = el('span'), accion = el('button', { class: 'accion', disabled: true }, el('i', { svg: ICONOS.mano }), dice); let espera = 0, sigue = 0, seguido = false;
-  const parar = () => { clearTimeout(espera); clearInterval(sigue); espera = sigue = 0; }, faena = () => { const f = escena.foco, q = f?.parcela != null && !enPausa() && siguiente(juego.partida.huerta[f.parcela])[0]; if (q && q !== 'elegir') { seguido = true; if (escena.tiempo - (escena.ultimoUso || 0) > 0.28) escena.usar(f); } };
+  const parar = () => { clearTimeout(espera); clearInterval(sigue); espera = sigue = 0; }, faena = () => { const f = escena.foco, q = f?.parcela != null && !enPausa() && siguiente(f.datos)[0]; if (q && q !== 'elegir') { seguido = true; if (escena.tiempo - (escena.ultimoUso || 0) > 0.28) escena.usar(f); } };
   accion.addEventListener('pointerdown', () => { seguido = false; parar(); espera = setTimeout(() => { sigue = setInterval(faena, 90); }, 380); });
   for (const q of ['pointerup', 'pointercancel', 'pointerleave']) accion.addEventListener(q, parar);
   accion.addEventListener('click', e => { e.currentTarget.blur(); parar(); if (seguido) { seguido = false; return; } if (escena.foco && !enPausa()) escena.usar(escena.foco); }); accion.addEventListener('contextmenu', e => e.preventDefault());

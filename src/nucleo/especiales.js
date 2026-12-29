@@ -1,6 +1,7 @@
 // Reglas de los cultivos especiales. En cada parcela: v = color raro ("raro") o mutación, g = número de la primera parcela del gigante, b = abonada.
 import { COLUMNAS, CULTIVOS, FILAS } from '../datos/cultivos.js';
 import { AZAR, CORRIENTES, HIBRIDOS, HITOS_HUERTA, KILOS, MUTACIONES, RAROS, cruce } from '../datos/especiales.js';
+import { bancales, cuadradoBancal, cuatro, cultivos, vecinasBancal } from './bancales.js';
 import { juego, fecha } from './estado.js';
 import { claveColeccion, cuantos, dar, ficha, talento } from './inventario.js';
 
@@ -25,18 +26,17 @@ function sortear(p) {
 }
 /** Cada noche, cuando ya ha crecido todo. nuevas: parcelas que acaban de madurar. Devuelve lo raro que ha salido. */
 export function nocheEspecial(nuevas) {
-  const h = juego.partida.huerta, e = E(), sale = []; // primero los gigantes: necesitan cuatro iguales, maduras y normales
+  const h = juego.partida.huerta, e = E(), sale = [], casan = l => CORRIENTES.includes(l[0].c) && l.every(p => p && p.c === l[0].c && lista(p) && !p.v && p.g == null), toca = l => !e.gigante || Math.random() <= AZAR.gigante * (l.some(p => p.b) ? 2 : 1) * (talento('huerta') ? AZAR.conTalento : 1); // primero los gigantes: necesitan cuatro iguales, maduras y normales
   for (let f = 0; f < FILAS - 1; f++) for (let c = 0; c < COLUMNAS - 1; c++) {
-    const i = f * COLUMNAS + c, l = cuadrado(i).map(k => h[k]); if (!CORRIENTES.includes(l[0].c) || !l.every(p => p.c === l[0].c && lista(p) && !p.v && p.g == null)) continue;
-    if (e.gigante && Math.random() > AZAR.gigante * (l.some(p => p.b) ? 2 : 1) * (talento('huerta') ? AZAR.conTalento : 1)) continue;
-    e.gigante = true; l.forEach(p => { p.g = i; }); sale.push(i);
+    const i = f * COLUMNAS + c, l = cuadrado(i).map(k => h[k]); if (!casan(l) || !toca(l)) continue; e.gigante = true; l.forEach(p => { p.g = i; }); sale.push(l[0]);
   }
-  for (const i of nuevas) if (h[i].g == null && CORRIENTES.includes(h[i].c) && sortear(h[i])) sale.push(i);
+  for (const b of bancales()) { const l = cuatro(juego.partida.obras[b.id].suelo, ...b.k.split(',').map(Number)); if (!casan(l) || !toca(l)) continue; e.gigante = true; l.forEach((p, i) => { p.g = i; }); sale.push(l[0]); }
+  for (const p of nuevas) if (p.g == null && CORRIENTES.includes(p.c) && sortear(p)) sale.push(p);
   return sale;
 }
 /** Recoge una planta especial. Devuelve lo que sale. */
 export function cogerEspecial(p) {
-  const h = juego.partida.huerta, id = pieza(p), c = CULTIVOS[p.c], cual = p.c, nueva = !hallado(claveColeccion(id)), l = p.g != null ? cuadrado(p.g).map(k => h[k]) : [p]; let kilos;
+  const h = juego.partida.huerta, id = pieza(p), c = CULTIVOS[p.c], cual = p.c, nueva = !hallado(claveColeccion(id)), l = p.g == null ? [p] : h.includes(p) ? cuadrado(p.g).map(k => h[k]) : cuadradoBancal(p); let kilos;
   dar(id, 1); if (p.g != null) { const [a, b] = KILOS[cual]; kilos = Math.round(a + (b - a) * Math.random() ** 1.5); juego.partida.coleccion[id] = Math.max(nueva ? 0 : juego.partida.coleccion[id], kilos); dar(cual, 4 * c.da); }
   for (const q of l) limpiar(q); return { id, n: 1, especial: true, kilos, nueva };
 }
@@ -44,7 +44,7 @@ export function cogerEspecial(p) {
 export function limpiar(p) { const c = CULTIVOS[p.c]; delete p.v; delete p.g; delete p.b; if (c.rebrota) p.d = c.dias - c.rebrota; else { p.c = null; p.d = 0; } }
 /** A veces las abejas cruzan solas dos plantas vecinas que casan: al recoger una aparece una semilla híbrida. */
 export function semillaDeAbeja(p) {
-  const h = juego.partida.huerta, i = h.indexOf(p), c = i % COLUMNAS, junto = [c > 0 && i - 1, c < COLUMNAS - 1 && i + 1, i - COLUMNAS, i + COLUMNAS].map(k => k !== false && h[k]?.c).filter(Boolean), k = junto.map(q => cruce(p.c, q)).find(Boolean);
+  const h = juego.partida.huerta, i = h.indexOf(p), c = i % COLUMNAS, junto = (i < 0 ? vecinasBancal(p).map(q => q.c) : [c > 0 && i - 1, c < COLUMNAS - 1 && i + 1, i - COLUMNAS, i + COLUMNAS].map(k => k !== false && h[k]?.c)).filter(Boolean), k = junto.map(q => cruce(p.c, q)).find(Boolean);
   if (!k || Math.random() > AZAR.abeja) return null; dar(`s_${k}`, 1); E().sabidos[k] ??= 1; return k;
 }
 // ---------- Mesa de cruces ----------
@@ -59,14 +59,14 @@ export function cruzar(a, b, estrellas) {
   const nuevo = !e.sabidos[k]; e.sabidos[k] = 1; dar(`s_${k}`, estrellas); return { id: `s_${k}`, n: estrellas, hibrido: k, nuevo };
 }
 /** Plantas que aún pueden aprovechar el abono. */
-export const abonables = () => juego.partida.huerta.filter(p => p.c && !p.b && CORRIENTES.includes(p.c) && !esEspecial(p));
+export const abonables = () => cultivos().filter(p => p.c && !p.b && CORRIENTES.includes(p.c) && !esEspecial(p));
 export function abonar() { const l = abonables(); if (!l.length || !cuantos('abono')) return 0; dar('abono', -1); for (const p of l) p.b = true; return l.length; }
 // ---------- Diario ----------
 export const hallado = id => !!juego.partida.coleccion[id];
 export const hallados = () => [...CORRIENTES.flatMap(k => [`raro:${k}`, `giga:${k}`]), ...HIBRIDOS, ...Object.keys(MUTACIONES).map(k => `mut:${k}`)].filter(hallado).length;
 export function cobrarHuerta(h) { const e = E(), p = juego.partida; if (hallados() < h.n || e.hitos.includes(h.n)) return; e.hitos.push(h.n); p.monedas += h.monedas; p.baul[h.mueble] = (p.baul[h.mueble] || 0) + 1; }
 /** Lo más raro que hay ahora mismo en la huerta, o null. */
-export const loMasRaro = () => { const l = juego.partida.huerta.filter(esEspecial); return l.find(p => p.v && p.v !== 'raro') || l.find(p => p.g != null) || l[0] || null; };
+export const loMasRaro = () => { const l = cultivos().filter(esEspecial); return l.find(p => p.v && p.v !== 'raro') || l.find(p => p.g != null) || l[0] || null; };
 /** Repasa lo que viene de una partida guardada. */
 export function revisarParcela(p, q) { if (q.b && p.c) p.b = true; if (p.c && lista(p) && CORRIENTES.includes(p.c) && (q.v === 'raro' ? RAROS[p.c] : typeof q.v === 'string' && Object.hasOwn(MUTACIONES, q.v))) p.v = q.v; }
 export function revisarGigantes(h, viejas) {

@@ -15,16 +15,19 @@ export const MATERIALES = {
   corcho: { nombre: 'Corcho', venta: 6, donde: 'En la dehesa, descorchando alcornoques' },
   arena: { nombre: 'Arena', venta: 2, donde: 'En las salinas, montones de arena fina' },
   cana: { nombre: 'Caña', venta: 3, donde: 'En el viñedo, en los cañaverales' },
+  carbon: { nombre: 'Carbón', venta: 6, donde: 'En la mina vieja, al noreste' },
   // Se hacen en el banco de trabajo, con otros materiales
   tablon: { nombre: 'Tablón', venta: 5, donde: 'Se hace en el banco de trabajo, con madera' },
   ladrillo: { nombre: 'Ladrillo', venta: 7, donde: 'Se hace en el banco de trabajo, con arcilla' },
   cristal: { nombre: 'Cristal', venta: 9, donde: 'Se hace en el banco de trabajo, con arena y madera' },
+  acero: { nombre: 'Acero', venta: 24, donde: 'Se hace en el banco de trabajo, con hierro y carbón' },
 };
 /** Banco de trabajo: lo que gasta cada material elaborado y cuántos salen de una vez. */
 export const TALLER = {
   tablon: { usa: { madera: 2 }, da: 1 },
   ladrillo: { usa: { arcilla: 2 }, da: 1 },
   cristal: { usa: { arena: 2, madera: 1 }, da: 1 },
+  acero: { usa: { hierro: 1, carbon: 2 }, da: 1 },
 };
 
 // ---------- Recolectar ----------
@@ -42,6 +45,7 @@ export const VETAS = {
   marmol: { nombre: 'Bloque de mármol', da: 4, golpes: 6, dias: 2 }, pizarra: { nombre: 'Peña de pizarra', da: 5, golpes: 4, dias: 2 },
   arena: { nombre: 'Montón de arena', verbo: 'Sacar arena', da: 6, golpes: 3, dias: 2, suena: 'masa', salta: 'tierra' },
   cana: { nombre: 'Cañaveral', verbo: 'Cortar cañas', da: 6, golpes: 3, dias: 2, como: 'hacha', suena: 'talar', salta: 'hojita' },
+  carbon: { nombre: 'Veta de carbón', da: 4, golpes: 5, dias: 2 },   // la mina vieja
   corcho: { nombre: 'Alcornoque', verbo: 'Sacar corcho', da: 5, golpes: 4, dias: 4, como: 'hacha', suena: 'talar', salta: 'astilla', fijo: true },   // el árbol se queda
 };
 
@@ -65,6 +69,7 @@ export const PISOS = {
   tablas: { nombre: 'Tablas', usa: { madera: 2 }, color: '#d9ae82' }, barro: { nombre: 'Barro cocido', usa: { arcilla: 2 }, color: '#dd9577' }, losas: { nombre: 'Losas', usa: { piedra: 2 }, color: '#d9cfc6' },
   espiga: { nombre: 'Tarima en espiga', usa: { tablon: 2 }, color: '#c99263' }, ladrillo: { nombre: 'Ladrillo', usa: { ladrillo: 1 }, color: '#c9775a' }, hidraulica: { nombre: 'Baldosa hidráulica', usa: { arcilla: 1, arena: 2 }, color: '#7fa9b8' },
   damero: { nombre: 'Damero', usa: { marmol: 1, pizarra: 1 }, color: '#f3ece4' }, marmol: { nombre: 'Mármol', usa: { marmol: 2 }, color: '#f3ece6' }, corcho: { nombre: 'Corcho', usa: { corcho: 2 }, color: '#c99a6c' }, grava: { nombre: 'Grava de jardín', usa: { arena: 1, piedra: 1 }, color: '#e6d9c2' },
+  bancal: { nombre: 'Bancal de huerta', usa: { madera: 1, arcilla: 1 }, color: '#a97c5b' },
 };
 /** baja: murete o valla, no sostiene ni cierra. vidriada: pared de cristal, solo admite puertas. */
 export const MUROS = {
@@ -109,6 +114,11 @@ function conTerraza() { // la parte cerrada a la izquierda; a la derecha, valla 
   const o = casa({ w: 4, h: 4, piso: 'tablas', muro: 'cal', techo: 'teja', puerta: 'v,4,2', ventanas: ['h,1,4', 'h,2,4', 'v,0,1'], adornos: { 'h,1,4': 'jardinera', 'h,2,4': 'jardinera' }, chimenea: '1,1' });
   for (let x = 4; x < 7; x++) { for (let y = 0; y < 4; y++) o.suelo[`${x},${y}`] = { t: 'barro' }; o.muro[`h,${x},0`] = o.muro[`h,${x},4`] = { t: 'valla' }; } for (let y = 0; y < 4; y++) o.muro[`v,7,${y}`] = { t: 'valla' }; o.w = 7; return o;
 }
+/** Un cercado con su portón. bancales: [x0, y0, x1, y1] */
+function cercado(w, h, porton, bancales) {
+  const o = { w, h, cerca: true, suelo: {}, muro: {}, techo: {} }; for (let x = 0; x < w; x++) for (const y of [0, h]) o.muro[`h,${x},${y}`] = { t: 'valla' }; for (let y = 0; y < h; y++) for (const x of [0, w]) o.muro[`v,${x},${y}`] = { t: 'valla' };
+  o.muro[porton].h = 'cancela'; if (bancales) for (let y = bancales[1]; y <= bancales[3]; y++) for (let x = bancales[0]; x <= bancales[2]; x++) o.suelo[`${x},${y}`] = { t: 'bancal' }; return o;
+}
 export const PLANOS = {
   cabana: { nombre: 'Cabaña de madera', texto: 'Pequeña y casi toda de madera. Ideal para empezar.', ...casa({ w: 4, h: 3, piso: 'tablas', muro: 'madera', techo: 'tablillas', puerta: 'h,1,3', ventanas: ['h,3,3', 'v,0,1'] }) },
   casita: { nombre: 'Casita encalada', texto: 'Paredes claras, tejas y flores en las ventanas.', ...casa({ w: 5, h: 4, piso: 'barro', muro: 'cal', techo: 'teja', puerta: 'h,2,4', ventanas: ['h,0,4', 'h,4,4', 'v,0,1', 'v,5,1'], adornos: { 'h,0,4': 'jardinera', 'h,4,4': 'jardinera' }, chimenea: '3,1' }) },
@@ -125,4 +135,6 @@ export const PLANOS = {
   marmol: { nombre: 'Villa de mármol', texto: 'Mármol, ventanales y suelo de damero, con azotea para ver el mar.', ...casa({ w: 7, h: 5, piso: 'damero', muro: 'marmol', techo: 'azotea', puerta: 'h,3,5', hoja: 'acristalada', ventana: 'ventanal', ventanas: ['h,1,5', 'h,5,5', 'v,0,2', 'v,7,2', 'h,3,0'], huecos: { 'v,0,0': 'ojo', 'v,7,0': 'ojo' }, adornos: { 'h,2,5': 'azulejos', 'h,4,5': 'azulejos', 'h,0,5': 'buganvilla', 'h,6,5': 'buganvilla' } }) },
   cortijo: { nombre: 'Cortijo con patio', texto: 'Tres alas alrededor de un patio con pérgola. La casa más grande de todas.',
     ...patio(casa({ w: 11, h: 8, piso: 'hidraulica', muro: 'cal', techo: 'teja', puerta: 'h,5,3', hoja: 'acristalada', ventanas: ['h,1,8', 'h,9,8', 'v,0,2', 'v,0,5', 'v,11,2', 'v,11,5', 'h,3,0', 'h,7,0', 'v,3,5', 'v,8,5'], huecos: { 'h,4,3': 'ventanal', 'h,6,3': 'ventanal' }, adornos: { 'h,1,8': 'reja', 'h,9,8': 'reja', 'h,0,8': 'hiedra', 'h,10,8': 'buganvilla', 'h,2,8': 'macetas', 'v,3,5': 'jardinera', 'v,8,5': 'jardinera', 'h,3,3': 'farol', 'h,7,3': 'farol' }, chimenea: '1,4', tejado: { '9,1': 'veleta' }, fuera: [3, 4, 5, 6, 7].flatMap(x => [3, 4, 5, 6, 7].map(y => [x, y])) }), 3, 3, 7, 7, 'ladrillo', 'murete', 'h,5,8', ['3,3', '4,3', '5,3', '6,3', '7,3']) },
+  huerto: { nombre: 'Huerto vallado', texto: 'Doce bancales con su valla y su portón. Se cultiva igual que tu huerta.', ...cercado(6, 5, 'h,3,5', [1, 1, 4, 3]) },
+  corral: { nombre: 'Corral', texto: 'Valla y portón. Dentro caben un gallinero o un establo, que están en «Huerta y animales».', ...cercado(8, 6, 'h,4,6') },
 };

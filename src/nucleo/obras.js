@@ -9,6 +9,9 @@ import { total, gastar, dar } from './inventario.js';
 import { contar } from './amistad.js';
 import { avisar } from './eventos.js';
 import { sube, tramo } from './casa.js';
+import { CULTIVOS } from '../datos/cultivos.js';
+import { EDIFICIOS_GRANJA } from '../datos/animales.js';
+import { MAX_BANCALES, bancales, bancalNuevo, sanear } from './bancales.js';
 
 const plantaNueva = () => ({ suelo: {}, muro: {}, techo: {}, muebles: [] });
 export const obraNueva = () => ({ ...plantaNueva(), alta: { ...plantaNueva(), hecha: false }, plano: null, hecha: false });
@@ -39,7 +42,9 @@ export const costeObra = o => { const r = {}; for (const c of ['suelo', 'muro', 
 export function cambiar(o, capa, k, v) {
   const antes = o[capa][k], dif = sumar(sumar({}, coste(capa, v)), coste(capa, antes), -1), falta = Object.keys(dif).find(m => dif[m] > total(m)); if (falta) return falta;
   for (const [m, n] of Object.entries(dif)) if (n > 0) gastar(m, n); else if (n < 0) dar(m === 'lana' ? 'lana_1' : m, -n);
-  if (v) o[capa][k] = v; else delete o[capa][k]; return null;
+  if (capa === 'suelo' && v?.t === 'bancal' && !v.q) v = { ...v, q: bancalNuevo() }; if (v) o[capa][k] = v; else delete o[capa][k];
+  if (capa === 'suelo' && antes?.t === 'bancal' && v?.t !== 'bancal') { const q = antes.q; if (q?.c) { const c = CULTIVOS[q.c]; if (q.d >= c.dias && q.c !== 'misterio') dar(q.c, c.da); else dar(`s_${q.c}`, 1); } sanear(o.suelo); } // lo plantado no se pierde
+  return null;
 }
 
 // ---------- Banco de trabajo ----------
@@ -51,7 +56,7 @@ export function elaborar(k, n = 1) { n = Math.min(n, puedeElaborar(k)); if (n < 
 // ---------- Qué se puede poner ----------
 /** Pieza que quedaría al usar una herramienta en un sitio, o null si ahí no tiene sentido. */
 export function resultado(id, h, k) {
-  const o = obra(id), v = o[h.capa === 'hueco' ? 'muro' : h.capa]?.[k];
+  const o = obra(id), v = o[h.capa === 'hueco' ? 'muro' : h.capa]?.[k]; if (h.capa === 'suelo' && h.id === 'bancal' && (esAlta(id) || bancales().length >= MAX_BANCALES)) return null;
   if (h.capa === 'suelo' || h.capa === 'techo') return !existe(id, h.capa, k) || v?.t === h.id || !deja(id, k, h.capa === 'techo' || esAlta(id) ? 2 : 1) ? null : !hayApoyo(id, k, h.capa) ? null : { t: h.id, ...(v?.a && { a: v.a }) };
   if (h.capa === 'muro') { if (!existe(id, 'muro', k) || !dejaBorde(id, k, MUROS[h.id].baja && !esAlta(id) ? 1 : 2) || v?.t === h.id && !v.h || (esAlta(id) && !juntoASuelo(o, k))) return null; if (!v || MUROS[h.id].baja || MUROS[v.t].baja || v.t === h.id) return { t: h.id }; const q = { ...v, t: h.id, c: undefined }; if (MUROS[h.id].vidriada && q.h && !HUECOS[q.h].paso) { delete q.h; delete q.p; delete q.a; } return q; }
   if (h.capa === 'hueco') return !v || !MUROS[v.t].baja !== !HUECOS[h.id].baja || v.h === h.id || (MUROS[v.t].vidriada && !HUECOS[h.id].paso) ? null : { ...v, h: h.id, p: undefined, a: v.a && valeAdorno(v.a, h.id) ? v.a : undefined };
@@ -82,7 +87,8 @@ const ocupa = m => { const [w, f] = medidas(m); return [m.x, m.y, m.x + w, m.y +
 /** Bordes a los que está pegado un mueble de pared. */
 const bordesDe = m => { const [x0, y0, x1, y1] = ocupa(m), l = []; if (m.g % 2) for (let y = y0; y < y1; y++) l.push(`v,${m.g === 1 ? x0 : x1},${y}`); else for (let x = x0; x < x1; x++) l.push(`h,${x},${m.g === 0 ? y0 : y1}`); return l; };
 export function cabeMueble(id, m, menos) {
-  const o = obra(id), P = parcela(id), [x0, y0, x1, y1] = ocupa(m), t = tipoMueble(m); if (x0 < 0 || y0 < 0 || x1 > P.ancho || y1 > P.fondo) return false; if (permiso.id === id) for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) if (permiso.nivel(x, y) < 1) return false; if (m.id === 'escalera') { if (esAlta(id) || !escaleraVale(id, m)) return false; }
+  const o = obra(id), P = parcela(id), [x0, y0, x1, y1] = ocupa(m), t = tipoMueble(m); if (x0 < 0 || y0 < 0 || x1 > P.ancho || y1 > P.fondo) return false; if (permiso.id === id) for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) if (permiso.nivel(x, y) < 1) return false; if (MUEBLES[m.id].fuera) { if (esAlta(id)) return false; for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) { const k = `${x},${y}`; if (o.techo[k] || o.alta.suelo[k] || o.suelo[k]?.t === 'bancal') return false; } }
+  if (m.id === 'escalera') { if (esAlta(id) || !escaleraVale(id, m)) return false; }
   else if (t !== 'pared') { const pisa = ([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1, e = escalera(id); if (esAlta(id)) { for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) if (!o.suelo[`${x},${y}`]) return false; if (e && [...tramo(e), t === 'suelo' && salidas(id, e)[0]].some(q => q && pisa(q))) return false; } else if (e && t === 'suelo' && pisa(pie(e))) return false; }
   if (t === 'pared' && !bordesDe(m).every(k => o.muro[k] && !MUROS[o.muro[k].t].baja && !o.muro[k].h)) return false;
   if (t !== 'pared' && atraviesa(o, m)) return false;
@@ -117,8 +123,13 @@ export function asentar(id) {
   id = baja(id); const o = obra(id), a = o.alta; for (const k of Object.keys(a.suelo)) if (!sostiene(o, k)) cambiar(a, 'suelo', k); else if (o.techo[k]) cambiar(o, 'techo', k);
   for (const k of Object.keys(a.muro)) if (!juntoASuelo(a, k)) cambiar(a, 'muro', k); for (const k of Object.keys(a.techo)) if (!a.suelo[k] || !apoyo(a, k)) cambiar(a, 'techo', k);
   const e = escalera(id); if (e && !cabeMueble(id, e, e)) { o.muebles = o.muebles.filter(m => m !== e); const s = sitioEscalera(id); if (s) o.muebles.push(Object.assign(e, { x: s.x, y: s.y, g: s.g })); else for (const [q, n] of Object.entries(ESCALERA_OBRA)) dar(q, n); }
+  for (const m of o.muebles) if (MUEBLES[m.id].casa && !m.k) { m.k = `${MUEBLES[m.id].casa}#${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`; m.n = 1; }
   return recogerMuebles(id) + recogerMuebles(`${id}+`);
 }
+/** ¿Vive algún animal en este mueble? Entonces no se puede quitar. */
+export const conAnimales = m => (m.k ? juego.partida.granja.animales.filter(a => a.casa === m.k).length : 0);
+/** Guarda un mueble en el baúl. Lo que costó ampliar un gallinero o un establo se devuelve. */
+export function guardarMueble(m) { const p = juego.partida; p.baul[m.id] = (p.baul[m.id] || 0) + 1; if (m.n > 1) p.monedas += EDIFICIOS_GRANJA[MUEBLES[m.id].casa].niveles.slice(1, m.n).reduce((n, q) => n + q.precio, 0); }
 /** Piezas para que la planta de arriba sea como la de abajo: mismo suelo, paredes de fuera con ventanas y el tejado encima. */
 export function igualArriba(id) {
   const o = obra(baja(id)), a = o.alta, l = [], teja = Object.values(o.techo)[0] || Object.values(a.techo)[0] || { t: 'teja' }, dentro = Object.keys(o.suelo).filter(k => sostiene(o, k));
@@ -128,7 +139,7 @@ export function igualArriba(id) {
 }
 /** Tras quitar o poner paredes, lo que ya no cabe vuelve al baúl. Devuelve cuántos. */
 export function recogerMuebles(id) {
-  const o = obra(id), b = juego.partida.baul, fuera = o.muebles.filter(m => m.id !== 'escalera' && !cabeMueble(id, m, m)); for (const m of fuera) b[m.id] = (b[m.id] || 0) + 1; o.muebles = o.muebles.filter(m => !fuera.includes(m)); return fuera.length;
+  const o = obra(id), fuera = o.muebles.filter(m => m.id !== 'escalera' && !conAnimales(m) && !cabeMueble(id, m, m)); fuera.forEach(guardarMueble); o.muebles = o.muebles.filter(m => !fuera.includes(m)); return fuera.length;
 }
 
 // ---------- ¿Es ya una casa? ----------
@@ -148,7 +159,7 @@ export function terminada(o) {
 export const hechas = () => Object.values(juego.partida.obras).filter(o => o.hecha).length;
 /** Qué le falta para ser casa, en una frase. */
 export function consejo(o) {
-  if (o.hecha) return ''; if (!Object.keys(o.suelo).length && Object.keys(o.muro).length && Object.values(o.muro).every(v => MUROS[v.t].baja)) return 'Con «Portón de valla», en «Puertas y ventanas», se puede entrar y salir.'; if (!Object.keys(o.suelo).length) return 'Empieza por el suelo, o elige un plano.'; const m = Object.values(o.muro).filter(v => !MUROS[v.t].baja); if (!m.length) return 'Ahora las paredes, alrededor del suelo.';
+  if (o.hecha) return ''; if (!Object.keys(o.suelo).length && Object.keys(o.muro).length && Object.values(o.muro).every(v => MUROS[v.t].baja)) return Object.values(o.muro).some(v => v.h) ? 'Dentro cabe lo que quieras: un gallinero, un establo, bancales... Está todo en «Huerta y animales».' : 'Con «Portón de valla» se puede entrar y salir.'; if (Object.keys(o.suelo).length && Object.values(o.suelo).every(v => v.t === 'bancal') && Object.values(o.muro).every(v => MUROS[v.t].baja)) return 'Los bancales se plantan y se riegan como tu huerta. Para quitar uno, tócalo.'; if (!Object.keys(o.suelo).length) return 'Empieza por el suelo, o elige un plano.'; const m = Object.values(o.muro).filter(v => !MUROS[v.t].baja); if (!m.length) return 'Ahora las paredes, alrededor del suelo.';
   if (!m.some(v => v.h && HUECOS[v.h].paso)) return 'Falta una puerta para poder entrar.'; if (Object.keys(o.suelo).some(k => !o.techo[k] && !o.alta.suelo[k])) return 'Falta tejado en alguna parte.'; return 'Casi está: cierra las paredes que queden abiertas.';
 }
 /** Qué le falta a la planta de arriba. */

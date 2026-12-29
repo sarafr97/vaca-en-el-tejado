@@ -95,7 +95,7 @@ function polinizar(a, b, mundo) {
 // ---------- Avisos ----------
 function presentar(titulo, dibujo, nombre, textos, alAcabar) { suena('premio'); const cerrar = abrirVentana({ titulo, clase: 'pregunta premio', alCerrar: alAcabar, contenido: el('div', { class: 'cuerpo' }, el('div', { class: 'hallazgo' }, icono(dibujo, 150)), el('p', { class: 'grande' }, nombre), textos.filter(Boolean).map(t => el('p', {}, t)), el('div', { class: 'fila centro' }, el('button', { class: 'boton principal', onclick: () => cerrar() }, '¡Qué bien!'))) }); }
 export function montarEspeciales() {
-  al('brotaRaro', l => { sesion.brotes = true; luego(() => { sesion.brotes = false; const h = juego.partida.huerta, n = l.map(i => h[i]).filter(X.esEspecial); if (!n.length) return; suena('chispa'); aviso(n.length === 1 ? `Algo raro ha salido en tu huerta: ${X.nombrePieza(n[0]).toLowerCase()}` : `Han salido ${n.length} cosas raras en tu huerta. Ve a verlas`); }); });
+  al('brotaRaro', l => { sesion.brotes = true; luego(() => { sesion.brotes = false; const n = l.filter(X.esEspecial); if (!n.length) return; suena('chispa'); aviso(n.length === 1 ? `Algo raro ha salido en tu huerta: ${X.nombrePieza(n[0]).toLowerCase()}` : `Han salido ${n.length} cosas raras en tu huerta. Ve a verlas`); }); });
   al('especialCogido', s => {
     const [clase, k] = s.id.split(':'), muta = MUTACIONES[clase], c = muta ? `mut:${clase}` : s.id; if (clase === 'vaca') suena('muge'); contar(clase === 'raro' ? 'raro' : clase === 'giga' ? 'gigante' : 'mutacion'); guardar(); const nueva = s.nueva;
     if (!nueva) { if (s.kilos) luego(() => aviso(`${s.kilos} kilos. Tu récord de ${min(k)}: ${juego.partida.coleccion[c]}`)); return; }

@@ -40,6 +40,10 @@ export const SILVESTRE = {
   tomillo: { nombre: 'Tomillo', venta: 9, estaciones: TODO, zonas: [[86, 10, 28, 30]], n: 5, obra: 'sierra' },
   flordesal: { nombre: 'Flor de sal', venta: 18, estaciones: TODO, zonas: [[78, 45.4, 18, 7]], n: 6, obra: 'salinas' },
   pluma: { nombre: 'Pluma rosa', venta: 24, estaciones: TODO, zonas: [[78, 45.4, 18, 7]], n: 2, obra: 'salinas', sin: true },
+  // Del norte
+  almendra: { nombre: 'Almendras', venta: 16, estaciones: ['verano', 'otono'], zonas: [[-22, -53, 48, 17]], n: 9, obra: 'almendral' },
+  floralmendro: { nombre: 'Flor de almendro', venta: 18, estaciones: ['invierno', 'primavera'], zonas: [[-22, -53, 48, 17]], n: 7, obra: 'almendral' },
+  manzanilla: { nombre: 'Manzanilla', venta: 13, estaciones: TODO, zonas: [[46, -52, 34, 18]], n: 6, obra: 'termas' },
 };
 // Peces: horas 'dia', 'noche' o 'siempre'; brio: cuánto se mueve (0 a 1); largo/alto y colores del dibujo.
 // lugar: 'mar' (la playa), 'cueva' (el lago escondido), 'lago' o 'isla'; sin nada, el río.

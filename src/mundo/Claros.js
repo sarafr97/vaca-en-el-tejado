@@ -6,6 +6,7 @@ import { FIESTAS, MONTONES } from '../datos/fiestas.js';
 import { LUGARES, TESOROS } from '../datos/sucesos.js';
 import { VECINOS } from '../datos/vecinos.js';
 import { PARCELAS, FIJAS } from '../datos/construir.js';
+import { enAnden, enVia } from '../datos/tren.js';
 import { juego } from '../nucleo/estado.js';
 import { PUNTOS_METEORITO } from '../nucleo/sucesos.js';
 import { baja, medidas, partes, permiso } from '../nucleo/obras.js';
@@ -38,7 +39,7 @@ export function mirarClaro(e, id) {
   const cosas = e.cosas.map(c => ({ ...c, a: c.x + 24, b: c.z + 21 })).filter(c => cerca(c.a, c.b, 3) && !quitables.has(c.clave));
   const mira = (x, y) => {
     const a = P.x + x + 0.5, b = P.y + y + 0.5, px = a * C, py = b * C; if (ajenas.has(`${x},${y}`) || a < LINDE.x0 + 0.6 || a > LINDE.x1 - 0.6 || b < LINDE.y0 + 0.6) return 0; const libres = [[-8, -8], [8, -8], [-8, 8], [8, 8]].filter(([i, j]) => llega(px + i, py + j)).length; if (!libres) return 0;
-    if (enCamino(px, py, 11) || enPlaza(px, py, 16) || enHuerta(px, py, 28) || enGranja(px, py, 22) || enRio(px, py, 24) || enSolarPueblo(px, py, 26) || b < 60 && b > orilla(a) - 1.4 || Math.abs(altura(a - 24, b - 21)) > 0.05) return 0;
+    if (enVia(a, b, 1.6) || enAnden(a, b, 0.6) || enCamino(px, py, 11) || enPlaza(px, py, 16) || enHuerta(px, py, 28) || enGranja(px, py, 22) || enRio(px, py, 24) || enSolarPueblo(px, py, 26) || b < 60 && b > orilla(a) - 1.4 || Math.abs(altura(a - 24, b - 21)) > 0.05) return 0;
     if (FIJAS.some(k => { const Q = PARCELAS[k]; return a > Q.x - 0.8 && a < Q.x + Q.ancho + 0.8 && b > Q.y - 0.8 && b < Q.y + Q.fondo + 0.8 || Math.hypot(a - Q.cartel[0], b - Q.cartel[1] - 0.4) < 1.3; }) || e.zonas.ocupa(a, b, 0.7, 37) || enRect(a, b, TRIGAL, 0.6) || enRect(a, b, LAVANDA, 0.6) || Math.abs(a - PARQUE.x) < PARQUE.ancho / 2 + 0.8 && b > PARQUE.y - 2.4 && b < PARQUE.y + PARQUE.alto + 0.8) return 0;
     if (l.some(q => Math.hypot(q[0] - a, q[1] - b) < q[2])) return 0;
     if (usos.some(i => { const [ux, uy, uw, uh] = i.zona; return px > ux - 18 && px < ux + uw + 18 && py > uy - 18 && py < uy + uh + 46; })) return 0;

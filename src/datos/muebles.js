@@ -82,6 +82,11 @@ export const MUEBLES = {
   marco: { nombre: 'Marco de fotos', w: 1, f: 1, precio: 25, colores: ['#b98a5f', '#fffaf2', '#6b5560', '#8cc3b4', '#f08f7c', '#f2c14e'], tipo: 'pared' },
   tendedero: { nombre: 'Tendedero de fotos', w: 2, f: 1, precio: 0, tejido: true, colores: ['#e8806f', '#8fc1dd', '#f2c14e', '#a9d6bd'], tipo: 'pared' },
   tripode: { nombre: 'Cámara antigua', w: 1, f: 1, precio: 0, tejido: true, colores: ['#a9764f', '#6b5560', '#8a7fb0'] },
+  // Para fuera de casa: se ponen al construir, en «Huerta y animales». casa: el edificio de la granja que hacen
+  gallinerito: { nombre: 'Gallinero', w: 3, f: 2, precio: 60, colores: ['#f4c9a4'], casa: 'gallinero', fuera: true },
+  establito: { nombre: 'Establo', w: 5, f: 3, precio: 180, colores: ['#fff4e2'], casa: 'establo', fuera: true },
+  colmenita: { nombre: 'Colmena', w: 1, f: 1, precio: 90, colores: ['#f6c95a', '#8fc1dd', '#f4a89a', '#a9d6bd'], casa: 'colmenar', fuera: true },
+  comederito: { nombre: 'Comedero', w: 2, f: 1, precio: 35, colores: ['#c99b72'], fuera: true },
   // Se hacen en el telar: no se venden
   puf: { nombre: 'Puf de lana', w: 1, f: 1, precio: 0, tejido: true, colores: ['#f2c14e', ...TELAS] },
   tapiz: { nombre: 'Tapiz', w: 1, f: 1, precio: 0, tejido: true, colores: ['#8a7fb0', ...TELAS], tipo: 'pared' },

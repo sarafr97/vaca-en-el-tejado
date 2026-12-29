@@ -27,7 +27,7 @@ export function pagarObra(id) {
   const n = OBRAS_PUEBLO[id].usa.monedas ? falta(id, 'monedas') : 0; if (!disponible(id) || n <= 0 || !pagar(n)) return null;
   (crece().dado[id] ??= {}).monedas = OBRAS_PUEBLO[id].usa.monedas; avisar('aportado', id); return Object.keys(OBRAS_PUEBLO[id].usa).every(m => falta(id, m) <= 0);
 }
-export function terminar(id) { crece().hechas[id] = juego.partida.dia; delete crece().dado[id]; contar('obraPueblo'); avisar('levantada', id); }
+export function terminar(id) { crece().hechas[id] = juego.partida.dia; delete crece().dado[id]; contar('obraPueblo'); if (OBRAS_PUEBLO[id]?.tren) contar('obraTren'); avisar('levantada', id); }
 export const cuantasHechas = () => Object.keys(crece().hechas).length;
 
 // ---------- Una vecina en la casa que has construido ----------

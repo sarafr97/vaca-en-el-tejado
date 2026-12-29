@@ -1,6 +1,8 @@
 // Muebles en 3D. Cada uno se modela mirando hacia delante (+z) y centrado en las casillas que ocupa.
 import * as T from '../../lib/three.module.min.js';
 import { G, Obra, aclarar, azarCon, material, mezclar, oscurecer } from './obra.js';
+import { PIEZAS_GRANJA } from './granja.js';
+import { cuerpoColmena } from './animales.js';
 import { MUEBLES } from '../datos/muebles.js';
 import { corola } from './terreno.js';
 import { caldero, cofre } from './sucesos.js';
@@ -24,6 +26,8 @@ const tela = (k, x, z, n = 9) => (Math.sin(x * n) * Math.sin(z * n) > 0.82 ? acl
 /** Dónde van las fotos en cada mueble: [x, y, ancho, alto, giro]. */
 export const HUECOS_FOTO = { marco: [[0, 0, 0.7, 0.52, 0]], tendedero: [[-0.6, 0.02, 0.4, 0.31, 0.05], [0, -0.05, 0.4, 0.31, -0.04], [0.6, 0.02, 0.4, 0.31, 0.03]] };
 const D = {
+  ...Object.fromEntries(Object.entries(PIEZAS_GRANJA).map(([k, f]) => [k, (o, c, luz, cielo, cristal, n) => f(o, luz, n)])),
+  colmenita(o, k) { cuerpoColmena(o, { a: k, b: aclarar(k, 0.35), c: '#c98b73' }); },
   ...MUEBLES_OFICIOS,
   cama(o, k) {
     const m = '#d3a578'; o.pon(G.caja(1.86, 0.3, 2.86, 0.06), m, { y: 0.24 }, 0.4); patas(o, 1.9, 2.9, 0.14, m, 0.16); cojin(o, '#fffaf2', 0, 0.48, 0, 1.76, 0.28, 2.74);
@@ -192,7 +196,7 @@ export function baranda(o, k, cx, cy, dx, dy, px, py, suelo = 0) {
 const CRISTAL = new T.MeshLambertMaterial({ color: '#a9dfec', transparent: true, opacity: 0.36, depthWrite: false });
 const hechos = new Map();
 /** Grupo de un mueble, centrado en su hueco. La primera malla es el cuerpo, que admite tintes. */
-export function crearMueble(id, color) {
-  const k = id + color; if (!hechos.has(k)) { const o = [0, 1, 2, 3].map(() => new Obra()); D[id](o[0], color, o[1], o[2], o[3]); hechos.set(k, o.map(q => (q.i.length ? q.geometria() : null))); }
+export function crearMueble(id, color, n = 1) {
+  const k = id + color + n; if (!hechos.has(k)) { const o = [0, 1, 2, 3].map(() => new Obra()); D[id](o[0], color, o[1], o[2], o[3], n); hechos.set(k, o.map(q => (q.i.length ? q.geometria() : null))); }
   const g = new T.Group(); hechos.get(k).forEach((geo, i) => { if (!geo) return; const m = new T.Mesh(geo, [MADERA_MAT, LUZ_MAT, CIELO_MAT, CRISTAL][i]); m.castShadow = i === 0 && MUEBLES[id].tipo !== 'alfombra'; m.receiveShadow = i === 0; m.renderOrder = i === 3 ? 2 : 0; g.add(m); }); return g;
 }

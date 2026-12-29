@@ -2,7 +2,7 @@
 import * as T from '../../lib/three.module.min.js';
 import { CASILLA as C } from '../config.js';
 import { EDIFICIOS } from '../datos/mapa.js';
-import { ACUEDUCTO, BALSAS, CANTERA, COLUMPIO, COSAS_ZONA, FAROLAS_ZONA, FLAMENCOS, FUENTES, LUCES_ZONA, medidaIsla, MOSAICO, MUELLES, PARQUE, PENAS, PETANCA, TEATRO, VINAS, ZONAS, zonasEn } from '../datos/zonas.js';
+import { ACUEDUCTO, BALSAS, CANTERA, COLUMPIO, COSAS_ZONA, FAROLAS_ZONA, FLAMENCOS, FUENTES, LUCES_ZONA, medidaIsla, MOSAICO, medidaPoza, MUELLES, PARQUE, PENAS, PETANCA, TEATRO, POZAS, PUENTE_NORTE, VINAS, ZONAS, zonasEn } from '../datos/zonas.js';
 import { aMano, juego, levantada, sesion } from '../nucleo/estado.js';
 import { al } from '../nucleo/eventos.js';
 import { azarCon } from '../nucleo/util.js';
@@ -11,6 +11,7 @@ import { banco, farola, PONER } from '../tres/cosas.js';
 import { pisada, roca } from '../tres/terreno.js';
 import * as M from '../tres/zonas.js';
 import * as K from '../tres/comarca.js';
+import { PONER_NORTE, termas } from '../tres/norte.js';
 import { PONER_TOLDOS } from '../tres/valdetoldos.js';
 import { bloquear, enPueblo, libre, PUEBLO } from './rutas.js';
 import { parcelaEn } from './zonas.js';
@@ -28,8 +29,11 @@ export class Zonas {
     for (let y = ACUEDUCTO.y0; y <= ACUEDUCTO.y1; y += 3.2) bloquear((ACUEDUCTO.x - 0.55) * C, (y - 0.55) * C, 1.1 * C, 1.1 * C); bloquear((MOSAICO.x - 2.7) * C, (MOSAICO.y - 5.35) * C, 5.4 * C, 0.5 * C);
     // La comarca: cantera, peñascos, cepas y las patas de los flamencos
     { const Q = CANTERA; bloquear((Q.x - Q.ancho / 2) * C, Q.y * C, Q.ancho * C, (Q.fondo + 0.3) * C); for (const [a, b, s] of PENAS) bloquear((a - s * 1.15) * C, (b - 0.2 - s * 0.7) * C, s * 2.3 * C, s * 1.5 * C); for (const h of VINAS.hileras) bloquear(VINAS.x * C, h * C - 6, VINAS.ancho * C, 12); for (const [a, b] of FLAMENCOS) bloquear(a * C - 5, b * C - 5, 10, 10); }
+    // Las termas: el agua no se pisa; se entra desde la orilla. Y el puente de tablas del norte
+    for (const p of POZAS) for (let a = -p.rx - 0.5; a < p.rx + 0.5; a += 0.5) for (let b = -p.ry - 0.5; b < p.ry + 0.5; b += 0.5) if (Math.hypot((a + 0.25) / p.rx, (b + 0.25) / p.ry) < 1.02) bloquear(Math.round((p.x + a) * 2) * 16, Math.round((p.y + b) * 2) * 16, 16, 16);
+    { const p = PUENTE_NORTE; bloquear((p.x - p.ancho / 2) * C, (p.y - p.alto / 2) * C, p.ancho * C, p.alto * C, 0); for (const s of [-1, 1]) bloquear((p.x - p.ancho / 2) * C, (p.y + s * (p.alto / 2 + 0.25)) * C - 8, p.ancho * C, 16); }
     const pon = (id, accion, verbo, nombre, x, y, w, h, alto3 = 1, mas = {}) => { const i = { id, accion, verbo, nombre, obraDe: mas.obraDe || id.split('_')[0], x: x * C, y: y * C, zona: [x * C - w / 2, y * C - h, w, h], alto3, ...mas }; escena.interactivos.push(i); return i; };
-    pon('petanca', 'petanca', 'Jugar a la petanca', 'Campo de petanca', PETANCA.x, PETANCA.y + 0.6, 120, 40, 0.8); pon('parque', 'columpio', 'Columpiarse', 'Columpio', COLUMPIO.x, COLUMPIO.y + 0.5, 60, 20, 1.2); FUENTES.forEach(([x, y], i) => pon(`fuentes_${i}`, 'beber', 'Beber', 'Fuente', x, y, 40, 16, 1.7));
+    pon('petanca', 'petanca', 'Jugar a la petanca', 'Campo de petanca', PETANCA.x, PETANCA.y + 0.6, 120, 40, 0.8); pon('parque', 'columpio', 'Columpiarse', 'Columpio', COLUMPIO.x, COLUMPIO.y + 0.5, 60, 20, 1.2); POZAS.forEach((p, i) => pon(`termas_${i}`, 'terma', 'Bañarse', 'Agua caliente', p.x, p.y + p.ry * 0.8, p.rx * 40, p.ry * 58, 0.7, { poza: i })); FUENTES.forEach(([x, y], i) => pon(`fuentes_${i}`, 'beber', 'Beber', 'Fuente', x, y, 40, 16, 1.7));
     al('levantada', () => { this.choques(); }); al('dia', () => { if (juego.partida) juego.partida.zonas.cometa = null; }); this.choques();
   }
   /** Lo que pone el pueblo ocupa sitio solo cuando está hecho. */
@@ -39,12 +43,12 @@ export class Zonas {
   }
   /** ¿Hay aquí algo que un árbol taparía o pisaría? */
   ocupa(x, y, m, fin = 99) { const { x: tx, y: ty, r } = TEATRO; return Math.hypot(x - tx, y - ty) < r + m || y > ty && y < ty + 5 && Math.abs(x - tx) < 4 || Math.abs(x - ACUEDUCTO.x) < 1.4 && y > 6 && y < fin || Math.abs(x - MOSAICO.x) < 5 + m && y > MOSAICO.y - 6 && y < MOSAICO.y + 9.5 || Math.abs(x - 69.5) < 6.5 && y < 0 && y > -6 || Math.abs(x - PETANCA.x) < 3.4 + m && y > PETANCA.y - 2 && y < PETANCA.y + 4.4 || y < 0 && Math.abs(x - 14) < 3 && y > -20 && y < -10
-    || Math.abs(x - CANTERA.x) < CANTERA.ancho / 2 + m && y < CANTERA.y + CANTERA.fondo + 1.6 && y > 0 || PENAS.some(([a, b, s]) => Math.hypot(x - a, y - b) < s * 1.3 + m) || x > VINAS.x - m && x < VINAS.x + VINAS.ancho + m && y > 40.6 && y < 47 + m || x > 78.6 - m && x < 95.4 + m && y > 45 && y < 52.4; }
+    || Math.abs(x - CANTERA.x) < CANTERA.ancho / 2 + m && y < CANTERA.y + CANTERA.fondo + 1.6 && y > 0 || PENAS.some(([a, b, s]) => Math.hypot(x - a, y - b) < s * 1.3 + m) || x > VINAS.x - m && x < VINAS.x + VINAS.ancho + m && y > 40.6 && y < 47 + m || x > 78.6 - m && x < 95.4 + m && y > 45 && y < 52.4 || y < -28 && (medidaPoza(x, y) < 1.5 || Math.abs(x + 9) < 2.6 + m && y > -51 && y < -42 || Math.abs(x - 104) < 3.6 + m && y > -53 && y < -45 || Math.abs(x - 111) < 2 + m && y > -48 && y < -42 || Math.abs(x - PUENTE_NORTE.x) < 4.5 && Math.abs(y - PUENTE_NORTE.y) < 2); }
 
   construir() {
     const e = this.e.estacion, lamp = this.e.luz.lamparas, r = azarCon(29); for (const g of Object.values(this.g)) soltar(g); this.g = {}; for (const id of Object.keys(ZONAS)) { this.g[id] = new T.Group(); this.e.fuera.add(this.g[id]); }
-    for (const id of Object.keys(ZONAS)) { const o = new Obra(), luz = new Obra(), g = this.g[id]; for (const d of COSAS_ZONA) if (d.zona === id) { const x = d.x - 24, z = d.y - 21; if (M.PONER_ZONA[d.tipo]) M.PONER_ZONA[d.tipo](o, x, z, e, r, d); else if (K.PONER_COMARCA[d.tipo]) K.PONER_COMARCA[d.tipo](o, x, z, e, r); else if (PONER_TOLDOS[d.tipo]) PONER_TOLDOS[d.tipo](o, luz, x, z, e, r); else if (d.tipo === 'banco') banco(o, x, z - 0.15, 0); else if (d.tipo === 'roca') roca(o, x, z - 0.2, 0.42, e, r); else if (d.tipo === 'estatua') M.pedestal(o, x, z); else if (d.tipo !== 'aguaPesca') PONER[d.tipo]?.(o, x, z, e, r); } g.add(o.malla(M.CALADO)); if (luz.i.length) g.add(luz.malla(lamp, { da: false })); }
-    this.g.molino.add(M.prado(e)); const lago = M.lago(e); this.g.puente.add(lago); this.tic = lago.userData.tic; this.g.olivar.add(M.ruinas(e)); this.g.vinedo.add(K.vinedo(e)); this.g.sierra.add(K.sierra(e)); this.g.salinas.add(K.salinas(e));
+    for (const id of Object.keys(ZONAS)) { const o = new Obra(), luz = new Obra(), g = this.g[id]; for (const d of COSAS_ZONA) if (d.zona === id) { const x = d.x - 24, z = d.y - 21; if (M.PONER_ZONA[d.tipo]) M.PONER_ZONA[d.tipo](o, x, z, e, r, d); else if (K.PONER_COMARCA[d.tipo]) K.PONER_COMARCA[d.tipo](o, x, z, e, r); else if (PONER_NORTE[d.tipo]) PONER_NORTE[d.tipo](o, x, z, e, r); else if (PONER_TOLDOS[d.tipo]) PONER_TOLDOS[d.tipo](o, luz, x, z, e, r); else if (d.tipo === 'banco') banco(o, x, z - 0.15, 0); else if (d.tipo === 'roca') roca(o, x, z - 0.2, 0.42, e, r); else if (d.tipo === 'estatua') M.pedestal(o, x, z); else if (d.tipo !== 'aguaPesca') PONER[d.tipo]?.(o, x, z, e, r); } g.add(o.malla(M.CALADO)); if (luz.i.length) g.add(luz.malla(lamp, { da: false })); }
+    this.g.molino.add(M.prado(e)); const lago = M.lago(e); this.g.puente.add(lago); this.tic = lago.userData.tic; this.g.olivar.add(M.ruinas(e)); this.g.vinedo.add(K.vinedo(e)); this.g.sierra.add(K.sierra(e)); this.g.salinas.add(K.salinas(e)); { const t = termas(e); this.g.termas.add(t); this.vapor = t.userData.tic; }
     { const geo = [K.flamenco(false).geometria(), K.flamenco(true).geometria()]; this.flamencos = FLAMENCOS.map(([x, y, a], i) => { const m = new T.Mesh(geo[i % 2], M.CALADO); m.position.set(x - 24, 0.02, y - 21); m.rotation.y = a; m.userData.a = a; m.castShadow = true; this.g.salinas.add(m); return m; }); }
     this.cerdos = [['#5f5360', '#7d6f7c'], ['#7a5f58', '#9a7d72'], ['#54505f', '#8a7f8c'], ['#e3a9a6', '#f0c2bd']].map(([a, b], i) => { const m = K.cerdo(a, b), o = this.cerdos[i] || { x: (89 + i * 2.2) * C, y: (-22.4 + (i % 2) * 2.6) * C, espera: i, ang: i * 2, anda: 0, nombre: ['Bellota', 'Encina', 'Jaro', 'Rosita'][i], accion: 'cabra', cerdo: true, verbo: 'Acariciar', alto3: 0.9, mascotaZona: true, prado: true }; o.m = m; m.scale.setScalar(i === 3 ? 0.78 : 1.1); o.zona = [o.x - 10, o.y - 8, 20, 14]; this.g.dehesa.add(m); return o; });
     // Ondas para pescar
@@ -92,7 +96,7 @@ export class Zonas {
     const e = this.e; if (e.lugar || !this.g.molino) return; if ((this.t -= dt) < 0) { this.t = 0.3; this.repasar(); this.descubrir(); } const t = U.tiempo.value, i = e.casas.find(c => c?.userData.aspas); if (i) i.userData.aspas.rotation.z = -t * (0.5 + (e.tiempoQueHace?.ahora?.lluvia || 0) * 0.8);
     for (const m of this.ondas) { const q = (t * 0.35 + m.userData.t) % 1; m.scale.setScalar(0.3 + q * 1.1); m.material.opacity = Math.sin(q * Math.PI) * 0.7; }
     if (this.g.puente.visible) { this.tic(t); this.fuego.visible = (e.noche || 0) > 0.25; this.fuego.children.forEach((m, k) => { const s = 1 + Math.sin(t * (9 + k * 3) + k) * 0.13; m.scale.set(1 / s, s, 1 / s); m.rotation.z = Math.sin(t * 6 + k * 2) * 0.08; }); }
-    if (this.toque > 0) { this.toque -= dt * 0.4; this.campana.rotation.x = Math.sin(this.toque * 26) * 0.5 * Math.max(0, this.toque); }
+    if (this.g.termas.visible) this.vapor(t); if (this.toque > 0) { this.toque -= dt * 0.4; this.campana.rotation.x = Math.sin(this.toque * 26) * 0.5 * Math.max(0, this.toque); }
     if (this.asiento) { this.vaiven = Math.max(0, (this.vaiven || 0) - dt); const a = this.vaiven ? 0.55 * Math.min(1, this.vaiven / 1.5) * Math.min(1, (7 - this.vaiven) / 1.5 + 0.1) : 0.03; this.asiento.rotation.x = Math.sin(t * 2.6) * a; }
     if (this.g.embarcadero.visible) for (const c of this.cabras) this.pasear(c, dt, t); if (this.g.dehesa.visible) for (const c of this.cerdos) this.pasear(c, dt, t);
     if (this.g.salinas.visible) this.flamencos.forEach((m, i) => { m.rotation.y = m.userData.a + Math.sin(t * 0.35 + i * 1.9) * 0.5; m.rotation.x = Math.sin(t * 0.9 + i) * 0.03; }); this.volar(dt, t);

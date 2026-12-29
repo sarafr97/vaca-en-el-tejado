@@ -41,6 +41,7 @@ export function crearPartida({ nombre, talento, apariencia, pueblo }) {
     casas: {}, // placa de cada casa habitada: nombre, color y dibujo (nucleo/hogar.js)
     solares: {}, // obras sueltas, fuera de las parcelas de cuerda (nucleo/solares.js)
     recursos: {}, herramientas: 1, pintura: 20, notaBruna: false, notaGente: false, // día en que se recogió cada árbol o roca, nivel de hacha y pico, pinceladas
+    tren: { nombre: '', color: 0, viajes: 0, estaciones: [], carga: 0 },
     crece: { hechas: {}, dado: {}, inquilina: null, nota: false, botella: 0 }, // obras del pueblo (día en que se terminaron), materiales aportados y quién vive en tu parcela
     novedad: false, // si ya se ha contado que el refugio está abierto
     calendario: { salto: 0, carta: false }, mojado: 0, // días que se ha adelantado el calendario, si llegó la carta y último día de lluvia
@@ -60,7 +61,7 @@ export const crearSucesos = () => ({ hoy: null, vistos: {}, sorteo: 0, primera: 
 /** ¿Está terminada una obra del pueblo? (datos/pueblo.js) */
 export const levantada = id => { const p = juego.partida; if (!p) return false; if (id === 'toldos') return p.comercios.abre != null; const c = p.comercios.lotes[id]; return c ? c.hecha : p.crece.hechas[id] != null; };
 /** Zonas a las que se llega andando sin hacer ninguna obra. Su obra arregla el camino (arco, faroles, andar más deprisa, viaje desde el mapa); lo que hay en ellas se puede usar siempre. */
-export const LIBRES = ['playa', 'bosque', 'molino', 'puente', 'olivar', 'vinedo', 'sierra', 'salinas', 'dehesa'];
+export const LIBRES = ['playa', 'bosque', 'molino', 'puente', 'olivar', 'vinedo', 'sierra', 'salinas', 'dehesa', 'almendral', 'termas', 'mina'];
 export const aMano = id => (LIBRES.includes(id) ? !!juego.partida : levantada(id));
 /** ¿Se ha estado ya en esta zona? En el mapa del menú deja de estar tapada. */
 export const vista = id => levantada(id) || !!juego.partida?.zonas.vistas.includes(id);

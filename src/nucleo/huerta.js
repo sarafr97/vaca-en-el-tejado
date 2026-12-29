@@ -6,6 +6,7 @@ import { cuantos, dar, talento } from './inventario.js';
 import { cogerEspecial, esEspecial, limpiar, nocheEspecial, nombrePieza, semillaDeAbeja } from './especiales.js';
 import { avisar } from './eventos.js';
 import { elegir } from './util.js';
+import { cultivos } from './bancales.js';
 
 export const madura = p => p.c && p.d >= CULTIVOS[p.c].dias;
 export const etapa = p => (madura(p) ? 3 : Math.min(2, Math.floor(p.d / CULTIVOS[p.c].dias * 3)));
@@ -42,9 +43,9 @@ export function trabajar(p, ayuda) {
   return { que, sale };
 }
 /** La lluvia riega toda la huerta. */
-export function regarLluvia() { let n = 0; for (const p of juego.partida.huerta) if (p.a && !p.r) { p.r = true; n++; } if (n) avisar('riegaLluvia'); }
+export function regarLluvia() { let n = 0; for (const p of cultivos()) if (p.a && !p.r) { p.r = true; n++; } if (n) avisar('riegaLluvia'); }
 /** Cada noche crece lo regado, y el doble si ha llovido. Lo que no se riega solo espera. */
 export function pasarNoche(llovio = false) {
-  const nuevas = []; juego.partida.huerta.forEach((p, i) => { if (p.c && p.r && !madura(p)) { p.d = Math.min(CULTIVOS[p.c].dias, p.d + (llovio ? 2 : 1)); if (madura(p)) nuevas.push(i); } p.r = false; });
+  const nuevas = []; cultivos().forEach(p => { if (p.c && p.r && !madura(p)) { p.d = Math.min(CULTIVOS[p.c].dias, p.d + (llovio ? 2 : 1)); if (madura(p)) nuevas.push(p); } p.r = false; });
   const raras = nocheEspecial(nuevas); if (raras.length) avisar('brotaRaro', raras);
 }

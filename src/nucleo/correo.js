@@ -17,7 +17,7 @@ export function regaloCamara() { const c = C(); if (juego.partida.dia < 2 || c.e
 export function repartirCorreo() {
   regaloCamara(); const p = juego.partida, c = C(); if (!c.enviadas.radio && p.dia >= 2) { c.enviadas.radio = 1; enviar('radio'); }
   else if (Math.random() < 0.4) { const l = Object.entries(CARTAS).filter(([k, q]) => q.corazones && !c.enviadas[k] && llegado(q.de) && p.vecinos[q.de].visto && corazones(q.de) >= q.corazones); if (l.length) { const [k] = elegir(l); c.enviadas[k] = 1; enviar(k); } }
-  cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); cartaToldos(); if (porAbrir().length) avisar('correo');
+  cartaCruces(); cartaMapa(); cartaCasas(); cartaComarca(); cartaToldos(); cartaTren(); if (porAbrir().length) avisar('correo');
 }
 /** La mesa de cruces se presenta por carta, una vez, desde el segundo día. */
 export function cartaCruces() { const c = C(); if (juego.partida.dia < 2 || c.enviadas.cruces) return; c.enviadas.cruces = 1; enviar('cruces'); }
@@ -29,6 +29,8 @@ export function cartaCasas() { const c = C(); if (juego.partida.dia < 2 || c.env
 export function cartaComarca() { const c = C(); if (juego.partida.dia < 2 || c.enviadas.comarca || !c.enviadas.casas || c.cola.some(q => q.k === 'casas')) return; c.enviadas.comarca = 1; enviar('comarca'); }
 /** Valdetoldos se anuncia el día que se abre, o al volver con una partida de antes. */
 export function cartaToldos() { const c = C(); if (juego.partida.comercios.abre == null || c.enviadas.toldos) return; c.enviadas.toldos = 1; enviar('toldos'); }
+/** El tren, el norte y las huertas y corrales en cualquier sitio: un día más tarde que lo demás, o al volver con una partida de antes. */
+export function cartaTren() { const c = C(); if (juego.partida.dia < 3 || c.enviadas.tren || !c.enviadas.comarca || c.cola.some(q => q.k === 'comarca')) return; c.enviadas.tren = 1; enviar('tren'); }
 /** Abre la primera carta y entrega lo que traiga. */
 export function abrirCarta() {
   const q = porAbrir()[0]; if (!q) return null; const c = C(), K = CARTAS[q.k], p = juego.partida; c.cola.splice(c.cola.indexOf(q), 1); for (const [id, n] of Object.entries(K.da || {})) dar(id, n); if (K.mueble) p.baul[K.mueble] = (p.baul[K.mueble] || 0) + 1; p.monedas += K.monedas || 0; avisar('correo'); return K;

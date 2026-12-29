@@ -42,6 +42,14 @@ export const CAMINOS = [
   { ancho: 1.9, monte: true, calle: true, puntos: [[-14.1, 0.3], [-14.1, -8], [-14.1, -13], [-14.1, -18.6]] },
   { ancho: 1.6, monte: true, calle: true, puntos: [[-25, -9.7], [-20, -9.5], [-14.1, -9.3], [-8, -9.5], [-3, -9.7]] },
   { ancho: 1.6, monte: true, calle: true, puntos: [[-25, -18.7], [-20, -18.6], [-14.1, -18.6], [-8, -18.6], [-3, -18.7]] },
+  // Al almendral, las termas y la mina, y hasta los andenes del tren. nuevo: se abrieron después de sembrar; no mueven ni un árbol de los de antes
+  { ancho: 1.4, monte: true, nuevo: true, puntos: [[19, -14], [16.9, -18], [15.2, -22.6], [12.6, -26.8], [11.4, -31.4], [11, -36], [9, -42], [8, -47]] },
+  { ancho: 1.3, monte: true, nuevo: true, puntos: [[10.6, -38.6], [17, -41.6], [26, -42.2], [34, -40.6], [41, -40], [48, -40], [55.6, -38]] },
+  { ancho: 1.3, monte: true, nuevo: true, puntos: [[51, -8], [49, -13], [48.2, -20], [47.6, -26], [50, -31.4], [54, -36], [60, -38.4]] },
+  { ancho: 1.3, monte: true, nuevo: true, puntos: [[60, -38.4], [70, -36.4], [80, -37.6], [90, -38.4], [98.4, -38.2]] },
+  { ancho: 1.4, monte: true, nuevo: true, puntos: [[91, -21.6], [92, -26.6], [95.4, -31.4], [98.4, -38.2], [103, -43.4], [104, -46.6]] },
+  { ancho: 1.2, monte: true, nuevo: true, puntos: [[-25, 0.4], [-29.6, 0.2]] }, { ancho: 1.2, monte: true, nuevo: true, seco: true, puntos: [[-17.4, 25], [-22.4, 26.8], [-29.6, 28]] },
+  { ancho: 1.3, monte: true, nuevo: true, puntos: [[110, 11.4], [115, 13.8], [119.6, 15.8]] }, { ancho: 1.2, monte: true, nuevo: true, puntos: [[10.8, 47.8], [15, 47.9], [20, 47.6], [23.6, 47.4]] },
 ];
 export const HUERTA = { x: 5, y: 21.4, ancho: 9, alto: 6 };   // esquina superior izquierda
 
@@ -147,4 +155,5 @@ export const ROTULOS = [
   ['Geranios', 19.6, 29.8, 'geranios'], ['Panadería', 39.4, 12, 'panaderia'], ['Vivero', 51, 11.8, 'vivero'], ['Playa', 16, 48, 'playa'], ['Faro', 38, 51.4, 'faro'], ['Bosque hondo', 70, 24.6, 'bosque'], ['Roble abuelo', 70, 38, 'bosque'], ['Cueva', 72, 2.2, 'cueva'],
   ['Molino', 14, -21.6, 'molino'], ['Lavanda', 7.4, -11.6, 'molino'], ['Trigal', 23, -26.6, 'molino'], ['Petanca', 34.4, -6.6, 'petanca'], ['Lago', 63, -14.6, 'puente'], ['Cascada', 63.6, -24.4, 'puente'], ['Acampada', 70, -2.6, 'puente'], ['Olivar', -6, 29, 'olivar'], ['Teatro romano', -18.5, 8, 'olivar'], ['Mosaico', -17.6, 31, 'olivar'], ['Isla', 16, 82, 'embarcadero'], ['Embarcadero', 7.5, 61.4, 'embarcadero'], ['Parque', 33, 40.4, 'parque'],
   ['Viñedo', -7, 44, 'vinedo'], ['Sierra', 103, 28.6, 'sierra'], ['Cantera', 93, 2.6, 'sierra'], ['Salinas', 87, 48.4, 'salinas'], ['Dehesa', 100, -21.4, 'dehesa'], ['Valdetoldos', -14, -26, 'toldos'],
+  ['El almendral', 6, -53.4, 'almendral'], ['Las termas', 62, -53, 'termas'], ['La mina', 104, -55.4, 'mina'],
 ];

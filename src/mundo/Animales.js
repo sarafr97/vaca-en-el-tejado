@@ -14,7 +14,11 @@ import { crearGranja } from '../tres/granja.js';
 import { G, Obra, X3, Z3, material, soltar } from '../tres/obra.js';
 import { senal } from '../arte/senales.js';
 import { cromo, saltar } from './Huerta.js';
-import { bloquear, buscarRuta, cercaLibre, libre, PUEBLO } from './rutas.js';
+import { bloquear, buscarRuta, cercaLibre, enPueblo, libre, PUEBLO } from './rutas.js';
+import { PARCELAS } from '../datos/construir.js';
+import { MUEBLES } from '../datos/muebles.js';
+import { enVia } from '../datos/tren.js';
+import { medidas, partes } from '../nucleo/obras.js';
 import { IX, IY } from './Interior.js';
 
 const azar = (a, b) => a + Math.random() * (b - a), hora = () => juego.partida.minuto / 60, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -28,7 +32,7 @@ function juguete(id) { // pelota del perro y ovillo del gato
 
 export class Animales {
   constructor(escena) {
-    this.e = escena; this.mascotas = []; this.ganado = []; this.colmenas = []; this.abejas = []; this.inquilinos = []; this.usables = []; this.clave = ''; this.giroPuerta = 0;
+    this.e = escena; this.mascotas = []; this.ganado = []; this.colmenas = []; this.abejas = []; this.inquilinos = []; this.usables = []; this.clave = ''; this.giroPuerta = 0; this.casas = []; this.fuera = [];
     this.vallas(); this.fijos(); this.pintar();
     al('mascotas', () => this.ponerMascotas()); al('granja', () => this.refrescar()); al('dia', () => { this.amanece = true; }); al('mochila', () => { this.sucio = true; }); al('cuidado', () => { this.sucio = true; });
     al('carino', m => { const o = this.mascotas.find(o => o.m === m); if (o) { this.corazones(o, 9); o.bicho.alegre = 3; } });
@@ -45,7 +49,7 @@ export class Animales {
     const e = this;
     this.cosas = Object.entries(EDIFICIOS_GRANJA).map(([id, b]) => { const x = b.x * C, y = b.y * C, w = b.ancho * C, colmenar = id === 'colmenar'; return { id: colmenar ? id : `g_${id}`, edificio: id, animal: true, accion: 'edificio', x, y, pesa: 6, alto3: 1.2, zona: colmenar ? [x - 10, y - 6, 20, 8] : [x - w / 2, y - b.fondo * C, w, b.fondo * C], get caja() { return A.granja()[id] && !colmenar ? [x - w / 2, y - b.fondo * C, w, b.fondo * C, b.alto3] : [x - 14, y - 8, 28, 14, 1.1]; }, get verbo() { return A.granja()[id] ? `Ver ${b.nombre.toLowerCase()}` : `Construir ${b.nombre.toLowerCase()}`; }, nombre: '' }; });
     this.comedero = { id: 'comedero', animal: true, accion: 'comedero', x: COMEDERO.x * C, y: COMEDERO.y * C, zona: [(COMEDERO.x - 0.7) * C, (COMEDERO.y - 0.5) * C, 1.4 * C, 0.5 * C], alto3: 0.85, nombre: '', get oculto() { return !A.comen().length; }, get verbo() { return A.conHambre().length ? 'Dar de comer' : 'Ya han comido todos'; } };
-    const px = (DIVISION.puerta[0] + DIVISION.puerta[1]) / 2 * C; this.puerta = { id: 'prado', animal: true, accion: 'prado', x: px, y: DIVISION.y * C, zona: [px - 26, DIVISION.y * C - 5, 52, 10], alto3: 0.9, pesa: 3, nombre: '', get oculto() { return !A.comen().length || A.pradoAbierto() || deNoche(); }, verbo: 'Sacar a pastar' };
+    const px = (DIVISION.puerta[0] + DIVISION.puerta[1]) / 2 * C; this.puerta = { id: 'prado', animal: true, accion: 'prado', x: px, y: DIVISION.y * C, zona: [px - 26, DIVISION.y * C - 5, 52, 10], alto3: 0.9, pesa: 3, nombre: '', get oculto() { return !A.comen().some(a => !A.fuera(a)) || A.pradoAbierto() || deNoche(); }, verbo: 'Sacar a pastar' };
     this.cosas.push(this.comedero, this.puerta); this.avisoComida = cromo('pienso', 0.5); this.avisoComida.visible = false; this.avisoComida.position.set(X3(this.comedero.x), 1.25, Z3(this.comedero.y - 8)); e.e.fuera.add(this.avisoComida);
   }
   niveles() { const g = juego.partida?.granja; return { gallinero: g?.gallinero || 0, establo: g?.establo || 0, colmenar: g?.colmenar || 0 }; }
@@ -55,7 +59,7 @@ export class Animales {
     for (const [id, b] of Object.entries(EDIFICIOS_GRANJA)) if (id !== 'colmenar') bloquear((b.x - b.ancho / 2) * C, (b.y - b.fondo) * C, b.ancho * C, b.fondo * C, n[id] ? 1 : 0, PUEBLO);
     this.colmenas.forEach(o => this.quitarColmena(o)); this.colmenas = []; if (juego.partida) this.refrescar(true);
   }
-  quitarColmena(o) { soltar(o.g); o.globo?.removeFromParent(); bloquear(o.x - 9, o.y - 14, 18, 16, 0, PUEBLO); }
+  quitarColmena(o) { soltar(o.g); o.globo?.removeFromParent(); if (!o.c) bloquear(o.x - 9, o.y - 14, 18, 16, 0, PUEBLO); }
 
   // ---------- Quién hay ----------
   empezar() { this.vaciar(); this.pintar(); this.ponerMascotas(); this.colocarGanado(); this.sucio = true; }
@@ -92,10 +96,42 @@ export class Animales {
     });
     quedan.filter(o => !this.ganado.includes(o)).forEach(o => this.quitar(o));
     // Colmenas
-    const l = vivos.filter(a => a.tipo === 'abejas'); if (forzar || l.length !== this.colmenas.length) { this.colmenas.forEach(o => this.quitarColmena(o)); this.colmenas = l.map((a, i) => { const [cx, cy] = SITIOS_COLMENA[i], x = cx * C, y = cy * C, g = colmena(A.variedad(a), this.e.estacion.nieve); g.position.set(X3(x), 0, Z3(y - 8)); this.e.fuera.add(g); bloquear(x - 9, y - 14, 18, 16, 1, PUEBLO); return { a, g, animal: true, accion: 'ganado', x, y, zona: [x - 9, y - 14, 18, 15], alto3: 1.35, nombre: '', get verbo() { return A.toca(a)[1]; } }; }); this.enjambre(); }
+    let n = 0; const l = vivos.filter(a => a.tipo === 'abejas'); if (forzar || l.length !== this.colmenas.length) { this.colmenas.forEach(o => this.quitarColmena(o)); this.colmenas = l.map((a, i) => { const c = this.casas.find(c => c.e === a.casa), [cx, cy] = c ? [c.x / C, c.y / C + 0.3] : SITIOS_COLMENA[Math.min(2, n++)], x = cx * C, y = cy * C, g = c ? new T.Group() : colmena(A.variedad(a), this.e.estacion.nieve); g.position.set(X3(x), 0, Z3(y - 8)); this.e.fuera.add(g); if (!c) bloquear(x - 9, y - 14, 18, 16, 1, PUEBLO); return { a, g, c, animal: true, accion: 'ganado', x, y, zona: [x - 9, y - 14, 18, 15], alto3: 1.35, nombre: '', get verbo() { return A.toca(a)[1]; } }; }); this.enjambre(); }
     this.sucio = true;
   }
   enjambre() { this.abejas.forEach(b => b.g.removeFromParent()); this.abejas = this.colmenas.flatMap((c, i) => Array.from({ length: 5 }, (_, k) => { const g = crearAbeja(); this.e.fuera.add(g); return { g, c, f: i * 2 + k * 1.3, r: azar(0.35, 1), v: azar(0.7, 1.3) }; })); }
+  // ---------- Los gallineros, establos y colmenas construidos en otros sitios ----------
+  /** Tras construir: qué casas hay, por dónde se puede andar alrededor de cada una y los comederos. */
+  ponerCasas() {
+    const p = juego.partida; if (!p) return; const sitio = (id, m) => { const P = PARCELAS[id], [w, f] = medidas(m); return { x: (P.x + m.x + w / 2) * C, y: (P.y + m.y + f / 2) * C, w: w * C, f: f * C }; };
+    this.casas = A.casasFuera().map(c => { const { x, y, w, f } = sitio(c.id, c.m), g = c.m.g || 0, d = MUEBLES[c.m.id].f / 2 * C + 12, s = [Math.round(Math.sin(g * Math.PI / 2)), Math.round(Math.cos(g * Math.PI / 2))]; return { ...c, x, y, w, f, puerta: enPueblo(() => cercaLibre(x + s[0] * d, y + s[1] * d)) }; });
+    const portones = new Set(); for (const id in p.obras) { const P = PARCELAS[id]; if (P && this.casas.some(c => c.x > (P.x - 7) * C && c.x < (P.x + P.ancho + 7) * C && c.y > (P.y - 7) * C && c.y < (P.y + P.fondo + 7) * C)) for (const [k, v] of Object.entries(p.obras[id].muro)) if (v.h) { const [d, a, b] = partes(k), x = (P.x + a) * C, y = (P.y + b) * C; for (const [i, j] of d === 'h' ? [[4, -8], [20, -8], [28, -8], [4, 8], [20, 8], [28, 8]] : [[-8, 4], [-8, 20], [-8, 28], [8, 4], [8, 20], [8, 28]]) portones.add(this.celda(x + i, y + j)); } }
+    enPueblo(() => { for (const c of this.casas) if (c.tipo !== 'colmenar') this.explorar(c, portones); });
+    this.fuera = this.casas.map(c => { const nombre = EDIFICIOS_GRANJA[c.tipo].nombre.toLowerCase(), alto = EDIFICIOS_GRANJA[c.tipo].alto3, z = [c.x - c.w / 2, c.y - c.f / 2, c.w, c.f]; return { edificio: c.e, animal: true, accion: 'edificio', x: c.x, y: c.y + c.f / 2 - 8, pesa: 6, alto3: c.tipo === 'colmenar' ? 1.3 : 1.4, zona: z, caja: [...z, alto], verbo: `Ver ${nombre}`, nombre: '', get oculto() { return c.tipo === 'colmenar' && A.deEdificio(c.e).length > 0; } }; });
+    for (const id in p.obras) for (const m of p.obras[id].muebles) if (m.id === 'comederito') { const { x, y, w, f } = sitio(id, m); this.fuera.push({ animal: true, accion: 'comedero', x, y, zona: [x - w / 2, y - f / 2, w, f], alto3: 0.85, nombre: '', get verbo() { return !A.comen().length ? 'Aquí comerán tus animales' : A.conHambre().length ? 'Dar de comer' : 'Ya han comido todos'; } }); }
+    const k = this.casas.map(c => [c.e, c.x, c.y, c.m.g].join()).join(' '); if (k !== this.claveCasas) { this.claveCasas = k; if (this.ganado.length || this.colmenas.length) { this.refrescar(true); this.ganado.forEach(o => { if (A.fuera(o.a)) this.situar(o); }); } } else for (const o of this.ganado) { const c = this.casa(o); if (c && !o.dentro && !c.zona.has(this.celda(o.x, o.y))) this.situar(o); }
+  }
+  celda(x, y) { return Math.floor((y - PUEBLO.y0) / 16) * PUEBLO.C + Math.floor((x - PUEBLO.x0) / 16); }
+  punto16(n) { return [PUEBLO.x0 + (n % PUEBLO.C + 0.5) * 16, PUEBLO.y0 + (Math.floor(n / PUEBLO.C) + 0.5) * 16 + 2]; }
+  /** Casillas alrededor de una casa a las que se llega sin cruzar vallas, portones, bancales ni la vía. De cada una se guarda la anterior, para volver. */
+  explorar(c, portones) {
+    const ini = this.celda(...c.puerta), W = PUEBLO.C, cx = ini % W, cy = Math.floor(ini / W), cola = [ini], tierra = new Set(this.e.huerta.todas.flatMap(o => Math.hypot(o.px - c.x, o.py - c.y) < 400 ? [[-8, -8], [8, -8], [-8, 8], [8, 8]].map(([a, b]) => this.celda(o.px + a, o.py + b)) : [])); c.zona = new Map([[ini, ini]]);
+    for (let i = 0; i < cola.length; i++) { const n = cola[i], x = n % W, y = Math.floor(n / W); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = (y + b) * W + x + a; if (Math.abs(x + a - cx) > 12 || Math.abs(y + b - cy) > 12 || c.zona.has(m) || portones.has(m) || tierra.has(m)) continue; const [px, py] = this.punto16(m); if (!libre(px, py) || enVia(px / C, py / C, 1.4)) continue; c.zona.set(m, n); cola.push(m); } }
+    c.celdas = cola;
+  }
+  casa(o) { return o.a.casa ? this.casas.find(c => c.e === o.a.casa) : null; }
+  rectoEn(c, x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6); for (let i = 1; i <= n; i++) if (!c.zona.has(this.celda(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n))) return false; return true; }
+  /** Un sitio cualquiera al que se llega en línea recta. Si no se dice desde dónde, vale cualquiera. */
+  paseo(c, o) { for (let i = 0; i < 14; i++) { const [x, y] = this.punto16(elegir(c.celdas)); if ((!o || this.rectoEn(c, o.x, o.y, x, y)) && !this.ganado.some(q => q !== o && !q.oculto && Math.hypot(q.x - x, q.y - y) < 40)) return [x, y]; } return null; }
+  /** Uno que vive en una casa de fuera: de día pasta por los alrededores y de noche vuelve. */
+  vivirFuera(o, c, dt) {
+    const b = o.bicho, j = this.e.jug, vel = GANADO[o.a.tipo].vel * 46 * (o.a.edad == null ? 1 : 1.25), noche = deNoche();
+    if (noche) { if (o.dentro) return 0; if (o.donde !== 'casa') { o.donde = 'casa'; o.ruta = []; let n = this.celda(o.x, o.y); for (let i = 0; i < 400 && c.zona.has(n) && c.zona.get(n) !== n; i++) { n = c.zona.get(n); o.ruta.push(this.punto16(n)); } } b.pose = 'pie'; const v = this.andar(o, vel * 1.4, dt); if (!o.ruta.length) o.dentro = true; return v; }
+    if (o.donde !== 'fuera' || o.dentro) { if (o.dentro) [o.x, o.y] = c.puerta; o.donde = 'fuera'; o.dentro = false; o.ruta = []; o.espera = azar(0, 3); o.pose = 'pie'; }
+    if (this.e.objetivo === o || (!o.ruta.length && Math.hypot(j.x - o.x, j.y - o.y) < 34)) { if (o.pose !== 'dormido') o.ang = Math.atan2(j.x - o.x, j.y - o.y); b.pose = 'pie'; return 0; }
+    if (o.ruta.length) { b.pose = 'pie'; const v = this.andar(o, vel, dt); if (!o.ruta.length) { o.espera = azar(3, 9); o.pose = elegir(['come', 'come', 'come', 'pie', 'dormido']); } return v; }
+    b.pose = o.pose || 'pie'; if ((o.espera -= dt) < 0) { o.espera = azar(1, 4); const q = c.zona.has(this.celda(o.x, o.y)) ? this.paseo(c, o) : c.puerta; if (q) o.ruta = [q]; } return 0;
+  }
   sitio(o) { // por dónde anda ahora: su casa, el corral o el prado
     if (deNoche()) return 'casa'; return A.pradoAbierto() && o.a.pasto === juego.partida.dia ? 'prado' : 'corral';
   }
@@ -108,7 +144,7 @@ export class Animales {
       const q = Math.min(junto - d, 38 * dt) / d; for (const [o, s] of [[a, -1], [b, 1]]) { const x = o.x + dx * q * s * 0.6, y = o.y + dy * q * s * 0.6; if (libre(x, y)) { o.x = x; o.y = y; } }
     }
   }
-  situar(o) { o.donde = this.sitio(o); o.ruta = []; o.dentro = o.donde === 'casa'; [o.x, o.y] = o.dentro ? PUERTA[GANADO[o.a.tipo].casa].map(v => v * C) : this.punto(o.donde); }
+  situar(o) { const c = this.casa(o); if (c?.zona) { o.ruta = []; o.dentro = deNoche(); o.donde = o.dentro ? 'casa' : 'fuera'; [o.x, o.y] = (!o.dentro && this.paseo(c)) || c.puerta; return; } o.donde = this.sitio(o); o.ruta = []; o.dentro = o.donde === 'casa'; [o.x, o.y] = o.dentro ? PUERTA[GANADO[o.a.tipo].casa].map(v => v * C) : this.punto(o.donde); }
   colocarGanado() { if (this.e.lugar) return; this.ganado.forEach(o => this.situar(o)); this.giroPuerta = A.pradoAbierto() && !deNoche() ? 1 : 0; }
 
   // ---------- Qué pasa al usarlos ----------
@@ -175,6 +211,7 @@ export class Animales {
     /* los gatos se tumban al sol enseguida */ b.pose = o.quieto > (gato && !this.e.lugar && !mojado && !deNoche() ? 7 : 26) ? 'dormido' : o.quieto > 2.6 + i ? 'sentado' : 'pie'; if (o.quieto < 20) o.ang = Math.atan2(j.x - o.x, j.y - o.y); return 0;
   }
   vivirGanado(o, dt) {
+    const suya = this.casa(o); if (suya?.zona) return this.vivirFuera(o, suya, dt);
     const donde = this.sitio(o), b = o.bicho, j = this.e.jug, vel = GANADO[o.a.tipo].vel * 46 * (o.a.edad == null ? 1 : 1.25); o.dentro = o.dentro && donde === 'casa'; if (o.dentro) return 0;
     if (donde !== o.donde) { o.donde = donde; const a = donde === 'casa' ? PUERTA[GANADO[o.a.tipo].casa].map(v => v * C) : this.punto(donde); if (donde !== 'casa' && !libre(o.x, o.y)) [o.x, o.y] = cercaLibre(o.x, o.y); o.ruta = buscarRuta(o.x, o.y, ...a); o.pose = 'pie'; }
     if (this.e.objetivo === o || (!o.ruta.length && Math.hypot(j.x - o.x, j.y - o.y) < 34)) { if (!['dormido'].includes(o.pose)) o.ang = Math.atan2(j.x - o.x, j.y - o.y); b.pose = 'pie'; return 0; }
@@ -197,6 +234,6 @@ export class Animales {
       const dia = !deNoche() && this.e.estacion.id !== 'invierno'; for (const q of this.abejas) { q.g.visible = dia; if (!dia) continue; const a = t * q.v + q.f, r = q.r * (0.55 + 0.45 * Math.sin(t * 0.37 * q.v + q.f)); const x = X3(q.c.x) + Math.sin(a) * r, z = Z3(q.c.y - 8) + 0.35 + Math.cos(a * 1.3) * r * 0.7, y = 0.55 + Math.sin(a * 1.7) * 0.28 + r * 0.2; q.g.rotation.y = Math.atan2(x - q.g.position.x, z - q.g.position.z); q.g.position.set(x, y, z); q.g.userData.alas.forEach((w, i) => { w.rotation.z = Math.sin(t * 70 + i) * 0.7 + 0.5; }); }
       if (!para && !deNoche() && this.ganado.length && (this.voz = (this.voz ?? 6) - dt) < 0) { this.voz = azar(9, 22); const o = elegir(this.ganado); if (dist(o, this.e.jug) < 330) suena(GANADO[o.a.tipo].voz); }
     } else this.avisoComida.visible = false;
-    this.usables = fuera ? [...this.mascotas.filter(o => !o.oculto), ...this.ganado, ...this.colmenas, ...this.cosas] : [...this.mascotas.filter(o => !o.oculto), ...this.inquilinos];
+    this.usables = fuera ? [...this.mascotas.filter(o => !o.oculto), ...this.ganado, ...this.colmenas, ...this.cosas, ...this.fuera] : [...this.mascotas.filter(o => !o.oculto), ...this.inquilinos];
   }
 }

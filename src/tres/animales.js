@@ -147,11 +147,12 @@ export class Bicho {
 }
 
 // ---------- Colmena: caja de colores con tejado, y sus abejas ----------
-export function colmena(V, nieve = false) {
-  const o = new Obra(); for (const [x, z] of [[-0.24, -0.2], [0.24, -0.2], [-0.24, 0.2], [0.24, 0.2]]) o.pon(G.caja(0.07, 0.24, 0.07, 0.02), '#a97c5b', { x, y: 0.1, z }); o.pon(G.caja(0.66, 0.06, 0.6, 0.02), '#c99b72', { y: 0.23 });
+export function cuerpoColmena(o, V, nieve = false) {
+  for (const [x, z] of [[-0.24, -0.2], [0.24, -0.2], [-0.24, 0.2], [0.24, 0.2]]) o.pon(G.caja(0.07, 0.24, 0.07, 0.02), '#a97c5b', { x, y: 0.1, z }); o.pon(G.caja(0.66, 0.06, 0.6, 0.02), '#c99b72', { y: 0.23 });
   for (let i = 0; i < 3; i++) { const k = i % 2 ? V.b : V.a, y = 0.38 + i * 0.25; o.pon(G.caja(0.58, 0.235, 0.5, 0.03), k, { y }, 0.12); o.pon(G.caja(0.2, 0.035, 0.03, 0.012), oscurecer(V.a, 0.3), { y: y + 0.04, z: 0.252 }, 0); } o.pon(G.caja(0.3, 0.05, 0.02, 0.01), '#5b4038', { y: 0.29, z: 0.252 }, 0); o.pon(G.caja(0.4, 0.025, 0.12, 0.01), '#c99b72', { y: 0.255, z: 0.3 }, 0);
   for (const l of [-1, 1]) o.pon(G.caja(0.42, 0.05, 0.64, 0.02), nieve ? '#ffffff' : V.c, { x: l * 0.18, y: 1.08, rz: -l * 0.42 }, 0.1); const t = new T.Shape(); t.moveTo(-0.29, 0); t.lineTo(0.29, 0); t.lineTo(0, 0.135); o.pon(G.losa(t, 0.5), V.a, { y: 1, z: -0.25 }, 0); o.pon(G.bola(10), '#fff6e6', { y: 1.05, z: 0.255, sx: 0.045, sy: 0.045, sz: 0.012 }, 0);
-  const g = new T.Group(); g.add(o.malla(MAT)); return g;
+}
+export function colmena(V, nieve = false) { const o = new Obra(); cuerpoColmena(o, V, nieve); const g = new T.Group(); g.add(o.malla(MAT)); return g;
 }
 let abeja; const ALA = new T.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, side: T.DoubleSide });
 export function crearAbeja() {

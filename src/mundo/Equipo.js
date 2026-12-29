@@ -154,15 +154,15 @@ export class Equipo {
     const p = o.p, e = this.e, t = p.tarea, T = TAREAS[t], cerca = (l, x = q => q.x, y = q => q.y) => l.reduce((m, q) => (!m || dist(o, x(q), y(q)) < dist(o, x(m), y(m)) ? q : m), null), seg = (T.seg || 1) * (Q.seLeDaBien(p) ? 0.65 : 1);
     if (!Q.quedaJornada(p)) return null; const vale = c => !o.lejos?.has(c);
     if (t === 'huerta') {
-      const h = juego.partida.huerta, l = e.huerta.parcelas.filter(c => Q.faenaHuerta(h[c.parcela]) && vale(c)), orden = { recoger: 0, regar: 1, plantar: 2 }, n = Math.min(...l.map(c => orden[Q.faenaHuerta(h[c.parcela])])), c = cerca(l.filter(c => orden[Q.faenaHuerta(h[c.parcela])] === n));
+      const tierra = e.huerta.todas.filter(c => c.x > 0 && c.y > 0 && c.x < 59 * C && c.y < 43 * C), h = tierra.map(c => c.datos), l = tierra.filter(c => Q.faenaHuerta(c.datos) && vale(c)), orden = { recoger: 0, regar: 1, plantar: 2 }, n = Math.min(...l.map(c => orden[Q.faenaHuerta(c.datos)])), c = cerca(l.filter(c => orden[Q.faenaHuerta(c.datos)] === n));
       if (!c) return h.some(q => q.a && !q.c) ? { falta: 'Le faltan semillas de temporada' } : h.some(q => q.a) ? null : { falta: 'No hay tierra preparada en la huerta' };
-      return { de: c, x: c.x, y: c.y + 4, seg, agacha: true, hacer: (sinVer) => { const que = Q.faenaHuerta(h[c.parcela]); if (!que) return; const s = Q.semillaAyuda(), sale = e.huerta.usar(c, { que, semilla: s, sinVer }); Q.apuntar(p, que); if (que === 'recoger' && sale) contar('recoger'); } };
+      return { de: c, x: c.x, y: c.y + 4, seg, agacha: true, hacer: (sinVer) => { const que = Q.faenaHuerta(c.datos); if (!que) return; const s = Q.semillaAyuda(), sale = e.huerta.usar(c, { que, semilla: s, sinVer }); Q.apuntar(p, que); if (que === 'recoger' && sale) contar('recoger'); } };
     }
     if (t === 'animales') {
       const g = juego.partida.granja.animales; if (!g.length) return { falta: 'Todavía no tienes animales en la granja' }; const hambre = A.conHambre().length, M = e.animales;
       if (hambre && cuantos('pienso')) return { de: M.comedero, x: COMEDERO.x * C, y: COMEDERO.y * C + 14, seg, hacer: () => { const l = A.alimentar(); M.comer(l); if (l.length) Q.apuntar(p, 'comida', l.length); } };
-      if (A.comen().length && !A.pradoAbierto() && hora() < 20) return { de: M.puerta, x: M.puerta.x, y: M.puerta.y - 14, seg, hacer: () => M.usar(M.puerta) };
-      const l = [...M.ganado, ...M.colmenas].filter(q => A.toca(q.a)[0] !== 'ficha' && vale(q)), q = cerca(l); if (q) return { de: q, sigue: true, x: q.x + 20, y: q.y + 8, seg, hacer: () => { const [que] = A.toca(q.a); if (que === 'ficha') return; const n = que === 'coger' ? q.a.listo : 1; M.cuidar(q.a, que); Q.apuntar(p, que === 'coger' ? 'producto' : 'mimar', n); } };
+      if (A.comen().some(a => !A.fuera(a)) && !A.pradoAbierto() && hora() < 20) return { de: M.puerta, x: M.puerta.x, y: M.puerta.y - 14, seg, hacer: () => M.usar(M.puerta) };
+      const l = [...M.ganado, ...M.colmenas].filter(q => A.toca(q.a)[0] !== 'ficha' && vale(q) && q.x > 0 && q.y > 0 && q.x < 59 * C && q.y < 43 * C), q = cerca(l); if (q) return { de: q, sigue: true, x: q.x + 20, y: q.y + 8, seg, hacer: () => { const [que] = A.toca(q.a); if (que === 'ficha') return; const n = que === 'coger' ? q.a.listo : 1; M.cuidar(q.a, que); Q.apuntar(p, que === 'coger' ? 'producto' : 'mimar', n); } };
       return hambre ? { falta: 'Falta pienso en la mochila' } : null;
     }
     if (t === 'madera' || t === 'piedra') {

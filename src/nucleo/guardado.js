@@ -16,6 +16,7 @@ import { EN_VENTA, LIBROS, LOTES, PROYECTOS } from '../datos/comercios.js';
 import { MISIONES } from '../datos/misiones.js';
 import { MASCOTAS, GANADO, ACCESORIOS, COLORES_ACCESORIO, CARACTERES, MAX_MASCOTAS, EDIFICIOS_GRANJA, TEJIDOS } from '../datos/animales.js';
 import { PARCELAS, FIJAS, PISOS, MUROS, HUECOS, TEJADOS, ADORNOS, PINTURAS, PLANOS, esVentana } from '../datos/construir.js';
+import { COLORES_TREN, ESTACIONES_TREN } from '../datos/tren.js';
 import { OBRAS_PUEBLO } from '../datos/pueblo.js';
 import { ADORNOS_ARBOL, crearFiestas, FIESTAS, LUCES_ARBOL, MAX_ADORNOS, MONTONES, PETALOS, ROPA_FIESTA } from '../datos/fiestas.js';
 import { SUCESOS, TESOROS, HITOS } from '../datos/sucesos.js';
@@ -23,6 +24,8 @@ import { CARTAS } from '../datos/correo.js';
 import { MOSAICO, NIEBLA } from '../datos/zonas.js';
 import { PUNTOS_METEORITO } from './sucesos.js';
 import { HITOS_ALBUM, MAX_FOTOS, RECUERDOS } from '../datos/album.js';
+import { sanear } from './bancales.js';
+import { madura } from './huerta.js';
 import { obraNueva } from './obras.js';
 import { ficha as fichaSolar, MAX_SOLARES, TOPE } from './solares.js';
 import { claveColeccion, ficha } from './inventario.js';
@@ -58,7 +61,8 @@ export function revisar(d) {
   const ent = (v, a, b) => Math.floor(num(v, a, a, b)), tiene = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   if (d.inventario && typeof d.inventario === 'object') { n.inventario = {}; for (const [k, v] of Object.entries(d.inventario)) if (ficha(k) && v > 0) n.inventario[k] = ent(v, 1, 9999); }
   if (tiene(CULTIVOS, d.semilla)) n.semilla = d.semilla;
-  if (Array.isArray(d.huerta)) n.huerta = n.huerta.map((p, i) => { const q = d.huerta[i] || {}, c = tiene(CULTIVOS, q.c) ? q.c : null; const s = { a: !!q.a || !!c, c, d: c ? ent(q.d, 0, CULTIVOS[c].dias) : 0, r: !!q.r }; revisarParcela(s, q); return s; });
+  const parcelaDe = q => { q = q && typeof q === 'object' ? q : {}; const c = tiene(CULTIVOS, q.c) ? q.c : null, s = { a: !!q.a || !!c, c, d: c ? ent(q.d, 0, CULTIVOS[c].dias) : 0, r: !!q.r }; revisarParcela(s, q); return s; };
+  if (Array.isArray(d.huerta)) n.huerta = n.huerta.map((p, i) => parcelaDe(d.huerta[i]));
   if (Array.isArray(d.huerta)) revisarGigantes(n.huerta, d.huerta); revisarEspeciales(n.especiales, d.especiales); // desde la versión 12
   if (tiene(n.interiores, d.lugar) || tiene(CASAS_VECINOS, d.lugar) && !LOTES.includes(d.lugar)) n.lugar = d.lugar; // si se guardó en una tienda de Valdetoldos, se sigue en la puerta
   const revestir = q => ({ suelo: { tipo: uno(q.suelo?.tipo, SUELOS, 'tablas'), color: uno(q.suelo?.color, COLORES_SUELO, COLORES_SUELO[0]) }, pared: { tipo: uno(q.pared?.tipo, PAREDES, 'lisa'), color: uno(q.pared?.color, COLORES_PARED, COLORES_PARED[0]) } });
@@ -97,22 +101,23 @@ export function revisar(d) {
   // Desde la versión 5: mascotas, granja y ropa del telar
   let num0 = 0; const animal = (q, O) => { const o = O[q?.tipo]; num0 = Math.max(num0, ent(+String(q?.id).slice(1), 0, 1e6)); return { id: String(q.id).slice(0, 12), tipo: q.tipo, variedad: uno(q.variedad, o.variedades, o.variedades[0].id), nombre: texto(q.nombre, o.nombre, 16) }; }, dia = v => ent(v, 0, 1e6);
   n.mascotas = (Array.isArray(d.mascotas) ? d.mascotas : []).filter(q => tiene(MASCOTAS, q?.tipo)).slice(0, MAX_MASCOTAS).map(q => ({ ...animal(q, MASCOTAS), acc: { tipo: ACCESORIOS.some(a => a[0] === q.acc?.tipo) ? q.acc.tipo : 'nada', color: uno(q.acc?.color, COLORES_ACCESORIO, COLORES_ACCESORIO[0]) }, p: ent(q.p, 0, 9999), mimo: dia(q.mimo), jugo: dia(q.jugo), premio: dia(q.premio), sigue: q.sigue !== false, hallo: [dia(q.hallo?.[0]), ent(q.hallo?.[1], 0, 9)] }));
+  const casaFuera = q => typeof q.casa === 'string' && q.casa.length < 40 && q.casa.startsWith(`${GANADO[q.tipo].casa}#`) && Object.values(d.obras || {}).some(o => Array.isArray(o?.muebles) && o.muebles.some(m => m?.k === q.casa)); // versión 19
   const r = d.granja; if (r && typeof r === 'object') {
     for (const k of Object.keys(EDIFICIOS_GRANJA)) n.granja[k] = ent(r[k], 0, 3);
-    n.granja.animales = (Array.isArray(r.animales) ? r.animales : []).filter(q => tiene(GANADO, q?.tipo) && n.granja[GANADO[q.tipo].casa] > 0).slice(0, 15).map(q => ({ ...animal(q, GANADO), caracter: tiene(CARACTERES, q.caracter) ? q.caracter : 'tranquila', f: ent(q.f, 50, 100), comio: dia(q.comio), mimo: dia(q.mimo), pasto: dia(q.pasto), dias: ent(q.dias, 0, 99), listo: ent(q.listo, 0, 3), q: ent(q.q, 1, 3), corta: !!q.corta, edad: Number.isFinite(q.edad) ? ent(q.edad, 0, 9) : null }));
-    Object.assign(n.granja, { prado: dia(r.prado), cria: tiene(GANADO, r.cria) ? r.cria : null, telar: !!r.telar });
+    n.granja.animales = (Array.isArray(r.animales) ? r.animales : []).filter(q => tiene(GANADO, q?.tipo) && (n.granja[GANADO[q.tipo].casa] > 0 || casaFuera(q))).slice(0, 40).map(q => ({ ...animal(q, GANADO), caracter: tiene(CARACTERES, q.caracter) ? q.caracter : 'tranquila', f: ent(q.f, 50, 100), comio: dia(q.comio), mimo: dia(q.mimo), pasto: dia(q.pasto), dias: ent(q.dias, 0, 99), listo: ent(q.listo, 0, 3), q: ent(q.q, 1, 3), corta: !!q.corta, edad: Number.isFinite(q.edad) ? ent(q.edad, 0, 9) : null, ...(casaFuera(q) && { casa: q.casa }) }));
+    Object.assign(n.granja, { criaEn: tiene(GANADO, r.cria) && casaFuera({ tipo: r.cria, casa: r.criaEn }) ? r.criaEn : null, prado: dia(r.prado), cria: tiene(GANADO, r.cria) ? r.cria : null, telar: !!r.telar });
   }
   n.granja.sig = num0 + 1; n.prendas = [...Object.values(TEJIDOS).map(t => t.prenda?.[1]), ...Object.values(ROPA_FIESTA).flat().map(r => r[1])].filter(k => k && Array.isArray(d.prendas) && d.prendas.includes(k)); n.novedad = !!d.novedad;
   // Desde la versión 6: casas construidas, materiales recogidos y herramientas
   const limpia = (v, tipos, clave, adornos) => { if (!clave || !tiene(tipos, v?.t)) return null; const r = { t: v.t }, donde = esVentana(v.h) ? ['ventana', 'muro'] : adornos; if (PINTURAS.includes(v.c)) r.c = v.c; if (tipos === MUROS && tiene(HUECOS, v.h) && !MUROS[v.t].baja === !HUECOS[v.h].baja) { r.h = v.h; if (PINTURAS.includes(v.p)) r.p = v.p; } if (tiene(ADORNOS, v.a) && donde.includes(ADORNOS[v.a].en) && !MUROS[v.t]?.baja) r.a = v.a; return r; };
   // Desde la versión 16: obras sueltas, en cualquier claro del mapa
-  for (const [id, q] of Object.entries(d.solares || {}).slice(0, MAX_SOLARES)) { const m = /^s(\d{1,3})$/.exec(id); if (!m || !d.obras?.[id] || ![q?.x, q?.y].every(v => Number.isFinite(v) && Math.abs(v - Math.floor(v) - 0.25) < 1e-6)) continue; const s = n.solares[id] = fichaSolar(+m[1], num(q.x, 0.25, -30, ANCHO_MAPA), num(q.y, 0.25, -32, ALTO_MAPA), ent(q.ancho, 1, TOPE[0]), ent(q.fondo, 1, TOPE[1])); if (Array.isArray(q.cartel) && q.cartel.length === 2 && q.cartel.every(Number.isFinite)) s.cartel = [...q.cartel]; if (Array.isArray(q.plano) && q.plano.length === 2 && q.plano.every(Number.isInteger)) s.plano = [...q.plano]; n.obras[id] = obraNueva(); }
+  for (const [id, q] of Object.entries(d.solares || {}).slice(0, MAX_SOLARES)) { const m = /^s(\d{1,3})$/.exec(id); if (!m || !d.obras?.[id] || ![q?.x, q?.y].every(v => Number.isFinite(v) && Math.abs(v - Math.floor(v) - 0.25) < 1e-6)) continue; const s = n.solares[id] = fichaSolar(+m[1], num(q.x, 0.25, -36, ANCHO_MAPA), num(q.y, 0.25, -60, ALTO_MAPA), ent(q.ancho, 1, TOPE[0]), ent(q.fondo, 1, TOPE[1])); if (Array.isArray(q.cartel) && q.cartel.length === 2 && q.cartel.every(Number.isFinite)) s.cartel = [...q.cartel]; if (Array.isArray(q.plano) && q.plano.length === 2 && q.plano.every(Number.isInteger)) s.plano = [...q.plano]; n.obras[id] = obraNueva(); }
   const SOLARES = { ...Object.fromEntries(FIJAS.map(k => [k, PARCELAS[k]])), ...n.solares };
   for (const [id, P] of Object.entries(SOLARES)) {
     const q = d.obras?.[id], o = n.obras[id]; if (!q) continue; const casilla = k => { const m = /^(\d+),(\d+)$/.exec(k); return m && +m[1] < P.ancho && +m[2] < P.fondo; }, borde = k => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); return m && +m[2] <= P.ancho - (m[1] === 'h') && +m[3] <= P.fondo - (m[1] === 'v'); };
     const planta = (q, o, escalera) => {
-      for (const [capa, tipos, vale, ad] of [['suelo', PISOS, casilla, []], ['techo', TEJADOS, casilla, ['techo']], ['muro', MUROS, borde, ['muro']]]) for (const [k, v] of Object.entries(q[capa] || {})) { const r = limpia(v, tipos, vale(k), ad); if (r) o[capa][k] = r; }
-      let una = escalera; o.muebles = (Array.isArray(q.muebles) ? q.muebles : []).filter(m => tiene(MUEBLES, m?.id) && (m.id !== 'escalera' || (una && !(una = false)))).slice(0, 60).map(m => ({ id: m.id, x: ent(m.x, 0, P.ancho - 1), y: ent(m.y, 0, P.fondo - 1), g: ent(m.g, 0, 3), c: uno(m.c, MUEBLES[m.id].colores, MUEBLES[m.id].colores[0]) })); o.hecha = !!q.hecha;
+      for (const [capa, tipos, vale, ad] of [['suelo', PISOS, casilla, []], ['techo', TEJADOS, casilla, ['techo']], ['muro', MUROS, borde, ['muro']]]) for (const [k, v] of Object.entries(q[capa] || {})) { const r = limpia(v, tipos, vale(k), ad); if (r) o[capa][k] = r; if (r?.t === 'bancal') r.q = parcelaDe(v.q); if (r?.t === 'bancal' && r.q.c && madura(r.q) && !r.q.v && [0, 1, 2, 3].includes(v.q?.g)) r.q.g = v.q.g; } sanear(o.suelo);
+      let una = escalera; o.muebles = (Array.isArray(q.muebles) ? q.muebles : []).filter(m => tiene(MUEBLES, m?.id) && (m.id !== 'escalera' || (una && !(una = false)))).slice(0, 60).map(m => ({ id: m.id, x: ent(m.x, 0, P.ancho - 1), y: ent(m.y, 0, P.fondo - 1), g: ent(m.g, 0, 3), c: uno(m.c, MUEBLES[m.id].colores, MUEBLES[m.id].colores[0]), ...(MUEBLES[m.id].casa && typeof m.k === 'string' && m.k.length < 40 && m.k.startsWith(`${MUEBLES[m.id].casa}#`) && { k: m.k, n: ent(m.n, 1, 3) }) })); o.hecha = !!q.hecha;
     };
     planta(q, o, Object.keys(q.alta?.suelo || {}).length > 2); if (q.alta && typeof q.alta === 'object') planta(q.alta, o.alta, false); o.plano = tiene(PLANOS, q.plano) ? q.plano : null;
   }
@@ -123,6 +128,8 @@ export function revisar(d) {
     for (const [k, O] of Object.entries(OBRAS_PUEBLO)) { const h = w.hechas?.[k]; if (Number.isFinite(h)) n.crece.hechas[k] = ent(h, 0, 1e6); else if (w.dado?.[k] && typeof w.dado[k] === 'object') { n.crece.dado[k] = {}; for (const [m, q] of Object.entries(O.usa)) if (w.dado[k][m] > 0) n.crece.dado[k][m] = ent(w.dado[k][m], 1, q); } }
     if (tiene(SOLARES, w.inquilina?.parcela)) n.crece.inquilina = { parcela: w.inquilina.parcela, dia: ent(w.inquilina.dia, 0, 1e6) }; n.crece.nota = !!w.nota; n.crece.botella = ent(w.botella, 0, 1e6);
   }
+  // Desde la versión 19: el tren
+  { const t = d.tren; if (t && typeof t === 'object') n.tren = { nombre: typeof t.nombre === 'string' ? t.nombre.trim().slice(0, 16) : '', color: ent(t.color, 0, COLORES_TREN.length - 1), viajes: ent(t.viajes, 0, 1e6), estaciones: ESTACIONES_TREN.map(E => E.id).filter(id => Array.isArray(t.estaciones) && t.estaciones.includes(id)), carga: ent(t.carga, 0, 1e6) }; }
   const hecha = k => n.crece.hechas[k] != null, sitio = EDIFICIOS.find(b => b.interior === n.lugar); if (d.lugar === 'cueva' && hecha('cueva')) n.lugar = 'cueva'; else if (sitio?.obra && !hecha(sitio.obra)) n.lugar = null;
   // Desde la versión 8: el calendario y las fiestas
   n.calendario = { salto: ent(d.calendario?.salto, 0, 1e6), carta: !!d.calendario?.carta }; n.mojado = ent(d.mojado, 0, 1e6);

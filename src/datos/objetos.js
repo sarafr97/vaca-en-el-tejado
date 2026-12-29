@@ -6,6 +6,7 @@ export const DECORADO = {
   roble: { w: 84, h: 100, choque: [20, 12], sombra: [34, 11], variantes: 3, viento: true },
   pino: { w: 96, h: 112, choque: [16, 12], sombra: [36, 11], variantes: 2, viento: true },
   cipres: { w: 40, h: 112, choque: [16, 12], sombra: [17, 7], variantes: 1, viento: true },
+  almendro: { w: 72, h: 80, choque: [16, 12], sombra: [28, 9], variantes: 2, viento: true },
   frutal: { w: 72, h: 80, choque: [16, 12], sombra: [28, 9], variantes: 1, viento: true },
   arbusto: { w: 46, h: 36, choque: [30, 12], sombra: [21, 7], variantes: 3 },
   roca: { w: 40, h: 30, choque: [30, 14], sombra: [18, 6], variantes: 2 },

@@ -53,9 +53,10 @@ export function cerrar(id) {
 }
 /** Dónde cabe un plano entero, lo más cerca posible de un punto de la obra. Devuelve [x, y] o null. */
 export function sitioPlano(id, p, [cx, cy]) {
-  const P = PARCELAS[id], L = PLANOS[p], o = juego.partida.obras[id]; let mejor = null, d = 1e9; const celdas = [...new Set([L, L.alta].filter(Boolean).flatMap(q => [...Object.keys(q.suelo), ...Object.keys(q.techo)]))].map(partes), muros = Object.keys(L.muro).map(partes);
+  const P = PARCELAS[id], L = PLANOS[p], o = juego.partida.obras[id]; let mejor = null, d = 1e9; const celdas = [...new Set([L, L.alta].filter(Boolean).flatMap(q => [...Object.keys(q.suelo), ...Object.keys(q.techo)]))].map(partes), nivel = L.cerca ? 0 : 1, muros = Object.keys(L.muro).map(partes);
+  if (L.cerca) { celdas.length = 0; for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) celdas.push([x, y]); }
   for (let y = 0; y <= P.fondo - L.h; y++) for (let x = 0; x <= P.ancho - L.w; x++) { const q = Math.hypot(x + L.w / 2 - cx, y + L.h / 2 - cy); if (q >= d) continue;
-    if (celdas.every(([a, b]) => { const k = `${a + x},${b + y}`; return permiso.nivel(a + x, b + y) > 1 && !o.suelo[k] && !o.techo[k] && !o.alta.suelo[k]; }) && muros.every(([t, a, b]) => { const k = `${t},${a + x},${b + y}`; return !o.muro[k] && !permiso.ajeno(k); }) && !o.muebles.some(m => { const [w, f] = medidas(m); return m.x < x + L.w && m.x + w > x && m.y < y + L.h && m.y + f > y; })) { d = q; mejor = [x, y]; } }
+    if (celdas.every(([a, b]) => { const k = `${a + x},${b + y}`; return permiso.nivel(a + x, b + y) > nivel && !o.suelo[k] && !o.techo[k] && !o.alta.suelo[k]; }) && muros.every(([t, a, b]) => { const k = `${t},${a + x},${b + y}`; return !o.muro[k] && !permiso.ajeno(k); }) && !o.muebles.some(m => { const [w, f] = medidas(m); return m.x < x + L.w && m.x + w > x && m.y < y + L.h && m.y + f > y; })) { d = q; mejor = [x, y]; } }
   return mejor;
 }
 /** ¿Hay algo construido en este punto del mapa? En casillas. Los muebles y las vallas también cuentan. */

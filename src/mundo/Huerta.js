@@ -10,7 +10,8 @@ import { sprite } from '../arte/alimentos.js';
 import { senal } from '../arte/senales.js';
 import { G, Obra, X3, Z3, aclarar, azarCon, cartelito, mezclar, oscurecer } from '../tres/obra.js';
 import { material } from '../tres/obra.js';
-import { esEspecial, cuadrado } from '../nucleo/especiales.js';
+import { esEspecial } from '../nucleo/especiales.js';
+import { bancales } from '../nucleo/bancales.js';
 import { bloquear, PUEBLO } from './rutas.js';
 import { LISO, VERDE, gigante, planta } from '../tres/plantas.js';
 
@@ -28,33 +29,46 @@ function tierra(estado, abono) {
 }
 export class Huerta {
   constructor(escena) {
-    this.e = escena; this.suelos = Object.fromEntries(['libre', 'arada', 'mojada'].map(k => [k, tierra(k)])); this.geos = {}; for (const k of ['arada', 'mojada']) this.suelos[`${k}+`] = tierra(k, true); this.bloqueados = [];
+    this.e = escena; this.suelos = Object.fromEntries(['libre', 'arada', 'mojada'].map(k => [k, tierra(k)])); this.geos = {}; for (const k of ['arada', 'mojada']) this.suelos[`${k}+`] = tierra(k, true); this.bloqueados = []; this.sueltas = []; this.clave = '';
     this.parcelas = Array.from({ length: COLUMNAS * FILAS }, (_, i) => {
-      const x = X0 + (i % COLUMNAS + 0.5) * AN, y = Y0 + (Math.floor(i / COLUMNAS) + 0.5) * AL, suelo = new T.Mesh(this.suelos.libre, LISO), verde = new T.Mesh(this.suelos.libre, VERDE), brillo = senal('chispa');
-      suelo.position.set(X3(x), 0, Z3(y)); verde.position.set(X3(x), 0.09, Z3(y)); brillo.position.set(X3(x) + 0.35, 0.9, Z3(y)); suelo.receiveShadow = verde.receiveShadow = verde.castShadow = true; verde.visible = brillo.visible = false; escena.fuera.add(suelo, verde, brillo);
-      return { id: i === 8 ? 'huerta' : undefined, parcela: i, nombre: '', suelo, verde, brillo, x, y, px: x, py: y, zona: [x - AN / 2, y - AL / 2, AN, AL], alto3: 0.85, alcance: 8, dentro: true, get verbo() { return siguiente(juego.partida.huerta[i])[1]; } };
+      const o = this.parcela(X0 + (i % COLUMNAS + 0.5) * AN, Y0 + (Math.floor(i / COLUMNAS) + 0.5) * AL, AN, AL); o.id = i === 8 ? 'huerta' : undefined; o.parcela = i; Object.defineProperty(o, 'datos', { get: () => juego.partida?.huerta[i] }); return o;
     });
     al('dia', () => this.pintar());
   }
+  get todas() { return [...this.parcelas, ...this.sueltas]; }
+  /** Una parcela en el mundo, con su tierra, su planta y su brillo. */
+  parcela(x, y, an, al) {
+    const suelo = new T.Mesh(this.suelos.libre, LISO), verde = new T.Mesh(this.suelos.libre, VERDE), brillo = senal('chispa');
+    suelo.position.set(X3(x), 0, Z3(y)); verde.position.set(X3(x), 0.09, Z3(y)); brillo.position.set(X3(x) + 0.35, 0.9, Z3(y)); suelo.receiveShadow = verde.receiveShadow = verde.castShadow = true; verde.visible = brillo.visible = false; this.e.fuera.add(suelo, verde, brillo);
+    return { nombre: '', suelo, verde, brillo, x, y, px: x, py: y, an, al, zona: [x - an / 2, y - al / 2, an, al], alto3: 0.85, alcance: 8, dentro: true, get verbo() { return this.datos ? siguiente(this.datos)[1] : ''; } };
+  }
+  /** Pone en el mundo los bancales de las obras, que cambian al construir. */
+  cuadrar() {
+    const l = bancales(), k = l.map(b => `${b.x},${b.y}`).join(' '); if (k !== this.clave) {
+      this.clave = k; const e = this.e, antes = new Map(this.sueltas.map(o => [`${o.px},${o.py}`, o])); this.sueltas = l.map((b, i) => { const c = `${b.x * C},${b.y * C}`; let o = antes.get(c); if (o) antes.delete(c); else { o = this.parcela(b.x * C, b.y * C, C, C); o.suelo.scale.x = 0.8; o.suelo.position.y = 0.035; e.exteriores.push(o); } o.parcela = this.parcelas.length + i; return o; });
+      for (const o of antes.values()) { for (const m of [o.suelo, o.verde, o.brillo]) m.removeFromParent(); o.oculto = true; o.fuera = true; } if (antes.size) for (let i = e.exteriores.length; i--;) if (e.exteriores[i].fuera) e.exteriores.splice(i, 1);
+    }
+    l.forEach((b, i) => { this.sueltas[i].datos = b.q; });
+  }
   geo(id, n, v = '') { return (this.geos[id + n + v] ??= (v === 'giga' ? gigante(id) : planta(id, n, v)).geometria()); }
   /** Un gigante ocupa sitio de verdad: no se puede atravesar. */
-  ocupar(l) {
-    if (String(l) === String(this.bloqueados)) return; const caja = i => { const [a, , , d] = cuadrado(i).map(k => this.parcelas[k]), x = (a.px + d.px) / 2, y = (a.py + d.py) / 2; return [Math.round((x - 24) / 16) * 16, Math.round((y - 18) / 16) * 16, 48, 32]; };
-    for (const i of this.bloqueados) bloquear(...caja(i), 0, PUEBLO); for (const i of l) bloquear(...caja(i), 1, PUEBLO); this.bloqueados = l; this.e.despegar?.();
+  ocupar(jefes) {
+    const l = jefes.map(a => [Math.round((a.px + a.an / 2 - 24) / 16) * 16, Math.round((a.py + a.al / 2 - 18) / 16) * 16, 48, 32]); if (String(l) === String(this.bloqueados)) return;
+    for (const q of this.bloqueados) bloquear(...q, 0, PUEBLO); for (const q of l) bloquear(...q, 1, PUEBLO); this.bloqueados = l; this.e.despegar?.();
   }
   /** El gigante se usa como una sola cosa, desde cualquiera de sus lados: la primera parcela abarca las cuatro. */
   medir(o, jefe, tapada) {
-    const n = jefe ? 2 : 1; o.oculto = tapada; o.dentro = !jefe; o.alto3 = jefe ? 1.9 : 0.85; o.x = o.px + (jefe ? AN / 2 : 0); o.y = o.py + (jefe ? AL / 2 : 0); o.zona = [o.px - AN / 2, o.py - AL / 2, AN * n, AL * n];
+    const n = jefe ? 2 : 1; o.oculto = tapada; o.dentro = !jefe; o.alto3 = jefe ? 1.9 : 0.85; o.x = o.px + (jefe ? o.an / 2 : 0); o.y = o.py + (jefe ? o.al / 2 : 0); o.zona = [o.px - o.an / 2, o.py - o.al / 2, o.an * n, o.al * n];
   }
   pintar() {
-    const grandes = []; this.parcelas.forEach((o, i) => {
-      const p = juego.partida?.huerta[i], jefe = p?.g === i; this.medir(o, jefe, p?.g != null && !jefe); o.suelo.geometry = this.suelos[!p?.a ? 'libre' : (p.r ? 'mojada' : 'arada') + (p.b ? '+' : '')]; o.verde.visible = !!p?.c && (p.g == null || jefe); if (jefe) grandes.push(i);
+    this.cuadrar(); const grandes = [], fijas = this.parcelas.length; this.todas.forEach((o, i) => {
+      const p = o.datos, jefe = p?.g != null && p.g === (i < fijas ? i : 0); this.medir(o, jefe, p?.g != null && !jefe); o.suelo.geometry = this.suelos[!p?.a ? 'libre' : (p.r ? 'mojada' : 'arada') + (p.b ? '+' : '')]; o.verde.visible = !!p?.c && (p.g == null || jefe); if (jefe) grandes.push(o);
       if (o.verde.visible) { o.verde.geometry = jefe ? this.geo(p.c, 3, 'giga') : this.geo(p.c, etapa(p), madura(p) && p.v ? p.v : ''); o.verde.material = materialDe(p.v); } o.verde.position.set(X3(o.x), 0.09, Z3(o.y));
       o.raro = !!p && esEspecial(p) && (p.g == null || jefe) ? (jefe ? 'giga' : p.v) : null; o.brillo.visible = !!(p && madura(p) && (p.g == null || jefe)); o.brillo.position.set(X3(o.x) + (jefe ? 0.7 : 0.35), jefe ? 1.9 : 0.9, Z3(o.y)); o.brillo.scale.setScalar(o.brillo.userData.alto * (o.raro ? 1.7 : 1));
     }); this.ocupar(grandes);
   }
   usar(o, ayuda) {
-    const p = juego.partida.huerta[o.parcela], { que, sale } = trabajar(p, ayuda), e = this.e, x = X3(o.x), z = Z3(o.y);
+    const p = o.datos, { que, sale } = trabajar(p, ayuda), e = this.e, x = X3(o.x), z = Z3(o.y);
     if (que === 'elegir') { avisar('elegirSemillas'); return; }
     this.pintar(); if (!que || ayuda?.sinVer) return sale; const motas = { labrar: 'tierra', plantar: 'tierra', regar: 'gota', recoger: 'chispa' }[que];
     for (let i = 0; i < 14; i++) {
@@ -66,8 +80,8 @@ export class Huerta {
     return sale;
   }
   latir(t) {
-    if (t - (this.mota || 0) > 0.3) { this.mota = t; const l = this.parcelas.filter(o => o.raro && o.raro !== 'raro'), o = l[Math.floor(Math.random() * l.length)]; if (o) { const m = senal('chispa'), g = o.raro === 'giga', a = Math.random() * 6.3, r = g ? 1.1 : 0.42, X = o.verde.position.x + Math.cos(a) * r, Z = o.verde.position.z + Math.sin(a) * r, y = 0.2 + Math.random() * (g ? 1.2 : 0.4); m.material.color.set(MOTAS[o.raro] || '#fff6c8'); m.position.set(X, y, Z); this.e.senales.add(m); this.e.efecto(1.3, q => { m.position.y = y + q * 0.7; m.material.opacity = Math.sin(q * Math.PI); }, () => m.removeFromParent()); } }
-    for (const o of this.parcelas) if (o.brillo.visible) { o.brillo.material.opacity = 0.5 + 0.5 * Math.sin(t * 4 + o.parcela); o.brillo.material.rotation = t * 0.6; }
+    if (t - (this.mota || 0) > 0.3) { this.mota = t; const l = this.todas.filter(o => o.raro && o.raro !== 'raro'), o = l[Math.floor(Math.random() * l.length)]; if (o) { const m = senal('chispa'), g = o.raro === 'giga', a = Math.random() * 6.3, r = g ? 1.1 : 0.42, X = o.verde.position.x + Math.cos(a) * r, Z = o.verde.position.z + Math.sin(a) * r, y = 0.2 + Math.random() * (g ? 1.2 : 0.4); m.material.color.set(MOTAS[o.raro] || '#fff6c8'); m.position.set(X, y, Z); this.e.senales.add(m); this.e.efecto(1.3, q => { m.position.y = y + q * 0.7; m.material.opacity = Math.sin(q * Math.PI); }, () => m.removeFromParent()); } }
+    for (const o of this.todas) if (o.brillo.visible) { o.brillo.material.opacity = 0.5 + 0.5 * Math.sin(t * 4 + o.parcela); o.brillo.material.rotation = t * 0.6; }
   }
 }
 /** Lo recogido sube, se ve un momento y desaparece. */

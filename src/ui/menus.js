@@ -18,7 +18,7 @@ import { abrirVentana, aviso } from './ventana.js';
 const CERCANIA = [[0.75, 'Lejos'], [1, 'Normal'], [1.5, 'Cerca'], [2.8, 'A pie de calle']];
 const nombreDe = id => ZONAS[id]?.nombre || (id === 'playa' ? 'La playa' : 'El bosque hondo');
 /** Sitios a los que se puede ir desde el mapa: [nombre, x, y, obra que lo añade]. */
-const VIAJES = [['Tu casa', 9, 17.4], ['Plaza', 24, 25.6], ['Playa', 20, 48.6, 'playa'], ['Bosque hondo', 64, 22.6, 'bosque'], ...Object.entries(ZONAS).map(([id, z]) => [z.nombre, ...z.ir, id])];
+const VIAJES = [['Tu casa', 9, 17.4], ['Plaza', 24, 25.6], ['Playa', 20, 48.6, 'playa'], ['Bosque hondo', 64, 22.6, 'bosque'], ...Object.entries(ZONAS).map(([id, z]) => [z.nombre, ...z.ir, z.tren || id])];
 export function abrirMapa(escena) {
   const lienzo = el('canvas', { width: PLANO.ancho * 12, height: PLANO.alto * 12 }); escena.plano(lienzo);
   const pos = (x, y) => ({ left: `${(x / T - PLANO.x) / PLANO.ancho * 100}%`, top: `${(y / T - PLANO.y) / PLANO.alto * 100}%` });

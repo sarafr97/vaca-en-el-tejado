@@ -32,7 +32,7 @@ export class Obras {
   }
   origen(id) { const P = PARCELAS[id]; return [P.x * C, P.y * C]; }
   grupos(id) { for (const k of [id, `${id}+`]) if (!this.hechas[k]) { const g = new T.Group(); this.e.fuera.add(g); this.hechas[k] = { g, puertas: [], piezas: [], humo: [] }; } }
-  pintarTodo() { for (const k of Object.keys(this.hechas)) if (!PARCELAS[O.baja(k)]) this.olvidar(k); this.sinSuelo = true; for (const id of ids()) this.pintar(id); this.sinSuelo = false; this.chocarSueltas(); this.segar(); }
+  pintarTodo() { for (const k of Object.keys(this.hechas)) if (!PARCELAS[O.baja(k)]) this.olvidar(k); this.sinSuelo = true; for (const id of ids()) this.pintar(id); this.sinSuelo = false; this.e.huerta?.pintar(); this.chocarSueltas(); this.segar(); }
   /** Quita del mundo una planta de una obra que ya no existe. */
   olvidar(k) { const h = this.hechas[k]; if (!h) return; this.quitarPlaca(h); for (const q of ['modelo', 'cuerda']) if (h[q]) soltar(q === 'modelo' ? h.modelo.g : h[q]); h.g.removeFromParent(); delete this.hechas[k]; }
   segar() { if (juego.partida) segar(this.e.terreno, (x, z) => S.hayObra(x + 24, z + 21)); else segar(this.e.terreno, () => false); }
@@ -71,7 +71,7 @@ export class Obras {
       const h = this.hechas[k], alta = O.esAlta(k), e = alta && o && O.escalera(id); if (h.modelo) soltar(h.modelo.g); h.modelo = null; h.puertas = []; h.humo = []; this.amueblar(k); if (!o) continue;
       h.modelo = modelar(O.obra(k), this.e.estacion, this.e.luz.propias, alta ? { alta, escalera: e ? { tramo: tramo(e), sube: sube(e), c: e.c } : null } : { encima: o.alta }); h.g.add(h.modelo.g); h.puertas = h.modelo.puertas; h.humo = h.modelo.humo.map(([x, y, z]) => [x + P.x - 24, y + h.g.position.y, z + P.y - 21]);
     }
-    h.vez = (h.vez || 0) + 1; this.rotular(id); if (choques) this.chocar(id); this.verTecho(id); if (P.libre && !this.sinSuelo) this.e.recursos.tapar(id);
+    h.vez = (h.vez || 0) + 1; this.rotular(id); if (choques) this.chocar(id); this.verTecho(id); if (!this.sinSuelo) this.e.huerta?.pintar(); if (P.libre && !this.sinSuelo) this.e.recursos.tapar(id);
   }
 
   // ---------- La placa con el nombre de quien vive ----------
@@ -96,7 +96,7 @@ export class Obras {
   amueblar(id) {
     const h = this.hechas[id], l = juego.partida ? O.obra(id).muebles : []; h.piezas = h.piezas.filter(p => l.includes(p.m) || void p.g.removeFromParent()); for (const m of l) { let p = h.piezas.find(p => p.m === m); if (!p) { p = { m }; h.piezas.push(p); } this.vestir(id, p); }
   }
-  vestir(id, p) { const k = p.m.id + p.m.c; if (p.clave !== k) { p.g?.removeFromParent(); p.g = crearMueble(p.m.id, p.m.c); p.g.userData.pieza = p; p.clave = k; this.hechas[id].g.add(p.g); } this.situar(id, p); }
+  vestir(id, p) { const k = p.m.id + p.m.c + (p.m.n || ''); if (p.clave !== k) { p.g?.removeFromParent(); p.g = crearMueble(p.m.id, p.m.c, p.m.n); p.g.userData.pieza = p; p.clave = k; this.hechas[id].g.add(p.g); } this.situar(id, p); }
   situar(id, p) {
     const m = p.m, g = m.g || 0, [w, f] = O.medidas(m), pared = O.tipoMueble(m) === 'pared', x = m.x + w / 2, z = m.y + f / 2, q = 0.09, y = m.id === 'escalera' ? -0.015 : O.obra(id).suelo[`${m.x},${m.y}`] ? PISO : 0; p.g.rotation.y = g * Math.PI / 2;
     p.g.position.set(pared ? [x, m.x + q, x, m.x + w - q][g] : x, pared ? COLGADO : y, pared ? [m.y + q, z, m.y + f - q, z][g] : z);
@@ -129,10 +129,10 @@ export class Obras {
       for (const m of o.muebles) { const d = MUEBLES[m.id], [w, f] = O.medidas(m), pared = O.tipoMueble(m) === 'pared'; if (d.luz) this.luces.push({ x: X3(X) + m.x + w / 2, y: 1.6 + alto, z: Z3(Y) + m.y + f / 2, fuerza: pared ? 0.45 : 0.8 }); if (d.accion && d.accion !== 'negocio') { const z = [X + m.x * C, Y + m.y * C, w * C, f * C]; this.usables.push({ accion: d.accion, verbo: d.verbo, nombre: '', obra: O.baja(id), x: z[0] + z[2] / 2, y: z[1] + z[3] / 2, zona: z, alto3: m.id === 'espejo' ? 1.7 : 1.05, get oculto() { return mio.aqui !== id; } }); } }
       for (const [k, v] of Object.entries(o.muro)) if (v.a === 'farol') { const [d, x, y] = O.partes(k), s = haciaFuera(o, k); this.luces.push({ x: X3(X) + x + (d === 'h' ? 0.5 : s * 0.4), y: 1.6 + alto, z: Z3(Y) + y + (d === 'h' ? s * 0.4 : 0.5), fuerza: 0.6 }); }
       if (o.hecha && !this.luces.some(l => l.y > alto && l.y < alto + 2 && parcelaEn((l.x + 24) * C, (l.z + 21) * C) === O.baja(id))) { const q = Object.keys(o.suelo).map(O.partes); if (q.length) this.luces.push({ x: X3(X) + q.reduce((n, c) => n + c[0], 0) / q.length + 0.5, y: 1.9 + alto, z: Z3(Y) + q.reduce((n, c) => n + c[1], 0) / q.length + 0.5, fuerza: 0.4 }); }
-    } this.e.unirLuces();
+    } this.e.unirLuces(); if (!this.modo) this.e.animales?.ponerCasas();
   }
   /** Altura del suelo de madera o losa en un punto 3D. alta: para quien está en la planta de arriba. */
-  pisada(x, z, alta) { if (!juego.partida) return 0; if (alta) return SUELO_ALTO; for (const id in PARCELAS) { const P = PARCELAS[id], a = Math.floor(x + 24 - P.x), b = Math.floor(z + 21 - P.y); if (a >= 0 && b >= 0 && a < P.ancho && b < P.fondo && (!P.libre || juego.partida.obras[id].suelo[`${a},${b}`])) return juego.partida.obras[id].suelo[`${a},${b}`] ? PISO : 0; } return 0; }
+  pisada(x, z, alta) { if (!juego.partida) return 0; if (alta) return SUELO_ALTO; for (const id in PARCELAS) { const P = PARCELAS[id], a = Math.floor(x + 24 - P.x), b = Math.floor(z + 21 - P.y); if (a >= 0 && b >= 0 && a < P.ancho && b < P.fondo && (!P.libre || juego.partida.obras[id].suelo[`${a},${b}`])) { const s = juego.partida.obras[id].suelo[`${a},${b}`]; return s ? (s.t === 'bancal' ? 0.04 : PISO) : 0; } } return 0; }
   /** Bajo qué tejado está quien juega: una planta de una parcela. */
   bajoTecho() { if (this.arriba) return `${this.arriba}+`; const j = this.e.jug, id = parcelaEn(j.x, j.y); if (!id || this.e.lugar) return undefined; const [X, Y] = this.origen(id), k = `${Math.floor((j.x - X) / C)},${Math.floor((j.y - Y) / C)}`, o = juego.partida.obras[id]; return o.techo[k] || o.suelo[k] || o.alta.suelo[k] ? id : undefined; }
   /** Aparta lo que taparía a quien juega: el tejado de su planta y, si está abajo, toda la de arriba. */
@@ -154,7 +154,7 @@ export class Obras {
   }
   actualizar(dt) {
     if (!juego.partida) return; if (this.sucio) this.repasar(); this.sujetar(); const a = this.bajoTecho(); if (a !== this.aqui) { this.aqui = a; for (const id of ids()) this.verTecho(id); }
-    const j = this.e.jug, cerca = !this.e.lugar && !this.e.barca.on; if (cerca !== this.cerca) { this.cerca = cerca; avisar('parcela', cerca); }
+    const j = this.e.jug, cerca = !this.e.lugar && !this.e.barca.on && !this.e.tren?.on; if (cerca !== this.cerca) { this.cerca = cerca; avisar('parcela', cerca); }
     for (const id of plantas()) { const P = O.parcela(id), alta = O.esAlta(id), anda = alta === !!this.arriba ? [j] : [], otros = this.e.equipo.lista.filter(o => !o.dentro && alta === !!(this.arriba && o.p.tarea === 'conmigo')); for (const p of this.hechas[id].puertas) { const lejos = o => Math.hypot(p.x + P.x - o.x / C, p.z + P.y - o.y / C), d = Math.min(99, ...anda.map(lejos), ...otros.map(lejos)), q = !this.modo && !this.e.lugar && d < 0.95 ? 1 : 0; if (Math.abs(q - p.a) < 0.002) continue; p.a += (q - p.a) * Math.min(1, dt * 9); p.m.rotation.y = p.giro + p.abre * p.a * 1.75; } }
   }
 }

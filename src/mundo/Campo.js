@@ -12,6 +12,7 @@ import { X3, Z3 } from '../tres/obra.js';
 import { pisada } from '../tres/terreno.js';
 import { VERDE, silvestre } from '../tres/plantas.js';
 import { cromo, saltar } from './Huerta.js';
+import { enVia } from '../datos/tren.js';
 import { enCamino, enGranja, enHuerta, enPlaza, enSolarPueblo, parcelaEn } from './zonas.js';
 import { alcanzables } from './rutas.js';
 
@@ -24,7 +25,7 @@ export class Campo {
     const azar = azarCon(p.dia * 613 + 11), est = fecha().estacion.id, sitios = []; let i = 0;
     for (const [id, s] of Object.entries(SILVESTRE)) if (s.estaciones.includes(est)) for (let k = 0; k < s.n; k++) {
       if (s.obra && !aMano(s.obra)) { i++; continue; } const llega = this.lejos[s.obra] || this.llega;
-      let x, y, bien = false; for (let v = 0; v < 60 && !bien; v++) { const z = elegir(s.zonas, azar); x = (z[0] + azar() * z[2]) * C; y = (z[1] + azar() * z[3]) * C; bien = llega(x, y) && !enSolarPueblo(x, y, 8) && !enHuerta(x, y, 30) && !enGranja(x, y, 12) && !enPlaza(x, y, 10) && !parcelaEn(x, y, 12) && !(s.obra in ZONAS && enCamino(x, y, 4)) && !this.e.recursos.cosas.some(o => Math.hypot(o.x - x, o.y - y) < 34) && !this.e.exteriores.some(o => !o.persona && Math.hypot(o.x - x, o.y - y) < 50) && !sitios.some(([a, b]) => Math.hypot(a - x, b - y) < 46); }
+      let x, y, bien = false; for (let v = 0; v < 60 && !bien; v++) { const z = elegir(s.zonas, azar); x = (z[0] + azar() * z[2]) * C; y = (z[1] + azar() * z[3]) * C; bien = llega(x, y) && !enVia(x / C, y / C, 1.3) && !enSolarPueblo(x, y, 8) && !enHuerta(x, y, 30) && !enGranja(x, y, 12) && !enPlaza(x, y, 10) && !parcelaEn(x, y, 12) && !(s.obra in ZONAS && enCamino(x, y, 4)) && !this.e.recursos.cosas.some(o => Math.hypot(o.x - x, o.y - y) < 34) && !this.e.exteriores.some(o => !o.persona && Math.hypot(o.x - x, o.y - y) < 50) && !sitios.some(([a, b]) => Math.hypot(a - x, b - y) < 46); }
       const n = i++; if (!bien) continue; sitios.push([x, y]); const giro = azar() * 6.28; if (p.campo.hechos.includes(n)) continue;
       const modelo = new T.Mesh(this.geos[id] ??= silvestre(id).geometria(), VERDE), destello = senal('chispa'); modelo.position.set(X3(x), y > 44 * C ? pisada(X3(x), Z3(y)) : 0, Z3(y)); modelo.rotation.y = giro; modelo.scale.setScalar(1.15); modelo.castShadow = modelo.receiveShadow = true; destello.position.set(X3(x) + 0.12, 0.5, Z3(y)); this.e.fuera.add(modelo, destello);
       this.cosas.push({ n, tipo: id, accion: 'campo', verbo: 'Recoger', nombre: s.nombre.toLowerCase(), modelo, destello, x, y, zona: [x - 8, y - 6, 16, 10], alto3: 0.55, brillo: azar() * 6 });
