@@ -1,5 +1,5 @@
 // Reglas de las personas de la partida: quién vive dónde, qué tarea tiene y cuánto ha hecho hoy.
-import { CUENTAS, MAS_CON_TALENTO, MAX_PERSONAS, POR_CASA, TAREAS } from '../datos/equipo.js';
+import { CUENTAS, LUGARES, MAS_CON_TALENTO, MAX_PERSONAS, POR_CASA, TAREAS } from '../datos/equipo.js';
 import { CULTIVOS } from '../datos/cultivos.js';
 import { EDIFICIOS } from '../datos/mapa.js';
 import { PARCELAS } from '../datos/construir.js';
@@ -12,6 +12,9 @@ import { casasHabitables } from './pueblo.js';
 import { placa } from './hogar.js';
 import { contar } from './amistad.js';
 import { avisar } from './eventos.js';
+import { NIEBLA } from '../datos/zonas.js';
+import { bancales } from './bancales.js';
+import { casasFuera, deEdificio } from './animales.js';
 
 export const gente = () => juego.partida.personajes;
 export const habitantes = casa => gente().filter(p => p.casa === casa);
@@ -25,7 +28,26 @@ export function sumarPersona({ nombre, talento, apariencia }) {
   const p = { nombre, talento, apariencia, casa, tarea: 'libre', rutina: 'mixta', aficion: null, x: x * C, y: y * C, dir: 'abajo', hoy: jornada(), ayer: null }; gente().push(p); contar('gente'); avisar('equipo'); return p;
 }
 export function mudar(p, casa) { if (!conSitio(p).includes(casa)) return false; p.casa = casa; avisar('equipo'); return true; }
-export function asignar(p, tarea) { if (p.tarea === tarea) return; p.tarea = tarea; if (!['libre', 'conmigo'].includes(tarea)) contar('tarea'); avisar('tarea', p); }
+/** sitio: la zona a la que va (LUGARES), o null para la del pueblo. */
+export function asignar(p, tarea, sitio = p.sitio || null) { if (p.tarea === tarea && (p.sitio || null) === sitio) return; const otra = p.tarea !== tarea; p.tarea = tarea; p.sitio = sitio; if (otra && !['libre', 'conmigo'].includes(tarea)) contar('tarea'); avisar('tarea', p); }
+
+// ---------- Dónde trabaja ----------
+/** ¿Está en el pueblo? En casillas. Ahí trabaja quien no tiene otro sitio. */
+export const delPueblo = (x, y) => x > 0 && y > 0 && x < 59 && y < 43;
+/** Zona del mapa en la que cae una huerta o un corral, o null si es el pueblo. En los huecos entre zonas, la más cercana. */
+export function zonaDe(x, y) {
+  if (delPueblo(x, y)) return null; if (y > 71 && x > 2 && x < 30) return 'embarcadero'; let z = null, d = Infinity;
+  for (const [id, a, b, w, h] of NIEBLA) { const q = Math.hypot(Math.max(a - x, x - a - w, 0), Math.max(b - y, y - b - h, 0)); if (q < d && LUGARES[id] && id !== 'embarcadero') { d = q; z = id; } } return z;
+}
+export const TIENE_SITIO = { huerta: 'Huerta', animales: 'Granja' };
+/** Huertas o granjas a las que se puede mandar a alguien, sin contar la del pueblo: { id, nombre, n, puntos: [[x, y]] en casillas, casas }. n: bancales o animales. */
+export function sitios(tarea) {
+  const m = new Map(); if (!TIENE_SITIO[tarea]) return []; const mete = (x, y, n, e) => { const id = zonaDe(x, y); if (!id) return; if (!m.has(id)) m.set(id, { id, nombre: `${TIENE_SITIO[tarea]} ${LUGARES[id]}`, n: 0, puntos: [], casas: [] }); const s = m.get(id); s.n += n; s.puntos.push([x, y]); if (e) s.casas.push(e); };
+  if (tarea === 'huerta') for (const b of bancales()) mete(b.x, b.y, 1); else for (const c of casasFuera()) { const P = PARCELAS[c.id]; if (P) mete(P.x + c.m.x + 0.5, P.y + c.m.y + 0.5, deEdificio(c.e).length, c.e); }
+  return [...m.values()];
+}
+/** El sitio de alguien, o null si va a la del pueblo (también si ya no queda nada en el suyo). */
+export const sitioDe = p => (p.sitio && sitios(p.tarea).find(s => s.id === p.sitio)) || null;
 
 // ---------- El día de cada cual ----------
 /** gasto: de 0 a 1, lo que se ha llenado su jornada. c: lo hecho. */

@@ -14,6 +14,8 @@ export const TAREAS = {
   campo: { nombre: 'Campo', hace: 'Recoge cosas del campo', talentos: ['cocina'], tope: 7, seg: 1.4, dibujo: 'frambuesa' },
   negocio: { nombre: 'Negocio', hace: 'Atiende tu negocio', talentos: ['comercio', 'cocina'], tope: 6, dibujo: 'tienda' },
 };
+/** Zonas del mapa donde se puede mandar a alguien a una huerta o una granja. */
+export const LUGARES = { molino: 'del molino', puente: 'del lago', olivar: 'del olivar', bosque: 'del bosque', vinedo: 'del viñedo', sierra: 'de la sierra', salinas: 'de las salinas', dehesa: 'de la dehesa', playa: 'de la playa', embarcadero: 'de la isla', toldos: 'de Valdetoldos', almendral: 'del almendral', termas: 'de las termas', mina: 'de la mina' };
 export const MAS_CON_TALENTO = 1.5;
 /** Lo hecho en el día: [una, varias]. */
 export const CUENTAS = {

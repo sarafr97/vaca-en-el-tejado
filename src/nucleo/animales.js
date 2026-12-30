@@ -69,7 +69,8 @@ export const animo = a => ANIMOS.find(n => a.f >= n[0])[1];
 export const calidad = a => (a.f >= 75 ? 3 : a.f >= 45 ? 2 : 1);
 export const comen = () => granja().animales.filter(a => a.tipo !== 'abejas');
 export const conHambre = () => comen().filter(a => a.comio !== hoy());
-export function alimentar() { const l = conHambre(), n = Math.min(l.length, cuantos('pienso')); if (!n) return []; dar('pienso', -n); l.slice(0, n).forEach(a => { a.comio = hoy(); }); avisar('cuidado', 'comida'); return l.slice(0, n); }
+/** Reparte pienso a los que tienen hambre, o solo a los de unos edificios. */
+export function alimentar(casas) { const l = conHambre().filter(a => !casas || casas.includes(casaDe(a))), n = Math.min(l.length, cuantos('pienso')); if (!n) return []; dar('pienso', -n); l.slice(0, n).forEach(a => { a.comio = hoy(); }); avisar('cuidado', 'comida'); return l.slice(0, n); }
 export const pradoAbierto = () => granja().prado === hoy();
 export function abrirPrado() { granja().prado = hoy(); comen().forEach(a => { a.pasto = hoy(); }); avisar('cuidado', 'prado'); }
 export function mimar(a) { if (a.mimo === hoy()) return false; a.mimo = hoy(); contar('mimar'); avisar('cuidado', 'mimo'); return true; }

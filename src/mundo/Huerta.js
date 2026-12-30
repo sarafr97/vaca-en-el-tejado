@@ -61,16 +61,18 @@ export class Huerta {
     const n = jefe ? 2 : 1; o.oculto = tapada; o.dentro = !jefe; o.alto3 = jefe ? 1.9 : 0.85; o.x = o.px + (jefe ? o.an / 2 : 0); o.y = o.py + (jefe ? o.al / 2 : 0); o.zona = [o.px - o.an / 2, o.py - o.al / 2, o.an * n, o.al * n];
   }
   pintar() {
-    this.cuadrar(); const grandes = [], fijas = this.parcelas.length; this.todas.forEach((o, i) => {
-      const p = o.datos, jefe = p?.g != null && p.g === (i < fijas ? i : 0); this.medir(o, jefe, p?.g != null && !jefe); o.suelo.geometry = this.suelos[!p?.a ? 'libre' : (p.r ? 'mojada' : 'arada') + (p.b ? '+' : '')]; o.verde.visible = !!p?.c && (p.g == null || jefe); if (jefe) grandes.push(o);
+    this.cuadrar(); const grandes = []; this.todas.forEach((o, i) => { if (this.vestir(o, i)) grandes.push(o); }); this.ocupar(grandes);
+  }
+  /** Pone al día una sola parcela. Devuelve si es la primera de un gigante. */
+  vestir(o, i) {
+      const p = o.datos, jefe = p?.g != null && p.g === (i < this.parcelas.length ? i : 0); this.medir(o, jefe, p?.g != null && !jefe); o.suelo.geometry = this.suelos[!p?.a ? 'libre' : (p.r ? 'mojada' : 'arada') + (p.b ? '+' : '')]; o.verde.visible = !!p?.c && (p.g == null || jefe);
       if (o.verde.visible) { o.verde.geometry = jefe ? this.geo(p.c, 3, 'giga') : this.geo(p.c, etapa(p), madura(p) && p.v ? p.v : ''); o.verde.material = materialDe(p.v); } o.verde.position.set(X3(o.x), 0.09, Z3(o.y));
-      o.raro = !!p && esEspecial(p) && (p.g == null || jefe) ? (jefe ? 'giga' : p.v) : null; o.brillo.visible = !!(p && madura(p) && (p.g == null || jefe)); o.brillo.position.set(X3(o.x) + (jefe ? 0.7 : 0.35), jefe ? 1.9 : 0.9, Z3(o.y)); o.brillo.scale.setScalar(o.brillo.userData.alto * (o.raro ? 1.7 : 1));
-    }); this.ocupar(grandes);
+      o.raro = !!p && esEspecial(p) && (p.g == null || jefe) ? (jefe ? 'giga' : p.v) : null; o.brillo.visible = !!(p && madura(p) && (p.g == null || jefe)); o.brillo.position.set(X3(o.x) + (jefe ? 0.7 : 0.35), jefe ? 1.9 : 0.9, Z3(o.y)); o.brillo.scale.setScalar(o.brillo.userData.alto * (o.raro ? 1.7 : 1)); return jefe;
   }
   usar(o, ayuda) {
     const p = o.datos, { que, sale } = trabajar(p, ayuda), e = this.e, x = X3(o.x), z = Z3(o.y);
     if (que === 'elegir') { avisar('elegirSemillas'); return; }
-    this.pintar(); if (!que || ayuda?.sinVer) return sale; const motas = { labrar: 'tierra', plantar: 'tierra', regar: 'gota', recoger: 'chispa' }[que];
+    if (ayuda?.sinVer) return sale; /* al dormir se pinta todo junto, al final */ if (ayuda) this.vestir(o, o.parcela); else this.pintar(); if (!que) return sale; const motas = { labrar: 'tierra', plantar: 'tierra', regar: 'gota', recoger: 'chispa' }[que];
     for (let i = 0; i < 14; i++) {
       const m = senal(motas), a = Math.random() * 6.3, r = Math.random() * 0.45, y0 = que === 'regar' ? 0.95 : 0.12, sube = que === 'regar' ? 0 : 0.35 + Math.random() * 0.5, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; m.position.set(X, y0, Z); e.senales.add(m);
       e.efecto(0.35 + Math.random() * 0.3, q => { m.position.set(X + Math.cos(a) * q * 0.25, que === 'regar' ? y0 * (1 - q * q) + 0.08 : y0 + sube * Math.sin(q * Math.PI * 0.8), Z + Math.sin(a) * q * 0.25); m.material.opacity = 1 - q * q; }, () => m.removeFromParent(), que === 'regar' ? Math.random() * 0.25 : 0);

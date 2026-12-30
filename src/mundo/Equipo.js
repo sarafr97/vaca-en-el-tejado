@@ -1,12 +1,13 @@
 // Las demás personas de la partida en el mundo: van a su casa, trabajan de verdad en su tarea y se puede pasar a llevarlas.
 import { CASILLA as C } from '../config.js';
 import { EDIFICIOS } from '../datos/mapa.js';
+import { AMARRES } from '../datos/zonas.js';
 import { COMEDERO } from '../datos/animales.js';
 import { MATERIALES, PARCELAS, TALA, VETAS } from '../datos/construir.js';
 import { AFICIONES, ASIENTOS as COMODOS } from '../datos/hogar.js';
 import { HORA_CASA, JORNADA, PASEOS, TAREAS } from '../datos/equipo.js';
 import { juego, sesion, enPausa, personaje } from '../nucleo/estado.js';
-import { al, avisar } from '../nucleo/eventos.js';
+import { al, avisar, juntando } from '../nucleo/eventos.js';
 import { conManos, cuantos, total } from '../nucleo/inventario.js';
 import { contar } from '../nucleo/amistad.js';
 import { reunidos } from '../nucleo/fiestas.js';
@@ -27,8 +28,10 @@ import { ANGULO } from './EscenaMundo.js';
 import { SUELO_ALTO } from './Obras.js';
 import { parcelaEn } from './zonas.js';
 import { IX, IY } from './Interior.js';
-import { ALTA, PUEBLO, conRejilla, buscarRuta, cercaLibre, enPueblo, libre } from './rutas.js';
+import { ALTA, PUEBLO, avanzarRutas, conRejilla, buscarRuta, cercaLibre, enPueblo, libre, pedirRuta, rutaCorta } from './rutas.js';
 
+const LEJOS = 640, VEL_VIAJE = 125; // a partir de aquí el camino se busca por tandas, y se va a buen paso
+const enIsla = y => y > 71 * C;
 const VEL = 74, RITMO = 0.5, IMPACTO = 0.68, LADOS = ['abajo', 'derecha', 'arriba', 'izquierda'], ASIENTOS = ['silla', 'butaca', 'sofa'];
 const dist = (a, x, y) => Math.hypot(a.x - x, a.y - y), hora = () => juego.partida.minuto / 60, puertaDe = id => { const b = EDIFICIOS.find(q => q.id === id); return [b.x * C, b.y * C + 10]; };
 const deNoche = () => hora() >= HORA_CASA[0] || hora() < HORA_CASA[1], enJornada = () => hora() >= JORNADA[0] && hora() < JORNADA[1];
@@ -58,7 +61,7 @@ export class Equipo {
     for (const o of this.lista) {
       this.soltar(o); o.ruta = []; o.dentro = null; o.calma = 0; o.ocioso = false; o.cuerpo.alto = undefined; const t = o.p.tarea, b = o.p.casa, enCasa = this.tocaCasa(o);
       if (t === 'conmigo') this.junto(o); else if (b === 'casa' && enCasa) o.dentro = 'casa'; else if (t === 'negocio' && this.abierto() && !this.fiesta()) o.dentro = 'local';
-      else if (enCasa) { enPueblo(() => { [o.x, o.y] = this.rincon(o); this.acomodar(o, this.planear(o)); }); o.cuerpo.giro = o.ang; } else { const s = b !== 'casa' ? enPueblo(() => this.rincon(o)) : elegir(PASEOS).slice(0, 2).map(v => v * C); [o.x, o.y] = enPueblo(() => cercaLibre(...s)); }
+      else if (enCasa) { enPueblo(() => { [o.x, o.y] = this.rincon(o); this.acomodar(o, this.planear(o)); }); o.cuerpo.giro = o.ang; } else if (enJornada() && !this.fiesta() && this.puesto(o)) { const s = this.puesto(o); [o.x, o.y] = enPueblo(() => cercaLibre(s.x + 20, s.y + 30)); } else { const s = b !== 'casa' ? enPueblo(() => this.rincon(o)) : elegir(PASEOS).slice(0, 2).map(v => v * C); [o.x, o.y] = enPueblo(() => cercaLibre(...s)); }
       o.cuerpo.g.rotation.y = o.ang;
     } this.sentar(); this.pintar();
   }
@@ -68,6 +71,11 @@ export class Equipo {
     const id = o.p.casa; if (id === 'casa') return puertaDe('casa'); const P = PARCELAS[id], q = juego.partida.obras[id], n = Q.habitantes(id).indexOf(o.p), camas = q.muebles.filter(m => m.id === 'cama'), cama = camas[n % Math.max(1, camas.length)] || { x: P.ancho / 2, y: P.fondo / 2 }, k = `${id}${n}${Object.keys(q.muro).length},${q.muebles.map(m => m.id + m.x + m.y + m.g)}`; if (o.hueco?.k === k) return o.hueco.p;
     const l = Object.keys(q.suelo).map(O.partes).map(([x, y]) => [(P.x + x + 0.5) * C, (P.y + y + 0.5) * C, Math.hypot(x - cama.x - 0.5, y - cama.y - 1.5)]).filter(s => libre(s[0], s[1])).sort((a, b) => a[2] - b[2]).filter(s => { const f = buscarRuta(P.cartel[0] * C, P.cartel[1] * C + 16, s[0], s[1]).at(-1); return f && Math.hypot(f[0] - s[0], f[1] - s[1]) < 10; });
     const s = camas.length > 1 ? l[0] : l[n] || l[0]; o.hueco = { k, p: s ? s.slice(0, 2) : [P.cartel[0] * C + n * 26, P.cartel[1] * C + 18] }; return o.hueco.p;
+  }
+  /** Dónde tiene su huerta o su granja quien trabaja fuera del pueblo: lo suyo que le quede más cerca. Null, si es la del pueblo. */
+  puesto(o) {
+    const p = o.p; if (!p.sitio || !Q.TIENE_SITIO[p.tarea]) return null; const t = this.e.tiempo, k = `${p.tarea} ${p.sitio}`; if (o.puesto?.k !== k || t > o.puesto.t || t < o.puesto.t - 2) o.puesto = { k, t: t + 2, s: Q.sitioDe(p) }; const s = o.puesto.s; if (!s) return null;
+    let d = Infinity, x, y; for (const [a, b] of s.puntos) { const q = dist(o, a * C, b * C); if (q < d) { d = q; x = a * C; y = b * C; } } return { s, x, y, d };
   }
   abierto() { return !!juego.partida.negocio.tipo && hora() >= JORNADA[0] && hora() < JORNADA[1]; }
   fiesta() { const p = juego.partida; return !!reunidos() || (p.fiesta === p.dia && hora() >= 18); }
@@ -124,11 +132,11 @@ export class Equipo {
   /** Llega a su sitio: se sienta, se tumba o se queda de pie, y si toca, aparece arriba. */
   acomodar(o, p) { o.plan = p; p.ya = true; o.que = o.ultima = p.que; [o.x, o.y] = p.sitio; o.ang = p.ang; o.sentado = !!p.sentado; o.tumbado = !!p.tumbado; o.planta = p.alta || null; o.ruta = []; o.andando = false; o.cuerpo.alto = undefined; }
   /** Deja lo que hacía en casa y vuelve a estar de pie, en un sitio desde el que se puede andar. */
-  levantar(o) { const p = o.plan; if (!p) return; o.plan = o.que = o.planta = null; o.sentado = o.tumbado = false; if (p.ya) { [o.x, o.y] = enPueblo(() => cercaLibre(...p.pie)); o.cuerpo.alto = undefined; } o.ruta = []; }
+  levantar(o) { this.olvidar(o); const p = o.plan; if (!p) return; o.plan = o.que = o.planta = null; o.sentado = o.tumbado = false; if (p.ya) { [o.x, o.y] = enPueblo(() => cercaLibre(...p.pie)); o.cuerpo.alto = undefined; } o.ruta = []; }
   /** Un instante de vida en una casa construida. */
   enCasa(o, dt) {
     if (o.faena) this.soltar(o); let p = o.plan; if (p && (p.casa !== o.p.casa || p.vez !== this.e.obras.hechas[p.casa]?.vez || p.duerme !== H.duerme(hora()) || p.que === 'puerta' && this.mojado())) { this.levantar(o); p = null; }
-    if (!p) { p = o.plan = this.planear(o); if (dist(o, ...p.pie) > 8) this.ir(o, ...p.pie); }
+    if (!p) { p = o.plan = this.planear(o); if (dist(o, ...p.pie) > 8) this.ir(o, ...p.pie); if (o.viaje) return; }
     if (!p.ya) { if (o.ruta.length) { this.andar(o, dt); return; } this.acomodar(o, p); return; }
     o.andando = false; if (p.que === 'bailar') o.ang = p.ang + Math.sin(this.e.tiempo * 1.7) * 1.1; else if (p.que === 'cocinar' || p.que === 'plantas') o.cuerpo.agacha = Math.max(o.cuerpo.agacha, 0.18 + Math.sin(this.e.tiempo * 2.4) * 0.14); if (!p.duerme && (p.t -= dt) < 0) this.levantar(o);
   }
@@ -154,15 +162,20 @@ export class Equipo {
     const p = o.p, e = this.e, t = p.tarea, T = TAREAS[t], cerca = (l, x = q => q.x, y = q => q.y) => l.reduce((m, q) => (!m || dist(o, x(q), y(q)) < dist(o, x(m), y(m)) ? q : m), null), seg = (T.seg || 1) * (Q.seLeDaBien(p) ? 0.65 : 1);
     if (!Q.quedaJornada(p)) return null; const vale = c => !o.lejos?.has(c);
     if (t === 'huerta') {
-      const tierra = e.huerta.todas.filter(c => c.x > 0 && c.y > 0 && c.x < 59 * C && c.y < 43 * C), h = tierra.map(c => c.datos), l = tierra.filter(c => Q.faenaHuerta(c.datos) && vale(c)), orden = { recoger: 0, regar: 1, plantar: 2 }, n = Math.min(...l.map(c => orden[Q.faenaHuerta(c.datos)])), c = cerca(l.filter(c => orden[Q.faenaHuerta(c.datos)] === n));
+      const suyo = this.puesto(o)?.s.id || null, tierra = e.huerta.todas.filter(c => (c.zonaMapa === undefined ? (c.zonaMapa = Q.zonaDe(c.px / C, c.py / C)) : c.zonaMapa) === suyo), h = tierra.map(c => c.datos), l = tierra.filter(c => Q.faenaHuerta(c.datos) && vale(c)), orden = { recoger: 0, regar: 1, plantar: 2 }, n = Math.min(...l.map(c => orden[Q.faenaHuerta(c.datos)])), c = cerca(l.filter(c => orden[Q.faenaHuerta(c.datos)] === n));
       if (!c) return h.some(q => q.a && !q.c) ? { falta: 'Le faltan semillas de temporada' } : h.some(q => q.a) ? null : { falta: 'No hay tierra preparada en la huerta' };
       return { de: c, x: c.x, y: c.y + 4, seg, agacha: true, hacer: (sinVer) => { const que = Q.faenaHuerta(c.datos); if (!que) return; const s = Q.semillaAyuda(), sale = e.huerta.usar(c, { que, semilla: s, sinVer }); Q.apuntar(p, que); if (que === 'recoger' && sale) contar('recoger'); } };
     }
     if (t === 'animales') {
-      const g = juego.partida.granja.animales; if (!g.length) return { falta: 'Todavía no tienes animales en la granja' }; const hambre = A.conHambre().length, M = e.animales;
+      const g = juego.partida.granja.animales; if (!g.length) return { falta: 'Todavía no tienes animales en la granja' }; const M = e.animales, suyo = this.puesto(o)?.s, suyos = suyo && (a => suyo.casas.includes(A.casaDe(a))), hambre = A.conHambre().filter(a => !suyos || suyos(a)).length;
+      if (suyo) { // en una granja de fuera cuida solo de los de allí
+        if (!g.some(suyos)) return { falta: 'Todavía no hay animales en esa granja' }; const c = M.casas.find(c => suyo.casas.includes(c.e) && A.deEdificio(c.e).some(a => a.tipo !== 'abejas')), [x, y] = c?.puerta || [];
+        if (hambre && c && cuantos('pienso') && vale(c)) return { de: c, x, y, seg, hacer: () => { const l = A.alimentar(suyo.casas); M.comer(l); if (l.length) Q.apuntar(p, 'comida', l.length); } };
+        const l = [...M.ganado, ...M.colmenas].filter(q => suyos(q.a) && A.toca(q.a)[0] !== 'ficha' && vale(q)), q = cerca(l); return q ? this.atender(o, q, seg) : hambre && !cuantos('pienso') ? { falta: 'Falta pienso en la mochila' } : null;
+      }
       if (hambre && cuantos('pienso')) return { de: M.comedero, x: COMEDERO.x * C, y: COMEDERO.y * C + 14, seg, hacer: () => { const l = A.alimentar(); M.comer(l); if (l.length) Q.apuntar(p, 'comida', l.length); } };
       if (A.comen().some(a => !A.fuera(a)) && !A.pradoAbierto() && hora() < 20) return { de: M.puerta, x: M.puerta.x, y: M.puerta.y - 14, seg, hacer: () => M.usar(M.puerta) };
-      const l = [...M.ganado, ...M.colmenas].filter(q => A.toca(q.a)[0] !== 'ficha' && vale(q) && q.x > 0 && q.y > 0 && q.x < 59 * C && q.y < 43 * C), q = cerca(l); if (q) return { de: q, sigue: true, x: q.x + 20, y: q.y + 8, seg, hacer: () => { const [que] = A.toca(q.a); if (que === 'ficha') return; const n = que === 'coger' ? q.a.listo : 1; M.cuidar(q.a, que); Q.apuntar(p, que === 'coger' ? 'producto' : 'mimar', n); } };
+      const l = [...M.ganado, ...M.colmenas].filter(q => A.toca(q.a)[0] !== 'ficha' && vale(q) && q.x > 0 && q.y > 0 && q.x < 59 * C && q.y < 43 * C), q = cerca(l); if (q) return this.atender(o, q, seg);
       return hambre ? { falta: 'Falta pienso en la mochila' } : null;
     }
     if (t === 'madera' || t === 'piedra') {
@@ -180,25 +193,42 @@ export class Equipo {
     }
     return null;
   }
+  atender(o, q, seg) { return { de: q, sigue: true, x: q.x + 20, y: q.y + 8, seg, hacer: () => { const [que] = A.toca(q.a); if (que === 'ficha') return; const n = que === 'coger' ? q.a.listo : 1; this.e.animales.cuidar(q.a, que); Q.apuntar(o.p, que === 'coger' ? 'producto' : 'mimar', n); } }; }
   /** Por qué no trabaja, o qué está haciendo, en una frase. */
   estado(p) {
     const T = TAREAS[p.tarea], o = this.lista.find(o => o.p === p), casa = this.enSuCasa(p); if (casa && (p.tarea === 'libre' || !enJornada())) return casa.hace === 'en casa' ? 'Está en casa' : casa.hace === 'yendo a casa' ? 'Va de camino a casa' : `Está en casa, ${casa.hace}`; if (['libre', 'conmigo'].includes(p.tarea)) return T.hace; if (p.tarea === 'negocio' && !juego.partida.negocio.tipo) return 'Antes tienes que montar tu negocio en el local'; if (p.tarea === 'negocio' && !N.enLocal('local', N.ofrecibles).length) return 'No hay nada en la carta que se pueda preparar';
-    if (!Q.quedaJornada(p)) return 'Por hoy ha terminado'; const f = o && p.tarea !== 'negocio' && enPueblo(() => this.buscar(o)); if (f?.falta) return f.falta; if (p.tarea !== 'negocio' && o && !f) return 'Por ahora está todo hecho'; return enJornada() ? T.hace : `${T.hace}, desde las ocho`;
+    if (!Q.quedaJornada(p)) return 'Por hoy ha terminado'; const f = o && p.tarea !== 'negocio' && enPueblo(() => this.buscar(o)); if (o) o.puesto = null; if (f?.falta) return f.falta; const s = o && this.puesto(o); if (s && enJornada()) { const n = s.s.nombre.toLowerCase().replace('valde', 'Valde'); if (o.sinPaso) return `No encuentra por dónde pasar en la ${n}. ¿Tiene cancela la valla?`; if (f) return `${s.d > 260 ? 'Va de camino a' : 'Está en'} la ${n}`; } if (p.tarea !== 'negocio' && o && !f) return 'Por ahora está todo hecho'; return enJornada() ? T.hace : s ? `Irá a la ${s.s.nombre.toLowerCase().replace('valde', 'Valde')} desde las ocho` : `${T.hace}, desde las ocho`;
   }
-  soltar(o) { this.levantar(o); if (o.faena?.util || o.faena?.golpes) o.cuerpo.empuna(null); o.cuerpo.golpe = 0; o.faena = null; o.ruta = []; o.lejos = null; }
+  soltar(o) { this.levantar(o); if (o.faena?.util || o.faena?.golpes) o.cuerpo.empuna(null); o.cuerpo.golpe = 0; o.faena = null; o.ruta = []; o.lejos = null; o.rumbo = null; o.sinPaso = false; }
   manos(o, f) { const lejos = !!this.e.lugar || dist(o, this.e.jug.x, this.e.jug.y) > 330, g = () => conManos(o.p, f); return lejos ? enSilencio(g) : g(); }
   /** Al dormir: lo que quedaba de la tarea se da por hecho. */
   rematar() {
     if (!this.lista.length || !juego.partida) return; const queda = Math.max(0, Math.min(1, (JORNADA[1] - hora()) / (JORNADA[1] - JORNADA[0])));
-    enPueblo(() => { for (const o of this.lista) { const t = o.p.tarea; if (t === 'libre' || t === 'conmigo') continue; this.soltar(o); const tope = Q.deHoy(o.p).gasto + queda + 0.001;
-      for (let i = 0; i < 90; i++) { if (TAREAS[t].tope && Q.deHoy(o.p).gasto + Q.cansancio(o.p) > tope) break; if (t === 'negocio') { if (!Q.quedaJornada(o.p) || !this.vender(o)) break; continue; } const f = this.buscar(o); if (!f?.hacer) break; enSilencio(() => conManos(o.p, () => f.hacer(true))); } } });
+    juntando(() => enPueblo(() => { for (const o of this.lista) { const t = o.p.tarea; if (t === 'libre' || t === 'conmigo') continue; this.soltar(o); const tope = Q.deHoy(o.p).gasto + queda + 0.001;
+      for (let i = 0; i < 90; i++) { if (TAREAS[t].tope && Q.deHoy(o.p).gasto + Q.cansancio(o.p) > tope) break; if (t === 'negocio') { if (!Q.quedaJornada(o.p) || !this.vender(o)) break; continue; } const f = this.buscar(o); if (!f?.hacer) break; enSilencio(() => conManos(o.p, () => f.hacer(true))); } } })); this.e.huerta.pintar();
   }
   vender(o) { const n = this.manos(o, () => N.enLocal('local', N.ventaTranquila)); if (!n) return false; Q.apuntar(o.p, 'venta'); Q.apuntar(o.p, 'monedas', n); Q.cansar(o.p); return true; }
 
   // ---------- Cada instante ----------
-  ir(o, x, y) { o.ruta = buscarRuta(o.x, o.y, x, y); const f = o.ruta.at(-1); return !!f && Math.hypot(f[0] - x, f[1] - y) < 26 || dist(o, x, y) < 26; }
+  /** Va a un sitio. Si está lejos o cuesta dar con el camino, lo piensa un momento (`o.viaje`) en vez de parar el juego. Devuelve si, que se sepa, puede llegar. */
+  ir(o, x, y) {
+    this.olvidar(o); o.ruta = []; const corta = dist(o, x, y) < LEJOS && enIsla(o.y) === enIsla(y) && rutaCorta(o.x, o.y, x, y); if (!corta) { this.pedir(o, x, y); return true; } o.ruta = corta; const f = o.ruta.at(-1); return !!f && Math.hypot(f[0] - x, f[1] - y) < 26 || dist(o, x, y) < 26; }
+  /** A la isla se va, y de ella se vuelve, en barca: andando hasta el muelle y desde el otro. */
+  pedir(o, x, y) { const sale = enIsla(o.y), barca = sale !== enIsla(y) && [AMARRES[sale ? 'isla' : 'playa'], AMARRES[sale ? 'playa' : 'isla']].map(m => m.pie.map(v => v * C)), v = o.viaje = { x0: o.x, y0: o.y, x, y, barca }; v.tramos = barca ? [pedirRuta(o.x, o.y, ...barca[0]), pedirRuta(...barca[1], x, y)] : [pedirRuta(o.x, o.y, x, y)]; }
+  olvidar(o) { if (o.viaje) { o.viaje.tramos.forEach(t => { t.cancelado = true; }); o.viaje = null; } }
+  /** Está pensando por dónde ir. Devuelve true mientras no lo sepa. */
+  pensar(o) {
+    const v = o.viaje; if (!v) return false; o.andando = false; if (v.x0 !== o.x || v.y0 !== o.y) { this.ir(o, v.x, v.y); return true; } if (!v.tramos.every(t => t.listo)) return true;
+    o.viaje = null; const [a, b] = v.tramos; o.ruta = v.barca ? [...a.ruta, [...v.barca[1], true], ...b.ruta] : a.ruta; const f = o.ruta.at(-1) || [o.x, o.y], llega = Math.hypot(f[0] - v.x, f[1] - v.y) < 26;
+    if (!llega && o.faena) { (o.lejos ??= new Set()).add(o.faena.de); o.faena = null; o.ruta = []; } else if (!llega && dist(o, ...f) < 26) { [o.x, o.y] = cercaLibre(v.x, v.y); o.ruta = []; } return true; // no hay forma de pasar: aparece allí, como al volver a casa
+  }
+  /** Lleva a alguien hasta cerca de un sitio que está lejos. Devuelve true mientras va. */
+  acercar(o, x, y, r, rumbo, dt) {
+    if (dist(o, x, y) <= r) { if (o.rumbo) { o.rumbo = null; o.ruta = []; } return false; } if (o.rumbo !== rumbo || !o.ruta.length) { o.rumbo = rumbo; this.ir(o, x, y); if (o.viaje) return true; if (!o.ruta.length) { [o.x, o.y] = cercaLibre(x, y); return true; } }
+    this.andar(o, dt, VEL_VIAJE); return true;
+  }
   andar(o, dt, vel = VEL) {
-    o.andando = false; if (!o.ruta.length) return false; const [x, y] = o.ruta[0], q = dist(o, x, y), paso = vel * dt;
+    o.andando = false; if (!o.ruta.length) return false; const [x, y, salta] = o.ruta[0], q = salta ? 0 : dist(o, x, y), paso = vel * dt;
     if (q <= paso) { [o.x, o.y] = [x, y]; o.ruta.shift(); } else { o.x += (x - o.x) / q * paso; o.y += (y - o.y) / q * paso; o.ang = Math.atan2(x - o.x, y - o.y); } o.andando = true; return true;
   }
   seguir(o, dt) {
@@ -209,6 +239,7 @@ export class Equipo {
     const e = this.e, p = o.p, t = p.tarea; if (t === 'conmigo') { if (o.dentro !== e.lugar) this.junto(o); e.enPlanta(() => this.seguir(o, dt)); return; }
     if (e.objetivo === o) { o.andando = false; if (!o.sentado && !o.tumbado) o.ang = Math.atan2(e.jug.x - o.x, e.jug.y - o.y); return; }
     enPueblo(() => {
+      if (!o.dentro && this.pensar(o)) return;
       const fiesta = this.fiesta(), noche = this.tocaCasa(o), trabaja = t !== 'libre' && enJornada() && !fiesta, destino = noche ? 'casa' : t === 'negocio' && trabaja && this.abierto() ? 'local' : null;
       if (o.plan && (!noche || p.casa === 'casa')) this.levantar(o); if (noche && trabaja && (o.mira = (o.mira || 0) - dt) < 0) { o.mira = 9; if (this.buscar(o)?.hacer) { o.ocioso = false; o.calma = 0; return; } } // si le sale faena, vuelve al tajo
       if (o.dentro) { // en un edificio: se queda o sale
@@ -216,18 +247,18 @@ export class Equipo {
         this.salirDe(o); return;
       }
       if (destino === 'local' || (destino === 'casa' && p.casa === 'casa')) { // hacia la puerta
-        if (o.faena) this.soltar(o); const [x, y] = puertaDe(destino); if (dist(o, x, y) < 14) { o.dentro = destino; o.ruta = []; o.andando = false; if (e.lugar === destino) this.dentroYa = true; return; } if (!o.ruta.length || o.va !== destino) { o.va = destino; this.ir(o, x, y); if (!o.ruta.length) { [o.x, o.y] = [x, y]; } } this.andar(o, dt); return;
+        if (o.faena) this.soltar(o); const [x, y] = puertaDe(destino); if (dist(o, x, y) < 14) { o.dentro = destino; o.ruta = []; o.andando = false; if (e.lugar === destino) this.dentroYa = true; return; } if (!o.ruta.length || o.va !== destino) { o.va = destino; this.ir(o, x, y); if (o.viaje) return; if (!o.ruta.length) { [o.x, o.y] = [x, y]; } } this.andar(o, dt, dist(o, x, y) > LEJOS ? VEL_VIAJE : VEL); return;
       }
-      if (noche) { this.enCasa(o, dt); return; }
-      o.va = null; if (trabaja && this.trabajar(o, dt)) return; this.pasear(o, dt);
+      if (noche) { if (!o.plan) { const [x, y] = this.rincon(o); if (dist(o, x, y) > (o.rumbo === 'hogar' ? 200 : LEJOS)) { if (o.faena) this.soltar(o); this.acercar(o, x, y, 200, 'hogar', dt); return; } if (o.rumbo) { o.rumbo = null; o.ruta = []; } } this.enCasa(o, dt); return; }
+      o.va = null; if (trabaja && !o.faena) { const s = this.puesto(o); if (s && this.acercar(o, s.x, s.y, o.rumbo === 'puesto' ? 130 : 420, 'puesto', dt)) return; } if (trabaja && this.trabajar(o, dt)) return; this.pasear(o, dt);
     });
   }
   /** Devuelve true mientras tenga algo que hacer. */
   trabajar(o, dt) {
     const e = this.e; let f = o.faena;
-    if (!f) { if ((o.calma -= dt) > 0) return false; f = this.buscar(o); o.ocioso = !f?.hacer; if (o.ocioso) { o.calma = 4; o.lejos = null; return false; } if (!this.ir(o, f.x, f.y)) { (o.lejos ??= new Set()).add(f.de); if (o.lejos.size > 12) { o.calma = 20; o.lejos = null; } o.ruta = []; return true; } o.faena = f; f.t = 0; }
+    if (!f) { if ((o.calma -= dt) > 0) return false; f = this.buscar(o); o.ocioso = !f?.hacer; if (o.ocioso) { o.sinPaso = !!o.lejos?.size; o.calma = o.sinPaso ? 20 : 4; o.lejos = null; return false; } if (!this.ir(o, f.x, f.y)) { (o.lejos ??= new Set()).add(f.de); if (o.lejos.size > 12) { o.sinPaso = true; o.calma = 20; o.lejos = null; } o.ruta = []; return true; } o.faena = f; f.t = 0; if (o.viaje) return true; }
     if (f.sigue && !o.ruta.length && f.t === 0 && dist(o, f.de.x, f.de.y) > 46 && !f.de.dentro && (f.vueltas = (f.vueltas || 0) + 1) < 5) { this.ir(o, f.de.x + 18, f.de.y + 6); return true; }
-    if (this.andar(o, dt, VEL * (Q.seLeDaBien(o.p) ? 1.25 : 1))) return true;
+    if (this.andar(o, dt, o.ruta.length && dist(o, f.x, f.y) > LEJOS ? VEL_VIAJE : VEL * (Q.seLeDaBien(o.p) ? 1.25 : 1))) return true;
     const m = f.mira || [f.de.x, f.de.y - 6]; if (Math.hypot(m[0] - o.x, m[1] - o.y) > 5) o.ang = Math.atan2(m[0] - o.x, m[1] - o.y);
     if (f.golpes) { // talar o picar, golpe a golpe
       const c = f.golpes; if (c.oculto) { this.soltar(o); return true; } const n = juego.partida.herramientas, arbol = c.tipo === 'arbol'; if (!f.g) { f.g = { o: c, V: arbol ? TALA : VETAS[c.tipo], arbol, x: o.x, y: o.y, quedan: c.quedan ?? Math.max(2, (arbol ? TALA : VETAS[c.tipo]).golpes - (n > 1 ? 2 : 0)) }; o.cuerpo.empuna(arbol ? 'hacha' : 'pico', n); }
@@ -238,11 +269,12 @@ export class Equipo {
   }
   pasear(o, dt) {
     if (this.andar(o, dt, VEL * 0.72)) { o.paseo = true; return; } if (o.paseo) { o.paseo = false; if (o.mirar) o.ang = ANGULO[o.mirar]; } if ((o.espera -= dt) > 0) return; o.espera = 12 + Math.random() * 22;
+    const s0 = enJornada() && !this.fiesta() && this.puesto(o); if (s0) { const a = Math.random() * 6.3, r = 40 + Math.random() * 70, [x, y] = cercaLibre(s0.x + Math.cos(a) * r, s0.y + Math.sin(a) * r); o.mirar = null; this.ir(o, x, y); return; } // sin faena, se queda por su huerta o su granja
     const libres = PASEOS.filter(s => !this.lista.some(q => q !== o && dist(q, s[0] * C, s[1] * C) < 40) && dist(o, s[0] * C, s[1] * C) > 60), s = elegir(this.fiesta() ? libres.slice(0, 4) : libres); if (s) { o.mirar = s[2]; this.ir(o, s[0] * C, s[1] * C); }
   }
   actualizar(dt) {
     if (!juego.partida) return; if (this.amanece) { this.amanece = false; for (const o of this.lista) { o.venta = null; const h = o.p.hoy; if (h) o.p.ayer = h; } this.colocar(); avisar('jornada'); }
-    if (!enPausa()) for (const o of this.lista) this.vivir(o, dt); if (this.dentroYa || this.e.lugar === 'casa' && this.duermen !== H.duerme(hora())) { this.dentroYa = false; this.sentar(); } this.saludar(); this.pintar(dt);
+    if (!enPausa()) avanzarRutas(); if (!enPausa()) for (const o of this.lista) this.vivir(o, dt); if (this.dentroYa || this.e.lugar === 'casa' && this.duermen !== H.duerme(hora())) { this.dentroYa = false; this.sentar(); } this.saludar(); this.pintar(dt);
   }
   /** Al entrar en su casa, quien esté despierto te saluda. */
   saludar() { const id = this.e.obras.aqui && O.baja(this.e.obras.aqui); for (const o of this.lista) { const a = !!id && o.p.casa === id && !!o.plan?.ya; if (a && !o.visita && !o.tumbado) o.saluda = 1.8; o.visita = a; } }

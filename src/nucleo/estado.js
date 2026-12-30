@@ -21,8 +21,8 @@ export const enPausa = () => !sesion.jugando || sesion.ventanas > 0;
 export function crearPartida({ nombre, talento, apariencia, pueblo }) {
   return {
     version: VERSION_PARTIDA, pueblo, dia: 1, minuto: 8 * 60, monedas: 100,
-    // Hasta cuatro (datos/equipo.js). casa: 'casa' o una parcela; tarea: lo que hace cuando se lleva a otra persona; rutina y aficion: su vida en casa (datos/hogar.js; sin aficion, la de su talento); hoy y ayer: lo que ha hecho
-    personajes: [{ nombre, talento, apariencia, casa: 'casa', tarea: 'libre', rutina: 'mixta', aficion: null, hoy: null, ayer: null, x: LLEGADA.x * CASILLA, y: LLEGADA.y * CASILLA, dir: 'arriba' }],
+    // Hasta cuatro (datos/equipo.js). casa: 'casa' o una parcela; tarea: lo que hace cuando se lleva a otra persona; sitio: la zona de su huerta o granja (null, la del pueblo); rutina y aficion: su vida en casa (datos/hogar.js; sin aficion, la de su talento); hoy y ayer: lo que ha hecho
+    personajes: [{ nombre, talento, apariencia, casa: 'casa', tarea: 'libre', sitio: null, rutina: 'mixta', aficion: null, hoy: null, ayer: null, x: LLEGADA.x * CASILLA, y: LLEGADA.y * CASILLA, dir: 'arriba' }],
     activo: 0,
     inventario: { ...REGALO }, semilla: 'rabano',
     huerta: Array.from({ length: COLUMNAS * FILAS }, () => ({ a: false, c: null, d: 0, r: false })),
